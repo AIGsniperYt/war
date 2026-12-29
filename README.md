@@ -2,6 +2,8 @@
 
 Browser-based real-time military battlefield simulation. No game engine, no build step, plain JavaScript ES modules.
 
+**Play:** https://aigsniperyt.github.io/war
+
 > Purposeful simplicity, emergent behaviour, explainability, computational efficiency, and incremental development.
 
 ## What it is right now
