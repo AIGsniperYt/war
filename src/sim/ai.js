@@ -1,6 +1,11 @@
 import {
-  ACTION_PHASE_IDLE, ACTION_PHASE_WINDUP, ACTION_PHASE_ACTIVE,
-  ACTION_STRIKE, ACTION_BARGE, ACTION_KICK, ACTION_BLOCK,
+  ACTION_PHASE_IDLE,
+  ACTION_PHASE_WINDUP,
+  ACTION_PHASE_ACTIVE,
+  ACTION_STRIKE,
+  ACTION_BARGE,
+  ACTION_KICK,
+  ACTION_BLOCK,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
@@ -57,7 +62,10 @@ function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) 
       if (Math.abs(angleDiff(attackDir, toMe)) > Math.PI * 0.45) continue;
       // Threat is telegraphed and aimed at us; block if facing attacker and can raise guard in time.
       const toAttacker = Math.atan2(-ay, -ax);
-      if (Math.abs(angleDiff(state.facing[i], toAttacker)) <= Math.PI * 0.55 && state.actionTimer[j] > 0.08) {
+      if (
+        Math.abs(angleDiff(state.facing[i], toAttacker)) <= Math.PI * 0.55 &&
+        state.actionTimer[j] > 0.08
+      ) {
         return ACTION_BLOCK;
       }
     }
@@ -87,7 +95,8 @@ function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) 
     const tdx = state.x[targetId] - state.x[i];
     const tdy = state.y[targetId] - state.y[i];
     const td = Math.sqrt(tdx * tdx + tdy * tdy) || 1;
-    const nx = tdx / td, ny = tdy / td;
+    const nx = tdx / td,
+      ny = tdy / td;
     let blockedBehind = 0;
     for (let n = 0; n < neighbors.length; n++) {
       const j = neighbors[n];
@@ -126,8 +135,14 @@ export function updateAI(state, spatial, dt) {
     neighbors.length = 0;
     spatial.queryRadius(state.x[i], state.y[i], 100, neighbors);
 
-    let allyCx = 0, allyCy = 0, allyVx = 0, allyVy = 0, allyCount = 0;
-    let nearestAllyDist = Infinity, nearestAllyDx = 0, nearestAllyDy = 0;
+    let allyCx = 0,
+      allyCy = 0,
+      allyVx = 0,
+      allyVy = 0,
+      allyCount = 0;
+    let nearestAllyDist = Infinity,
+      nearestAllyDx = 0,
+      nearestAllyDy = 0;
     for (let n = 0; n < neighbors.length; n++) {
       const j = neighbors[n];
       if (j === i || !state.alive[j] || state.team[j] !== state.team[i]) continue;
@@ -136,12 +151,23 @@ export function updateAI(state, spatial, dt) {
       const od = Math.sqrt(dx * dx + dy * dy);
       if (od <= 140) {
         allyCount++;
-        allyCx += dx; allyCy += dy;
-        allyVx += state.vx[j]; allyVy += state.vy[j];
-        if (od < nearestAllyDist) { nearestAllyDist = od; nearestAllyDx = dx; nearestAllyDy = dy; }
+        allyCx += dx;
+        allyCy += dy;
+        allyVx += state.vx[j];
+        allyVy += state.vy[j];
+        if (od < nearestAllyDist) {
+          nearestAllyDist = od;
+          nearestAllyDx = dx;
+          nearestAllyDy = dy;
+        }
       }
     }
-    if (allyCount > 0) { allyCx /= allyCount; allyCy /= allyCount; allyVx /= allyCount; allyVy /= allyCount; }
+    if (allyCount > 0) {
+      allyCx /= allyCount;
+      allyCy /= allyCount;
+      allyVx /= allyCount;
+      allyVy /= allyCount;
+    }
 
     // Target selection on reaction ticks (perception radius)
     if (decide) {
@@ -165,8 +191,10 @@ export function updateAI(state, spatial, dt) {
           enemies.push(j, dx, dy, d2);
         }
       }
-      let bestId = -1, bestScore = -Infinity;
-      let currentScore = -Infinity, currentValid = false;
+      let bestId = -1,
+        bestScore = -Infinity;
+      let currentScore = -Infinity,
+        currentValid = false;
       for (let e = 0; e < enemies.length; e += 4) {
         const j = enemies[e];
         const dx = enemies[e + 1];
@@ -187,17 +215,29 @@ export function updateAI(state, spatial, dt) {
           const proj = (kx * dx + ky * dy) / (d * kd);
           if (proj > 0.92) {
             const perp = Math.abs(kx * dy - ky * dx) / d;
-            if (perp < 10) { blocked++; break; }
+            if (perp < 10) {
+              blocked++;
+              break;
+            }
           }
         }
         const accessibility = blocked > 0 ? 0.75 : 1.0;
         const score = proximity * 1.8 + bearingScore * 0.5 + accessibility * 0.4;
-        if (j === state.targetId[i]) { currentValid = true; currentScore = score; }
-        if (score > bestScore) { bestScore = score; bestId = j; }
+        if (j === state.targetId[i]) {
+          currentValid = true;
+          currentScore = score;
+        }
+        if (score > bestScore) {
+          bestScore = score;
+          bestId = j;
+        }
       }
 
       const prev = state.targetId[i];
-      if (prev >= 0 && (prev >= count || !state.alive[prev] || state.team[prev] === state.team[i])) {
+      if (
+        prev >= 0 &&
+        (prev >= count || !state.alive[prev] || state.team[prev] === state.team[i])
+      ) {
         state.targetId[i] = -1;
         state.targetCommit[i] = 0;
       }
@@ -216,14 +256,20 @@ export function updateAI(state, spatial, dt) {
     } else {
       state.targetCommit[i] = Math.max(0, state.targetCommit[i] - dt);
       const tid0 = state.targetId[i];
-      if (tid0 >= 0 && (tid0 >= count || !state.alive[tid0] || state.team[tid0] === state.team[i])) {
+      if (
+        tid0 >= 0 &&
+        (tid0 >= count || !state.alive[tid0] || state.team[tid0] === state.team[i])
+      ) {
         state.targetId[i] = -1;
       }
     }
 
     const tid = state.targetId[i];
-    const hasTarget = tid >= 0 && tid < count && state.alive[tid] && state.team[tid] !== state.team[i];
-    let tx = 0, ty = 0, tdist = Infinity;
+    const hasTarget =
+      tid >= 0 && tid < count && state.alive[tid] && state.team[tid] !== state.team[i];
+    let tx = 0,
+      ty = 0,
+      tdist = Infinity;
     if (hasTarget) {
       tx = state.x[tid] - state.x[i];
       ty = state.y[tid] - state.y[i];
@@ -239,7 +285,8 @@ export function updateAI(state, spatial, dt) {
     }
 
     // Steering: accumulate weighted influence vectors in one neighbor pass (O(k)), then evaluate 16 dirs.
-    let steerX = 0, steerY = 0;
+    let steerX = 0,
+      steerY = 0;
     const curSpeed = Math.sqrt(state.vx[i] * state.vx[i] + state.vy[i] * state.vy[i]);
     const curDirX = curSpeed > 1e-6 ? state.vx[i] / curSpeed : Math.cos(state.facing[i]);
     const curDirY = curSpeed > 1e-6 ? state.vy[i] / curSpeed : Math.sin(state.facing[i]);
@@ -258,11 +305,17 @@ export function updateAI(state, spatial, dt) {
       steerX += (allyCx / acd) * 0.9;
       steerY += (allyCy / acd) * 0.9;
       const avd = Math.sqrt(allyVx * allyVx + allyVy * allyVy);
-      if (avd > 2) { steerX += (allyVx / avd) * 0.45; steerY += (allyVy / avd) * 0.45; }
+      if (avd > 2) {
+        steerX += (allyVx / avd) * 0.45;
+        steerY += (allyVy / avd) * 0.45;
+      }
     }
 
     // continuity
-    if (curSpeed > 1) { steerX += curDirX * 0.25; steerY += curDirY * 0.25; }
+    if (curSpeed > 1) {
+      steerX += curDirX * 0.25;
+      steerY += curDirY * 0.25;
+    }
 
     // Single neighbor pass for separation/cohesion/alignment/enemy avoidance
     let congestion = 0;
@@ -274,7 +327,8 @@ export function updateAI(state, spatial, dt) {
       const od2 = ox * ox + oy * oy;
       if (od2 > 90 * 90) continue;
       const od = Math.sqrt(od2) + 1e-6;
-      const onx = ox / od, ony = oy / od;
+      const onx = ox / od,
+        ony = oy / od;
 
       if (state.team[j] === state.team[i]) {
         if (od < 18) {
@@ -310,7 +364,8 @@ export function updateAI(state, spatial, dt) {
     // Congestion penalty as radial resistance (directionless) - apply by shrinking steer magnitude slightly
     if (congestion > 0) {
       const shrink = 1 / (1 + congestion * 0.4);
-      steerX *= shrink; steerY *= shrink;
+      steerX *= shrink;
+      steerY *= shrink;
     }
 
     // Regroup if isolated from allies and not actively engaging
@@ -321,11 +376,17 @@ export function updateAI(state, spatial, dt) {
     }
 
     // Evaluate resulting steering vector against 16 candidate directions
-    let bestDirX = 0, bestDirY = 0, bestDirScore = -Infinity;
+    let bestDirX = 0,
+      bestDirY = 0,
+      bestDirScore = -Infinity;
     for (let d = 0; d < DIR_COUNT; d++) {
       const dir = DIRS[d];
       const score = dir.x * steerX + dir.y * steerY;
-      if (score > bestDirScore) { bestDirScore = score; bestDirX = dir.x; bestDirY = dir.y; }
+      if (score > bestDirScore) {
+        bestDirScore = score;
+        bestDirX = dir.x;
+        bestDirY = dir.y;
+      }
     }
 
     // Movement magnitude / facing

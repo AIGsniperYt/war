@@ -1,6 +1,14 @@
 import {
-  ACTION_BARGE, ACTION_BLOCK, ACTION_KICK, ACTION_NONE, ACTION_PHASE_ACTIVE, ACTION_PHASE_IDLE,
-  ACTION_PHASE_RECOVERY, ACTION_PHASE_WINDUP, ACTION_STRIKE, TEAM_RED
+  ACTION_BARGE,
+  ACTION_BLOCK,
+  ACTION_KICK,
+  ACTION_NONE,
+  ACTION_PHASE_ACTIVE,
+  ACTION_PHASE_IDLE,
+  ACTION_PHASE_RECOVERY,
+  ACTION_PHASE_WINDUP,
+  ACTION_STRIKE,
+  TEAM_RED,
 } from './constants.js';
 import { getAction } from './actions.js';
 import { angleDiff, distSq, normalize } from '../util/math.js';
@@ -57,7 +65,10 @@ function isBlocked(state, defender, attacker, incomingAngle) {
   const block = getAction(cfg, ACTION_BLOCK);
   if (!block) return false;
   // Defender blocks attacks coming from front: attack direction toward defender should be within block arc of defender facing
-  const toAttacker = Math.atan2(state.y[attacker] - state.y[defender], state.x[attacker] - state.x[defender]);
+  const toAttacker = Math.atan2(
+    state.y[attacker] - state.y[defender],
+    state.x[attacker] - state.x[defender]
+  );
   const facing = state.facing[defender];
   return Math.abs(angleDiff(facing, toAttacker)) <= block.arc * 0.5;
 }
@@ -66,7 +77,10 @@ function applyHit(state, attacker, target, action) {
   if (!state.alive[target]) return;
   if (action.defensive) return;
 
-  const toTargetAng = Math.atan2(state.y[target] - state.y[attacker], state.x[target] - state.x[attacker]);
+  const toTargetAng = Math.atan2(
+    state.y[target] - state.y[attacker],
+    state.x[target] - state.x[attacker]
+  );
   if (isBlocked(state, target, attacker, toTargetAng)) {
     // blocked: reduced displacement and no damage
     if (action.displacement > 0) {
@@ -112,7 +126,11 @@ export function updateCombat(state, spatial, dt) {
     const phase = state.actionPhase[i];
     if (phase === ACTION_PHASE_IDLE) continue;
     const action = getAction(cfg, state.actionId[i]);
-    if (!action) { state.actionPhase[i] = ACTION_PHASE_IDLE; state.actionId[i] = ACTION_NONE; continue; }
+    if (!action) {
+      state.actionPhase[i] = ACTION_PHASE_IDLE;
+      state.actionId[i] = ACTION_NONE;
+      continue;
+    }
 
     state.actionTimer[i] -= dt;
 
@@ -134,7 +152,13 @@ export function updateCombat(state, spatial, dt) {
       if (!action.defensive && !state.actionDidHit[i]) {
         // apply to primary target if valid, else nearest eligible enemy in arc
         const tid = state.actionTargetId[i];
-        if (tid >= 0 && tid < state.count && state.alive[tid] && state.team[tid] !== state.team[i] && isInArc(state, i, tid, action)) {
+        if (
+          tid >= 0 &&
+          tid < state.count &&
+          state.alive[tid] &&
+          state.team[tid] !== state.team[i] &&
+          isInArc(state, i, tid, action)
+        ) {
           applyHit(state, i, tid, action);
           state.actionDidHit[i] = 1;
         } else {
@@ -151,9 +175,15 @@ export function updateCombat(state, spatial, dt) {
             const dx = state.x[j] - state.x[i];
             const dy = state.y[j] - state.y[i];
             const d2 = dx * dx + dy * dy;
-            if (d2 < bestD2) { bestD2 = d2; best = j; }
+            if (d2 < bestD2) {
+              bestD2 = d2;
+              best = j;
+            }
           }
-          if (best >= 0) { applyHit(state, i, best, action); state.actionDidHit[i] = 1; }
+          if (best >= 0) {
+            applyHit(state, i, best, action);
+            state.actionDidHit[i] = 1;
+          }
         }
       }
 

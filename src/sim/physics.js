@@ -1,4 +1,9 @@
-import { ACTION_PHASE_ACTIVE, ACTION_PHASE_WINDUP, SOLDIER_DIAMETER, SOLDIER_RADIUS } from './constants.js';
+import {
+  ACTION_PHASE_ACTIVE,
+  ACTION_PHASE_WINDUP,
+  SOLDIER_DIAMETER,
+  SOLDIER_RADIUS,
+} from './constants.js';
 import { clamp, rotateTowards } from '../util/math.js';
 
 let _corrX = null;
@@ -27,7 +32,10 @@ export function updatePhysics(state, spatial, dt) {
     let mx = state.moveX[i];
     let my = state.moveY[i];
     const ml = Math.sqrt(mx * mx + my * my);
-    if (ml > 1) { mx /= ml; my /= ml; }
+    if (ml > 1) {
+      mx /= ml;
+      my /= ml;
+    }
 
     const phase = state.actionPhase[i];
     let moveScale = 1;
@@ -76,7 +84,8 @@ export function updatePhysics(state, spatial, dt) {
       if (d2 < 1e-6) {
         const h = (((i + 1) * 73856093) ^ ((j + 1) * 19349663)) >>> 0;
         const a = (h / 4294967296) * Math.PI * 2;
-        dx = Math.cos(a) * 0.1; dy = Math.sin(a) * 0.1;
+        dx = Math.cos(a) * 0.1;
+        dy = Math.sin(a) * 0.1;
         d2 = dx * dx + dy * dy;
       }
       const d = Math.sqrt(d2);
@@ -87,8 +96,12 @@ export function updatePhysics(state, spatial, dt) {
       if (overlap > 0) {
         const compress = clamp(overlap / sepDist, 0, 1);
         const push = overlap * 0.35 * (0.35 + 0.65 * (1 - compress * 0.5));
-        _corrX[i] -= nx * push; _corrY[i] -= ny * push; _corrN[i]++;
-        _corrX[j] += nx * push; _corrY[j] += ny * push; _corrN[j]++;
+        _corrX[i] -= nx * push;
+        _corrY[i] -= ny * push;
+        _corrN[i]++;
+        _corrX[j] += nx * push;
+        _corrY[j] += ny * push;
+        _corrN[j]++;
 
         // Dampen relative velocity along normal only (preserve tangential sliding)
         const rvx = state.vx[j] - state.vx[i];
@@ -150,7 +163,11 @@ export function updatePhysics(state, spatial, dt) {
     if (!state.alive[i]) continue;
     const sp = Math.sqrt(state.vx[i] * state.vx[i] + state.vy[i] * state.vy[i]);
     const maxSp = state.configOf(i).speed * 2.2;
-    if (sp > maxSp) { const s = maxSp / sp; state.vx[i] *= s; state.vy[i] *= s; }
+    if (sp > maxSp) {
+      const s = maxSp / sp;
+      state.vx[i] *= s;
+      state.vy[i] *= s;
+    }
     state.x[i] += state.vx[i] * dt;
     state.y[i] += state.vy[i] * dt;
   }

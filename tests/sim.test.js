@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WorldState } from '../src/sim/state.js';
 import { Simulation } from '../src/sim/sim.js';
-import { ACTION_BLOCK, ACTION_PHASE_ACTIVE, ACTION_PHASE_WINDUP, TEAM_RED, TEAM_BLUE } from '../src/sim/constants.js';
+import {
+  ACTION_BLOCK,
+  ACTION_PHASE_ACTIVE,
+  ACTION_PHASE_WINDUP,
+  TEAM_RED,
+  TEAM_BLUE,
+} from '../src/sim/constants.js';
 import { tryStartAction } from '../src/sim/combat.js';
 
 function runSim(world, steps, dt = 1 / 60) {
@@ -16,8 +22,16 @@ function snapshot(world) {
   const s = [];
   for (let i = 0; i < world.count; i++) {
     s.push({
-      i, alive: world.alive[i], hp: world.hp[i], x: +world.x[i].toFixed(4), y: +world.y[i].toFixed(4),
-      vx: +world.vx[i].toFixed(4), vy: +world.vy[i].toFixed(4), target: world.targetId[i], action: world.actionId[i], phase: world.actionPhase[i],
+      i,
+      alive: world.alive[i],
+      hp: world.hp[i],
+      x: +world.x[i].toFixed(4),
+      y: +world.y[i].toFixed(4),
+      vx: +world.vx[i].toFixed(4),
+      vy: +world.vy[i].toFixed(4),
+      target: world.targetId[i],
+      action: world.actionId[i],
+      phase: world.actionPhase[i],
     });
   }
   return s;
@@ -26,10 +40,11 @@ function snapshot(world) {
 test('deterministic reproduction', () => {
   function scenario() {
     const w = new WorldState();
-    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-      w.addSoldier(-60 + c * 14, -30 + r * 14, TEAM_RED, 0);
-      w.addSoldier(60 - c * 14, -30 + r * 14, TEAM_BLUE, Math.PI);
-    }
+    for (let r = 0; r < 5; r++)
+      for (let c = 0; c < 5; c++) {
+        w.addSoldier(-60 + c * 14, -30 + r * 14, TEAM_RED, 0);
+        w.addSoldier(60 - c * 14, -30 + r * 14, TEAM_BLUE, Math.PI);
+      }
     const sim = runSim(w, 600);
     return { snap: snapshot(w), stats: w.stats(), time: w.time };
   }
@@ -79,7 +94,8 @@ test('2v1 local numerical superiority', () => {
     return w.stats();
   }
   // Run a few trials with slight position variations to be robust
-  let twoWins = 0, oneWins = 0;
+  let twoWins = 0,
+    oneWins = 0;
   for (let k = 0; k < 5; k++) {
     const w = new WorldState();
     w.addSoldier(-20, -10 + k * 0.5, TEAM_RED, 0);
@@ -107,15 +123,27 @@ test('directional blocking reduces damage', () => {
       w.desiredFacing[defender] = Math.PI;
       w.facing[defender] = Math.PI;
       tryStartAction(w, defender, ACTION_BLOCK, attacker);
-      for (let i = 0; i < 8; i++) { w.reactionTimer[attacker] = 999; w.reactionTimer[defender] = 999; sim.step(1/60); }
+      for (let i = 0; i < 8; i++) {
+        w.reactionTimer[attacker] = 999;
+        w.reactionTimer[defender] = 999;
+        sim.step(1 / 60);
+      }
     }
     const before = w.hp[defender];
     w.facing[attacker] = 0;
     w.desiredFacing[attacker] = 0;
-    w.actionPhase[attacker] = 0; w.actionId[attacker] = 0; w.actionTimer[attacker] = 0; w.actionDidHit[attacker] = 0;
-    w.reactionTimer[attacker] = 999; w.reactionTimer[defender] = 999;
+    w.actionPhase[attacker] = 0;
+    w.actionId[attacker] = 0;
+    w.actionTimer[attacker] = 0;
+    w.actionDidHit[attacker] = 0;
+    w.reactionTimer[attacker] = 999;
+    w.reactionTimer[defender] = 999;
     tryStartAction(w, attacker, 1, defender); // strike
-    for (let i = 0; i < 60; i++) { w.reactionTimer[attacker] = 999; w.reactionTimer[defender] = 999; sim.step(1/60); }
+    for (let i = 0; i < 60; i++) {
+      w.reactionTimer[attacker] = 999;
+      w.reactionTimer[defender] = 999;
+      sim.step(1 / 60);
+    }
     return before - w.hp[defender];
   }
   const blocked = damageReceived(true);
@@ -132,7 +160,13 @@ test('exact-overlap stability is deterministic and finite', () => {
     runSim(w, 240);
     let ok = true;
     for (let i = 0; i < w.count; i++) {
-      if (!Number.isFinite(w.x[i]) || !Number.isFinite(w.y[i]) || !Number.isFinite(w.vx[i]) || !Number.isFinite(w.vy[i])) ok = false;
+      if (
+        !Number.isFinite(w.x[i]) ||
+        !Number.isFinite(w.y[i]) ||
+        !Number.isFinite(w.vx[i]) ||
+        !Number.isFinite(w.vy[i])
+      )
+        ok = false;
     }
     return { ok, snap: snapshot(w) };
   }
@@ -145,7 +179,8 @@ test('exact-overlap stability is deterministic and finite', () => {
 test('crowd compression and squeezing', () => {
   const w = new WorldState();
   // Dense red block moves toward target through a narrow gap.
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) w.addSoldier(-60 + c * 12, -18 + r * 12, TEAM_RED, 0);
+  for (let r = 0; r < 4; r++)
+    for (let c = 0; c < 4; c++) w.addSoldier(-60 + c * 12, -18 + r * 12, TEAM_RED, 0);
   // Blue wall with a narrow gap around y=0
   for (let r = 0; r < 8; r++) {
     const y = -70 + r * 20;
@@ -162,24 +197,37 @@ test('crowd compression and squeezing', () => {
 test('mirrored deployment consistency', () => {
   function mirrored() {
     const w = new WorldState();
-    const coords = [[-60,-20],[-60,0],[-60,20],[-40,-10],[-40,10]];
-    for (const [x,y] of coords) w.addSoldier(x, y, TEAM_RED, 0);
-    for (const [x,y] of coords) w.addSoldier(-x, y, TEAM_BLUE, Math.PI);
+    const coords = [
+      [-60, -20],
+      [-60, 0],
+      [-60, 20],
+      [-40, -10],
+      [-40, 10],
+    ];
+    for (const [x, y] of coords) w.addSoldier(x, y, TEAM_RED, 0);
+    for (const [x, y] of coords) w.addSoldier(-x, y, TEAM_BLUE, Math.PI);
     runSim(w, 600);
     return w.stats();
   }
   const s = mirrored();
   // Mirrored setup should not produce wildly one-sided result; small asymmetry can come from deterministic ID-based scheduling.
-  assert.ok(Math.abs(s.redAlive - s.blueAlive) <= 3, `mirrored should be close: red ${s.redAlive} blue ${s.blueAlive}`);
-  assert.ok(Math.abs(s.redKills - s.blueKills) <= 3, `kills close: red ${s.redKills} blue ${s.blueKills}`);
+  assert.ok(
+    Math.abs(s.redAlive - s.blueAlive) <= 3,
+    `mirrored should be close: red ${s.redAlive} blue ${s.blueAlive}`
+  );
+  assert.ok(
+    Math.abs(s.redKills - s.blueKills) <= 3,
+    `kills close: red ${s.redKills} blue ${s.blueKills}`
+  );
 });
 
 test('opposing dense formations do not freeze', () => {
   const w = new WorldState();
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-    w.addSoldier(-30 + c * 10, -20 + r * 10, TEAM_RED, 0);
-    w.addSoldier(30 - c * 10, -20 + r * 10, TEAM_BLUE, Math.PI);
-  }
+  for (let r = 0; r < 5; r++)
+    for (let c = 0; c < 5; c++) {
+      w.addSoldier(-30 + c * 10, -20 + r * 10, TEAM_RED, 0);
+      w.addSoldier(30 - c * 10, -20 + r * 10, TEAM_BLUE, Math.PI);
+    }
   const sim = new Simulation(w);
   sim.startBattle();
   for (let i = 0; i < 60 * 10; i++) sim.step(1 / 60);

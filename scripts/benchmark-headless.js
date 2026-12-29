@@ -7,8 +7,9 @@ function getCommit() {
     const hash = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
     const dirty = execSync('git status --porcelain', { encoding: 'utf8' }).trim().length > 0;
     return dirty ? `${hash}-dirty` : hash;
+  } catch {
+    return 'unknown';
   }
-  catch { return 'unknown'; }
 }
 
 function makeFrontline(countPerSide, cols, spacing, gap) {

@@ -1,5 +1,9 @@
 import {
-  ACTION_NONE, ACTION_PHASE_IDLE, MAX_SOLDIERS, PHASE_DEPLOYMENT, TEAM_RED
+  ACTION_NONE,
+  ACTION_PHASE_IDLE,
+  MAX_SOLDIERS,
+  PHASE_DEPLOYMENT,
+  TEAM_RED,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
 
@@ -62,7 +66,7 @@ export class WorldState {
     this.y[i] = y;
     this.vx[i] = 0;
     this.vy[i] = 0;
-    const f = facing !== undefined ? facing : (team === TEAM_RED ? 0 : Math.PI);
+    const f = facing !== undefined ? facing : team === TEAM_RED ? 0 : Math.PI;
     this.facing[i] = f;
     this.desiredFacing[i] = f;
     this.moveX[i] = 0;
@@ -94,17 +98,27 @@ export class WorldState {
   }
 
   copySoldier(src, dst) {
-    this.x[dst] = this.x[src]; this.y[dst] = this.y[src];
-    this.vx[dst] = this.vx[src]; this.vy[dst] = this.vy[src];
-    this.facing[dst] = this.facing[src]; this.desiredFacing[dst] = this.desiredFacing[src];
-    this.moveX[dst] = this.moveX[src]; this.moveY[dst] = this.moveY[src];
-    this.team[dst] = this.team[src]; this.alive[dst] = this.alive[src];
-    this.hp[dst] = this.hp[src]; this.stamina[dst] = this.stamina[src];
+    this.x[dst] = this.x[src];
+    this.y[dst] = this.y[src];
+    this.vx[dst] = this.vx[src];
+    this.vy[dst] = this.vy[src];
+    this.facing[dst] = this.facing[src];
+    this.desiredFacing[dst] = this.desiredFacing[src];
+    this.moveX[dst] = this.moveX[src];
+    this.moveY[dst] = this.moveY[src];
+    this.team[dst] = this.team[src];
+    this.alive[dst] = this.alive[src];
+    this.hp[dst] = this.hp[src];
+    this.stamina[dst] = this.stamina[src];
     this.reactionTimer[dst] = this.reactionTimer[src];
-    this.targetId[dst] = this.targetId[src]; this.targetCommit[dst] = this.targetCommit[src];
-    this.actionId[dst] = this.actionId[src]; this.actionPhase[dst] = this.actionPhase[src];
-    this.actionTimer[dst] = this.actionTimer[src]; this.actionTargetId[dst] = this.actionTargetId[src];
-    this.actionDirX[dst] = this.actionDirX[src]; this.actionDirY[dst] = this.actionDirY[src];
+    this.targetId[dst] = this.targetId[src];
+    this.targetCommit[dst] = this.targetCommit[src];
+    this.actionId[dst] = this.actionId[src];
+    this.actionPhase[dst] = this.actionPhase[src];
+    this.actionTimer[dst] = this.actionTimer[src];
+    this.actionTargetId[dst] = this.actionTargetId[src];
+    this.actionDirX[dst] = this.actionDirX[src];
+    this.actionDirY[dst] = this.actionDirY[src];
     this.actionDidHit[dst] = this.actionDidHit[src];
     this.hitFlash[dst] = this.hitFlash[src];
     this.cfg[dst] = this.cfg[src];
@@ -125,8 +139,10 @@ export class WorldState {
     const n = this.count;
     const snap = {
       count: n,
-      x: this.x.slice(0, n), y: this.y.slice(0, n),
-      facing: this.facing.slice(0, n), team: this.team.slice(0, n),
+      x: this.x.slice(0, n),
+      y: this.y.slice(0, n),
+      facing: this.facing.slice(0, n),
+      team: this.team.slice(0, n),
       cfg: this.cfg.slice(0, n),
     };
     this._deploymentSnapshot = snap;
@@ -157,16 +173,29 @@ export class WorldState {
   }
 
   stats() {
-    let redAlive = 0, blueAlive = 0, redTotal = 0, blueTotal = 0;
+    let redAlive = 0,
+      blueAlive = 0,
+      redTotal = 0,
+      blueTotal = 0;
     for (let i = 0; i < this.count; i++) {
       const isRed = this.team[i] === TEAM_RED;
-      if (isRed) redTotal++; else blueTotal++;
-      if (this.alive[i]) { if (isRed) redAlive++; else blueAlive++; }
+      if (isRed) redTotal++;
+      else blueTotal++;
+      if (this.alive[i]) {
+        if (isRed) redAlive++;
+        else blueAlive++;
+      }
     }
     return {
-      redAlive, blueAlive, redTotal, blueTotal,
-      redKills: this.killsRed, blueKills: this.killsBlue,
-      time: this.time, winner: this.winner, phase: this.phase,
+      redAlive,
+      blueAlive,
+      redTotal,
+      blueTotal,
+      redKills: this.killsRed,
+      blueKills: this.killsBlue,
+      time: this.time,
+      winner: this.winner,
+      phase: this.phase,
     };
   }
 }

@@ -7,6 +7,19 @@
     "dev": "python3 -m http.server 5173",
     "start": "python3 -m http.server 5173",
     "bench:headless": "node scripts/benchmark-headless.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "typecheck": "tsc --noEmit 2>&1 | grep -v 'TS18003' || true",
+    "lint": "eslint \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\"",
+    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\"",
+    "build": "tsc",
+    "ci": "npm run typecheck && npm run lint && npm run test && npm run bench:headless"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
   }
 }

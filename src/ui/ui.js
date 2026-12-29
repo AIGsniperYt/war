@@ -1,4 +1,14 @@
-import { PHASE_DEPLOYMENT, PHASE_ENDED, PHASE_RUNNING, TEAM_BLUE, TEAM_RED, ACTION_PHASE_IDLE, ACTION_PHASE_WINDUP, ACTION_PHASE_ACTIVE, ACTION_PHASE_RECOVERY } from '../sim/constants.js';
+import {
+  PHASE_DEPLOYMENT,
+  PHASE_ENDED,
+  PHASE_RUNNING,
+  TEAM_BLUE,
+  TEAM_RED,
+  ACTION_PHASE_IDLE,
+  ACTION_PHASE_WINDUP,
+  ACTION_PHASE_ACTIVE,
+  ACTION_PHASE_RECOVERY,
+} from '../sim/constants.js';
 import { getAction } from '../sim/actions.js';
 
 export function createUI(root, callbacks) {
@@ -116,7 +126,9 @@ export function createUI(root, callbacks) {
   };
 
   function setActive(row, attr, value) {
-    row.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset[attr] === String(value)));
+    row
+      .querySelectorAll('button')
+      .forEach(b => b.classList.toggle('active', b.dataset[attr] === String(value)));
   }
 
   teamRow.addEventListener('click', e => {
@@ -151,7 +163,9 @@ export function createUI(root, callbacks) {
     callbacks.onDebug?.(state.debug);
   });
 
-  function fmt(n, d = 1) { return Number(n).toFixed(d); }
+  function fmt(n, d = 1) {
+    return Number(n).toFixed(d);
+  }
   function phaseName(p) {
     if (p === ACTION_PHASE_WINDUP) return 'windup';
     if (p === ACTION_PHASE_ACTIVE) return 'active';
@@ -170,8 +184,8 @@ export function createUI(root, callbacks) {
     `;
     if (perf) {
       perfEl.innerHTML = `
-        FPS: <strong>${fmt(perf.fps || 0,1)}</strong> | Frame: ${fmt(perf.frameMs || 0,2)}ms<br>
-        Sim: ${fmt(perf.avgSimMs || 0,2)}ms/frame | Steps: ${perf.steps || 0}<br>
+        FPS: <strong>${fmt(perf.fps || 0, 1)}</strong> | Frame: ${fmt(perf.frameMs || 0, 2)}ms<br>
+        Sim: ${fmt(perf.avgSimMs || 0, 2)}ms/frame | Steps: ${perf.steps || 0}<br>
         Soldiers: ${simState.count} total | ${s.redAlive + s.blueAlive} alive
       `;
     }
@@ -204,7 +218,10 @@ export function createUI(root, callbacks) {
 
     if (selectedId < 0 || selectedId >= simState.count) {
       inspector.style.display = 'none';
-      if (lastInspectorId !== -1) { inspector.innerHTML = ''; lastInspectorId = -1; }
+      if (lastInspectorId !== -1) {
+        inspector.innerHTML = '';
+        lastInspectorId = -1;
+      }
     } else {
       if (lastInspectorId !== selectedId) buildInspector(selectedId, simState);
       updateInspector(selectedId, simState);
@@ -261,14 +278,17 @@ export function createUI(root, callbacks) {
         <div class="insp-section" style="margin-bottom:0">
           <div class="label" style="margin-bottom:8px">Config</div>
           <div class="insp-kv"><span>Archetype</span><strong>${cfg.name}</strong></div>
-          <div class="insp-kv"><span>Speed / Accel</span><strong>${fmt(cfg.speed,0)} / ${fmt(cfg.accel,0)}</strong></div>
-          <div class="insp-kv"><span>Turn / Reaction</span><strong>${fmt(cfg.turnSpeed,2)} / ${fmt(cfg.reactionInterval,2)}s</strong></div>
-          <div class="insp-kv"><span>Perception / FOV</span><strong>${fmt(cfg.perceptionRange,0)} / ${fmt(cfg.fov,2)}</strong></div>
-          <div class="insp-kv"><span>Aggression</span><strong>${fmt(cfg.aggression,2)}</strong></div>
+          <div class="insp-kv"><span>Speed / Accel</span><strong>${fmt(cfg.speed, 0)} / ${fmt(cfg.accel, 0)}</strong></div>
+          <div class="insp-kv"><span>Turn / Reaction</span><strong>${fmt(cfg.turnSpeed, 2)} / ${fmt(cfg.reactionInterval, 2)}s</strong></div>
+          <div class="insp-kv"><span>Perception / FOV</span><strong>${fmt(cfg.perceptionRange, 0)} / ${fmt(cfg.fov, 2)}</strong></div>
+          <div class="insp-kv"><span>Aggression</span><strong>${fmt(cfg.aggression, 2)}</strong></div>
         </div>
       `;
       const close = inspector.querySelector('#insp-close');
-      if (close) close.addEventListener('click', () => { callbacks.onClearSelection?.(); });
+      if (close)
+        close.addEventListener('click', () => {
+          callbacks.onClearSelection?.();
+        });
     }
 
     function updateInspector(id, st) {
@@ -280,23 +300,32 @@ export function createUI(root, callbacks) {
       const staPct = Math.max(0, Math.min(1, st.stamina[id] / cfg.stamina));
       const speed = Math.hypot(st.vx[id], st.vy[id]);
       const teamName = st.team[id] === TEAM_RED ? 'Red' : 'Blue';
-      const set = (sel, txt) => { const el = inspector.querySelector(sel); if (el) el.textContent = txt; };
+      const set = (sel, txt) => {
+        const el = inspector.querySelector(sel);
+        if (el) el.textContent = txt;
+      };
       set('#insp-team', teamName);
       set('#insp-id', `soldier #${id}`);
       set('#insp-dead', st.alive[id] ? '' : '(dead)');
-      set('#insp-hp-text', `${fmt(st.hp[id],1)} / ${fmt(cfg.hp,0)}`);
-      set('#insp-sta-text', `${fmt(st.stamina[id],1)} / ${fmt(cfg.stamina,0)}`);
-      set('#insp-speed', `${fmt(speed,1)} (max ${fmt(cfg.speed,0)})`);
-      set('#insp-target', target >= 0 ? `#${target} · ${fmt(st.targetCommit[id],1)}s commit` : 'none');
-      set('#insp-action', `${action ? action.name : 'None'} · ${phaseName(st.actionPhase[id])} ${fmt(st.actionTimer[id],2)}s`);
-      set('#insp-reaction', `${fmt(st.reactionTimer[id],2)}s / ${fmt(cfg.reactionInterval,2)}s`);
+      set('#insp-hp-text', `${fmt(st.hp[id], 1)} / ${fmt(cfg.hp, 0)}`);
+      set('#insp-sta-text', `${fmt(st.stamina[id], 1)} / ${fmt(cfg.stamina, 0)}`);
+      set('#insp-speed', `${fmt(speed, 1)} (max ${fmt(cfg.speed, 0)})`);
+      set(
+        '#insp-target',
+        target >= 0 ? `#${target} · ${fmt(st.targetCommit[id], 1)}s commit` : 'none'
+      );
+      set(
+        '#insp-action',
+        `${action ? action.name : 'None'} · ${phaseName(st.actionPhase[id])} ${fmt(st.actionTimer[id], 2)}s`
+      );
+      set('#insp-reaction', `${fmt(st.reactionTimer[id], 2)}s / ${fmt(cfg.reactionInterval, 2)}s`);
       // Detailed stats
-      set('#insp-pos', `${fmt(st.x[id],1)}, ${fmt(st.y[id],1)}`);
-      set('#insp-vel', `${fmt(st.vx[id],1)}, ${fmt(st.vy[id],1)}`);
-      set('#insp-facing', `${fmt(st.facing[id],2)} rad`);
-      set('#insp-move', `${fmt(st.moveX[id],2)}, ${fmt(st.moveY[id],2)}`);
+      set('#insp-pos', `${fmt(st.x[id], 1)}, ${fmt(st.y[id], 1)}`);
+      set('#insp-vel', `${fmt(st.vx[id], 1)}, ${fmt(st.vy[id], 1)}`);
+      set('#insp-facing', `${fmt(st.facing[id], 2)} rad`);
+      set('#insp-move', `${fmt(st.moveX[id], 2)}, ${fmt(st.moveY[id], 2)}`);
       set('#insp-atarget', st.actionTargetId[id] >= 0 ? `#${st.actionTargetId[id]}` : 'none');
-      set('#insp-flash', `${fmt(st.hitFlash[id],2)}`);
+      set('#insp-flash', `${fmt(st.hitFlash[id], 2)}`);
       const hpBar = inspector.querySelector('#insp-hp-bar');
       const staBar = inspector.querySelector('#insp-sta-bar');
       if (hpBar) hpBar.style.width = `${hpPct * 100}%`;

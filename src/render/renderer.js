@@ -1,6 +1,9 @@
 import {
-  TEAM_RED, ACTION_PHASE_WINDUP, ACTION_PHASE_ACTIVE, ACTION_PHASE_RECOVERY,
-  ACTION_NONE
+  TEAM_RED,
+  ACTION_PHASE_WINDUP,
+  ACTION_PHASE_ACTIVE,
+  ACTION_PHASE_RECOVERY,
+  ACTION_NONE,
 } from '../sim/constants.js';
 import { getAction } from '../sim/actions.js';
 
@@ -34,7 +37,8 @@ export class Renderer {
 
   drawGrid() {
     const { ctx, camera } = this;
-    const w = camera.width, h = camera.height;
+    const w = camera.width,
+      h = camera.height;
     const topLeft = camera.screenToWorld(0, 0);
     const bottomRight = camera.screenToWorld(w, h);
     const grid = 40;
@@ -47,20 +51,29 @@ export class Renderer {
     ctx.lineWidth = 1;
     for (let x = startX; x <= endX; x += grid) {
       const sx = (x - camera.x) * camera.zoom + w / 2;
-      ctx.strokeStyle = (Math.round(x / grid) % 5 === 0) ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.035)';
-      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+      ctx.strokeStyle =
+        Math.round(x / grid) % 5 === 0 ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.035)';
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx, h);
+      ctx.stroke();
     }
     for (let y = startY; y <= endY; y += grid) {
       const sy = (y - camera.y) * camera.zoom + h / 2;
-      ctx.strokeStyle = (Math.round(y / grid) % 5 === 0) ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.035)';
-      ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+      ctx.strokeStyle =
+        Math.round(y / grid) % 5 === 0 ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.035)';
+      ctx.beginPath();
+      ctx.moveTo(0, sy);
+      ctx.lineTo(w, sy);
+      ctx.stroke();
     }
     ctx.restore();
   }
 
   drawSoldiers(state, debug = false, selectedId = -1, hoverId = -1, inspect = {}) {
     const { ctx, camera } = this;
-    const w = camera.width, h = camera.height;
+    const w = camera.width,
+      h = camera.height;
     const z = camera.zoom;
     const size = Math.max(3, 5.5 * z);
     ctx.save();
@@ -71,20 +84,24 @@ export class Renderer {
 
     for (let i = 0; i < state.count; i++) {
       if (!state.alive[i]) continue;
-      const wx = state.x[i], wy = state.y[i];
+      const wx = state.x[i],
+        wy = state.y[i];
       const sx = (wx - camera.x) * z + w / 2;
       const sy = (wy - camera.y) * z + h / 2;
       if (sx < -20 || sy < -20 || sx > w + 20 || sy > h + 20) continue;
       const f = state.facing[i];
-      const cos = Math.cos(f), sin = Math.sin(f);
+      const cos = Math.cos(f),
+        sin = Math.sin(f);
       const isRed = state.team[i] === TEAM_RED;
       const flash = state.hitFlash[i] || 0;
-      ctx.fillStyle = flash > 0 ? `rgba(255,255,255,${0.55 + flash * 0.45})` : (isRed ? '#ff5f6d' : '#5da9ff');
+      ctx.fillStyle =
+        flash > 0 ? `rgba(255,255,255,${0.55 + flash * 0.45})` : isRed ? '#ff5f6d' : '#5da9ff';
       const tipX = sx + cos * size;
       const tipY = sy + sin * size;
       const backX = sx - cos * size * 0.7;
       const backY = sy - sin * size * 0.7;
-      const px = -sin, py = cos;
+      const px = -sin,
+        py = cos;
       const wing = size * 0.75;
       ctx.beginPath();
       ctx.moveTo(tipX, tipY);
@@ -126,7 +143,10 @@ export class Renderer {
         const ty = (state.y[tid] - camera.y) * z + h / 2;
         ctx.strokeStyle = isRed ? 'rgba(255,95,109,0.18)' : 'rgba(93,169,255,0.18)';
         ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
       }
     }
   }
@@ -158,7 +178,8 @@ export class Renderer {
     }
 
     if (inspect.move) {
-      const mx = state.moveX[i], my = state.moveY[i];
+      const mx = state.moveX[i],
+        my = state.moveY[i];
       const mag = Math.sqrt(mx * mx + my * my);
       if (mag > 0.01) {
         const ex = sx + (mx / mag) * 36 * z;
@@ -183,7 +204,11 @@ export class Renderer {
 
     if (inspect.action) {
       const phase = state.actionPhase[i];
-      if (phase === ACTION_PHASE_WINDUP || phase === ACTION_PHASE_ACTIVE || phase === ACTION_PHASE_RECOVERY) {
+      if (
+        phase === ACTION_PHASE_WINDUP ||
+        phase === ACTION_PHASE_ACTIVE ||
+        phase === ACTION_PHASE_RECOVERY
+      ) {
         const action = getAction(state.configOf(i), state.actionId[i]);
         if (action) {
           const dir = Math.atan2(state.actionDirY[i], state.actionDirX[i]);
@@ -202,10 +227,12 @@ export class Renderer {
   }
 
   _arrow(ctx, x1, y1, x2, y2, color) {
-    const dx = x2 - x1, dy = y2 - y1;
+    const dx = x2 - x1,
+      dy = y2 - y1;
     const len = Math.sqrt(dx * dx + dy * dy);
     if (len < 1) return;
-    const ux = dx / len, uy = dy / len;
+    const ux = dx / len,
+      uy = dy / len;
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = 1.5;
@@ -227,7 +254,12 @@ export class Renderer {
     for (let i = 0; i < state.count; i++) {
       if (!state.alive[i]) continue;
       const phase = state.actionPhase[i];
-      if (phase !== ACTION_PHASE_WINDUP && phase !== ACTION_PHASE_ACTIVE && phase !== ACTION_PHASE_RECOVERY) continue;
+      if (
+        phase !== ACTION_PHASE_WINDUP &&
+        phase !== ACTION_PHASE_ACTIVE &&
+        phase !== ACTION_PHASE_RECOVERY
+      )
+        continue;
       const action = getAction(state.configOf(i), state.actionId[i]);
       if (!action || action.id === ACTION_NONE) continue;
       const sx = (state.x[i] - camera.x) * z + w / 2;
@@ -238,15 +270,23 @@ export class Renderer {
       const halfArc = action.arc * 0.5;
       const isRed = state.team[i] === TEAM_RED;
       let alpha = 0.08;
-      if (phase === ACTION_PHASE_WINDUP) alpha = action.defensive ? 0.12 : 0.10;
+      if (phase === ACTION_PHASE_WINDUP) alpha = action.defensive ? 0.12 : 0.1;
       if (phase === ACTION_PHASE_ACTIVE) alpha = action.defensive ? 0.18 : 0.22;
       if (phase === ACTION_PHASE_RECOVERY) alpha = 0.05;
       ctx.fillStyle = action.defensive
-        ? (isRed ? `rgba(255,180,180,${alpha})` : `rgba(160,210,255,${alpha})`)
-        : (isRed ? `rgba(255,95,109,${alpha})` : `rgba(93,169,255,${alpha})`);
+        ? isRed
+          ? `rgba(255,180,180,${alpha})`
+          : `rgba(160,210,255,${alpha})`
+        : isRed
+          ? `rgba(255,95,109,${alpha})`
+          : `rgba(93,169,255,${alpha})`;
       ctx.strokeStyle = action.defensive
-        ? (isRed ? `rgba(255,200,200,${alpha + 0.08})` : `rgba(180,220,255,${alpha + 0.08})`)
-        : (isRed ? `rgba(255,120,130,${alpha + 0.1})` : `rgba(120,180,255,${alpha + 0.1})`);
+        ? isRed
+          ? `rgba(255,200,200,${alpha + 0.08})`
+          : `rgba(180,220,255,${alpha + 0.08})`
+        : isRed
+          ? `rgba(255,120,130,${alpha + 0.1})`
+          : `rgba(120,180,255,${alpha + 0.1})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
@@ -282,7 +322,8 @@ export class Renderer {
   drawBrushPreview(mouseWorld, brushSize, team, phase) {
     if (!mouseWorld || phase !== 'deployment') return;
     const { ctx, camera } = this;
-    const w = camera.width, h = camera.height;
+    const w = camera.width,
+      h = camera.height;
     const z = camera.zoom;
     const n = Math.sqrt(brushSize);
     const spacing = 16;

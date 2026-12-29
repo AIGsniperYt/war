@@ -1,4 +1,13 @@
-import { FIXED_DT, MAX_FRAME_DT, MAX_STEPS_PER_FRAME, PHASE_DEPLOYMENT, PHASE_ENDED, PHASE_RUNNING, TEAM_RED, TEAM_BLUE } from './constants.js';
+import {
+  FIXED_DT,
+  MAX_FRAME_DT,
+  MAX_STEPS_PER_FRAME,
+  PHASE_DEPLOYMENT,
+  PHASE_ENDED,
+  PHASE_RUNNING,
+  TEAM_RED,
+  TEAM_BLUE,
+} from './constants.js';
 import { SpatialHash } from './spatial.js';
 import { updateAI } from './ai.js';
 import { updateCombat } from './combat.js';
@@ -44,12 +53,17 @@ export class Simulation {
       s.alive[i] = 1;
       s.hp[i] = cfg.hp;
       s.stamina[i] = cfg.stamina;
-      s.vx[i] = 0; s.vy[i] = 0;
-      s.moveX[i] = 0; s.moveY[i] = 0;
+      s.vx[i] = 0;
+      s.vy[i] = 0;
+      s.moveX[i] = 0;
+      s.moveY[i] = 0;
       s.targetId[i] = -1;
       s.targetCommit[i] = 0;
-      s.actionId[i] = 0; s.actionPhase[i] = 0; s.actionTimer[i] = 0;
-      s.actionTargetId[i] = -1; s.actionDidHit[i] = 0;
+      s.actionId[i] = 0;
+      s.actionPhase[i] = 0;
+      s.actionTimer[i] = 0;
+      s.actionTargetId[i] = -1;
+      s.actionDidHit[i] = 0;
       s.hitFlash[i] = 0;
       s.reactionTimer[i] = ((i * 0.6180339887498949) % 1) * cfg.reactionInterval;
       s.desiredFacing[i] = s.facing[i];
@@ -87,18 +101,30 @@ export class Simulation {
   checkWinner() {
     const s = this.state;
     if (s.phase !== PHASE_RUNNING) return;
-    let red = 0, blue = 0;
+    let red = 0,
+      blue = 0;
     for (let i = 0; i < s.count; i++) {
       if (!s.alive[i]) continue;
-      if (s.team[i] === TEAM_RED) red++; else blue++;
+      if (s.team[i] === TEAM_RED) red++;
+      else blue++;
     }
-    if (red === 0 && blue === 0) { s.winner = -1; s.phase = PHASE_ENDED; }
-    else if (red === 0) { s.winner = TEAM_BLUE; s.phase = PHASE_ENDED; }
-    else if (blue === 0) { s.winner = TEAM_RED; s.phase = PHASE_ENDED; }
+    if (red === 0 && blue === 0) {
+      s.winner = -1;
+      s.phase = PHASE_ENDED;
+    } else if (red === 0) {
+      s.winner = TEAM_BLUE;
+      s.phase = PHASE_ENDED;
+    } else if (blue === 0) {
+      s.winner = TEAM_RED;
+      s.phase = PHASE_ENDED;
+    }
   }
 
   update(frameDt) {
-    if (this.state.phase !== PHASE_RUNNING || this.paused) { this.lastSteps = 0; return 0; }
+    if (this.state.phase !== PHASE_RUNNING || this.paused) {
+      this.lastSteps = 0;
+      return 0;
+    }
     this.accumulator += Math.min(frameDt, MAX_FRAME_DT);
     let steps = 0;
     while (this.accumulator >= FIXED_DT && steps < MAX_STEPS_PER_FRAME) {
