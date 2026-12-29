@@ -4,13 +4,51 @@ import {
   PHASE_RUNNING,
   TEAM_BLUE,
   TEAM_RED,
-  ACTION_PHASE_IDLE,
-  ACTION_PHASE_WINDUP,
-  ACTION_PHASE_ACTIVE,
-  ACTION_PHASE_RECOVERY,
 } from '../sim/constants.js';
-import { getAction } from '../sim/actions.js';
+import { initTabs } from './tabs.js';
+import { buildInspector, updateInspector } from './inspector.js';
+import { updatePerformancePanel } from './performancePanel.js';
 
+/**
+ * @typedef {Object} UIState
+ * @property {number} team
+ * @property {number} brush
+ * @property {string} mode
+ * @property {boolean} debug
+ * @property {Object} inspect
+ */
+
+/**
+ * @typedef {Object} UICallbacks
+ * @property {Function} onStart
+ * @property {Function} onPause
+ * @property {Function} onReset
+ * @property {Function} onClear
+ * @property {Function} onDebug
+ * @property {Function} onClearSelection
+ * @property {Function} onLoadPreset
+ * @property {Function} onBenchLog
+ * @property {Function} onChange
+ */
+
+/**
+ * @typedef {Object} WorldState
+ * @property {Function} stats
+ * @property {string} phase
+ * @property {number} count
+ */
+
+/**
+ * @typedef {Object} Simulation
+ * @property {boolean} paused
+ */
+
+/**
+ * Creates the UI
+ * @param {HTMLElement} root
+ * @param {UICallbacks} callbacks
+ * @returns {{state: UIState, update: Function}}
+ */
 export function createUI(root, callbacks) {
   root.innerHTML = `
     <div class="panel">
@@ -85,36 +123,11 @@ export function createUI(root, callbacks) {
   const perfEl = root.querySelector('#perf');
   const banner = root.querySelector('#banner');
   const inspector = root.querySelector('#inspector');
-  const tabs = root.querySelector('#tabs');
-  const tabControls = root.querySelector('#tab-controls');
-  const tabBattles = root.querySelector('#tab-battles');
-  let lastInspectorId = -2;
 
-  tabs.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-tab]');
-    if (!btn) return;
-    const tab = btn.dataset.tab;
-    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
-    tabControls.style.display = tab === 'controls' ? 'block' : 'none';
-    tabBattles.style.display = tab === 'battles' ? 'block' : 'none';
-  });
-
-  tabBattles.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-preset]');
-    if (!btn) return;
-    callbacks.onLoadPreset?.(btn.dataset.preset);
-  });
-  const benchLogBtn = root.querySelector('#bench-log-btn');
-  benchLogBtn.addEventListener('click', () => callbacks.onBenchLog?.());
-  inspector.addEventListener('change', e => {
-    const t = e.target;
-    if (t && t.dataset && t.dataset.inspect) {
-      state.inspect[t.dataset.inspect] = !!t.checked;
-      if (t.dataset.inspect === 'details') {
-        const d = inspector.querySelector('#insp-details');
-        if (d) d.style.display = t.checked ? 'block' : 'none';
-      }
-    }
+  // Initialize tabs
+  initTabs(root, {
+    onLoadPreset: callbacks.onLoadPreset,
+    onBenchLog: callbacks.onBenchLog,
   });
 
   const state = {
@@ -138,6 +151,7 @@ export function createUI(root, callbacks) {
     setActive(teamRow, 'team', btn.dataset.team);
     callbacks.onChange?.(state);
   });
+
   brushRow.addEventListener('click', e => {
     const btn = e.target.closest('button[data-brush]');
     if (!btn) return;
@@ -145,6 +159,7 @@ export function createUI(root, callbacks) {
     setActive(brushRow, 'brush', state.brush);
     callbacks.onChange?.(state);
   });
+
   modeRow.addEventListener('click', e => {
     const btn = e.target.closest('button[data-mode]');
     if (!btn) return;
@@ -166,13 +181,21 @@ export function createUI(root, callbacks) {
   function fmt(n, d = 1) {
     return Number(n).toFixed(d);
   }
+
   function phaseName(p) {
-    if (p === ACTION_PHASE_WINDUP) return 'windup';
-    if (p === ACTION_PHASE_ACTIVE) return 'active';
-    if (p === ACTION_PHASE_RECOVERY) return 'recovery';
+    if (p === 1) return 'windup';
+    if (p === 2) return 'active';
+    if (p === 3) return 'recovery';
     return 'idle';
   }
 
+  /**
+   * Updates the UI
+   * @param {WorldState} simState
+   * @param {Simulation} sim
+   * @param {number} selectedId
+   * @param {Object} perf
+   */
   function update(simState, sim, selectedId = -1, perf = null) {
     const s = simState.stats();
     const paused = !!sim.paused;
@@ -183,11 +206,7 @@ export function createUI(root, callbacks) {
       &nbsp;|&nbsp; Time: ${s.time.toFixed(1)}s
     `;
     if (perf) {
-      perfEl.innerHTML = `
-        FPS: <strong>${fmt(perf.fps || 0, 1)}</strong> | Frame: ${fmt(perf.frameMs || 0, 2)}ms<br>
-        Sim: ${fmt(perf.avgSimMs || 0, 2)}ms/frame | Steps: ${perf.steps || 0}<br>
-        Soldiers: ${simState.count} total | ${s.redAlive + s.blueAlive} alive
-      `;
+      updatePerformancePanel(perfEl, simState, sim, perf);
     }
 
     if (s.phase === PHASE_DEPLOYMENT) {
@@ -223,115 +242,19 @@ export function createUI(root, callbacks) {
         lastInspectorId = -1;
       }
     } else {
-      if (lastInspectorId !== selectedId) buildInspector(selectedId, simState);
-      updateInspector(selectedId, simState);
-    }
-
-    function buildInspector(id, st) {
-      lastInspectorId = id;
-      const cfg = st.configOf(id);
-      const teamColor = st.team[id] === TEAM_RED ? 'var(--red)' : 'var(--blue)';
-      inspector.style.display = 'block';
-      inspector.innerHTML = `
-        <div class="insp-head">
-          <div>
-            <div class="title" style="margin-bottom:2px">UNIT INSPECTOR</div>
-            <div class="stat"><strong style="color:${teamColor}" id="insp-team"></strong> <span id="insp-id"></span> <span id="insp-dead" style="color:#ff8080"></span></div>
-          </div>
-          <button id="insp-close" class="insp-close">×</button>
-        </div>
-
-        <div class="insp-section">
-          <div class="insp-row"><span>HP</span><span id="insp-hp-text"></span></div>
-          <div class="bar"><div class="bar-fill hp" id="insp-hp-bar"></div></div>
-          <div class="insp-row"><span>Stamina</span><span id="insp-sta-text"></span></div>
-          <div class="bar"><div class="bar-fill sta" id="insp-sta-bar"></div></div>
-        </div>
-
-        <div class="insp-section">
-          <div class="insp-kv"><span>Speed</span><strong id="insp-speed"></strong></div>
-          <div class="insp-kv"><span>Target</span><strong id="insp-target"></strong></div>
-          <div class="insp-kv"><span>Action</span><strong id="insp-action"></strong></div>
-          <div class="insp-kv"><span>Reaction</span><strong id="insp-reaction"></strong></div>
-        </div>
-
-        <div class="insp-section">
-          <div class="label" style="margin-bottom:8px">Visual overlays</div>
-          <label class="toggle"><input type="checkbox" data-inspect="target" ${state.inspect.target ? 'checked' : ''}><span>Target line</span></label>
-          <label class="toggle"><input type="checkbox" data-inspect="move" ${state.inspect.move ? 'checked' : ''}><span>Move intent</span></label>
-          <label class="toggle"><input type="checkbox" data-inspect="fov" ${state.inspect.fov ? 'checked' : ''}><span>FOV cone</span></label>
-          <label class="toggle"><input type="checkbox" data-inspect="action" ${state.inspect.action ? 'checked' : ''}><span>Action arc highlight</span></label>
-        </div>
-
-        <div class="insp-section">
-          <label class="toggle"><input type="checkbox" data-inspect="details" ${state.inspect.details ? 'checked' : ''}><span>Show detailed stats</span></label>
-          <div id="insp-details" style="display:${state.inspect.details ? 'block' : 'none'}; margin-top:8px;">
-            <div class="insp-kv"><span>Position</span><strong id="insp-pos"></strong></div>
-            <div class="insp-kv"><span>Velocity</span><strong id="insp-vel"></strong></div>
-            <div class="insp-kv"><span>Facing</span><strong id="insp-facing"></strong></div>
-            <div class="insp-kv"><span>Move intent</span><strong id="insp-move"></strong></div>
-            <div class="insp-kv"><span>Action target</span><strong id="insp-atarget"></strong></div>
-            <div class="insp-kv"><span>Hit flash</span><strong id="insp-flash"></strong></div>
-          </div>
-        </div>
-
-        <div class="insp-section" style="margin-bottom:0">
-          <div class="label" style="margin-bottom:8px">Config</div>
-          <div class="insp-kv"><span>Archetype</span><strong>${cfg.name}</strong></div>
-          <div class="insp-kv"><span>Speed / Accel</span><strong>${fmt(cfg.speed, 0)} / ${fmt(cfg.accel, 0)}</strong></div>
-          <div class="insp-kv"><span>Turn / Reaction</span><strong>${fmt(cfg.turnSpeed, 2)} / ${fmt(cfg.reactionInterval, 2)}s</strong></div>
-          <div class="insp-kv"><span>Perception / FOV</span><strong>${fmt(cfg.perceptionRange, 0)} / ${fmt(cfg.fov, 2)}</strong></div>
-          <div class="insp-kv"><span>Aggression</span><strong>${fmt(cfg.aggression, 2)}</strong></div>
-        </div>
-      `;
-      const close = inspector.querySelector('#insp-close');
-      if (close)
-        close.addEventListener('click', () => {
-          callbacks.onClearSelection?.();
-        });
-    }
-
-    function updateInspector(id, st) {
-      if (id < 0 || id >= st.count) return;
-      const cfg = st.configOf(id);
-      const action = getAction(cfg, st.actionId[id]);
-      const target = st.targetId[id];
-      const hpPct = Math.max(0, Math.min(1, st.hp[id] / cfg.hp));
-      const staPct = Math.max(0, Math.min(1, st.stamina[id] / cfg.stamina));
-      const speed = Math.hypot(st.vx[id], st.vy[id]);
-      const teamName = st.team[id] === TEAM_RED ? 'Red' : 'Blue';
-      const set = (sel, txt) => {
-        const el = inspector.querySelector(sel);
-        if (el) el.textContent = txt;
-      };
-      set('#insp-team', teamName);
-      set('#insp-id', `soldier #${id}`);
-      set('#insp-dead', st.alive[id] ? '' : '(dead)');
-      set('#insp-hp-text', `${fmt(st.hp[id], 1)} / ${fmt(cfg.hp, 0)}`);
-      set('#insp-sta-text', `${fmt(st.stamina[id], 1)} / ${fmt(cfg.stamina, 0)}`);
-      set('#insp-speed', `${fmt(speed, 1)} (max ${fmt(cfg.speed, 0)})`);
-      set(
-        '#insp-target',
-        target >= 0 ? `#${target} · ${fmt(st.targetCommit[id], 1)}s commit` : 'none'
-      );
-      set(
-        '#insp-action',
-        `${action ? action.name : 'None'} · ${phaseName(st.actionPhase[id])} ${fmt(st.actionTimer[id], 2)}s`
-      );
-      set('#insp-reaction', `${fmt(st.reactionTimer[id], 2)}s / ${fmt(cfg.reactionInterval, 2)}s`);
-      // Detailed stats
-      set('#insp-pos', `${fmt(st.x[id], 1)}, ${fmt(st.y[id], 1)}`);
-      set('#insp-vel', `${fmt(st.vx[id], 1)}, ${fmt(st.vy[id], 1)}`);
-      set('#insp-facing', `${fmt(st.facing[id], 2)} rad`);
-      set('#insp-move', `${fmt(st.moveX[id], 2)}, ${fmt(st.moveY[id], 2)}`);
-      set('#insp-atarget', st.actionTargetId[id] >= 0 ? `#${st.actionTargetId[id]}` : 'none');
-      set('#insp-flash', `${fmt(st.hitFlash[id], 2)}`);
-      const hpBar = inspector.querySelector('#insp-hp-bar');
-      const staBar = inspector.querySelector('#insp-sta-bar');
-      if (hpBar) hpBar.style.width = `${hpPct * 100}%`;
-      if (staBar) staBar.style.width = `${staPct * 100}%`;
+      if (lastInspectorId !== selectedId)
+        buildInspector(
+          inspector,
+          selectedId,
+          simState,
+          { inspect: state.inspect },
+          { onClearSelection: callbacks.onClearSelection }
+        );
+      updateInspector(inspector, selectedId, simState);
     }
   }
 
   return { state, update };
 }
+
+let lastInspectorId = -2;
