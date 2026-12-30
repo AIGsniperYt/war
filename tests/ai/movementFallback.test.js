@@ -62,6 +62,23 @@ test('movement.fallback: nearby enemy avoidance remains active', () => {
   assert.ok(world.x[blueId] < 298.5);
 });
 
+test('movement.fallback: close-range avoidance works inside the arrival radius', () => {
+  const world = new WorldState();
+  const redId = world.addSoldier(20, 0, TEAM_RED, 0, 0);
+  const blueId = world.addSoldier(18.5, 0, TEAM_BLUE, Math.PI, 0);
+  const sim = new Simulation(world);
+
+  sim.startBattle();
+  world.reactionTimer[redId] = 10;
+  world.reactionTimer[blueId] = 10;
+  sim.step(1 / 60);
+
+  assert.equal(world.targetId[redId], -1);
+  assert.equal(world.targetId[blueId], -1);
+  assert.ok(world.moveX[redId] > 0, 'red should be able to avoid blue near the objective');
+  assert.ok(world.moveX[blueId] < 0, 'blue should be able to avoid red near the objective');
+});
+
 test('movement.fallback: a populated strategic gradient remains authoritative', () => {
   const world = new WorldState();
   const redId = world.addSoldier(-250, 0, TEAM_RED, Math.PI, 0);
