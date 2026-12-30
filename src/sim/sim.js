@@ -47,7 +47,8 @@ import {
   THREAT_DECAY_PER_SEC,
 } from './constants.js';
 import { SpatialHash } from './spatial.js';
-import { updateAI } from './ai.js';
+import { WorldState } from './state.js';
+import { updateAI, assignFormations } from './ai.js';
 import { updateCombat } from './combat.js';
 import { updatePhysics } from './physics.js';
 
@@ -62,6 +63,7 @@ export class Simulation {
    * @param {WorldState} state - Shared simulation state (SoA typed arrays)
    */
   constructor(state) {
+    /** @type {WorldState} */
     this.state = state;
     this.spatial = new SpatialHash();
     this.accumulator = 0; // Frame time accumulator for fixed-timestep
@@ -133,6 +135,8 @@ export class Simulation {
       s.reactionTimer[i] = ((i * 0.6180339887498949) % 1) * cfg.reactionInterval;
       s.desiredFacing[i] = s.facing[i];
     }
+    // Assign formations after battle starts
+    assignFormations(s);
   }
 
   /** Reset to deployment snapshot (pre-battle state). */
@@ -348,7 +352,8 @@ export class Simulation {
       this.step(FIXED_DT);
       this.accumulator -= FIXED_DT;
       steps++;
-      if (this.state.phase === PHASE_ENDED) {
+      const phase = /** @type {'deployment'|'running'|'ended'} */ (this.state.phase);
+      if (phase === PHASE_ENDED) {
         break;
       }
     }

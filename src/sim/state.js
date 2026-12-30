@@ -189,6 +189,7 @@ export class WorldState {
     this.targetId.fill(-1);
     this.actionTargetId.fill(-1);
 
+    /** @type {'deployment'|'running'|'ended'} */
     this.phase = PHASE_DEPLOYMENT;
     this.time = 0;
     this.tick = 0;
