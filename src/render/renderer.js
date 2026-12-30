@@ -38,21 +38,11 @@
  *
  * @module render/renderer
  */
-import {
-  TEAM_RED,
-  ACTION_PHASE_WINDUP,
-  ACTION_PHASE_ACTIVE,
-  ACTION_PHASE_RECOVERY,
-  ACTION_NONE,
-} from '../sim/constants.js';
-import { getAction } from '../sim/actions.js';
+import { TEAM_RED } from '../sim/constants.js';
 import { drawGrid } from './drawGrid.js';
 import { drawSoldiers } from './drawSoldiers.js';
-import { drawDebug } from './drawDebug.js';
-import { drawInspector } from './drawInspector.js';
+import { drawInspector, drawHoverSelection } from './drawInspector.js';
 import { drawActionArcs } from './drawActionArcs.js';
-import { drawHoverSelection } from './drawInspector.js';
-import { drawBrushPreview } from './drawBrushPreview.js';
 
 /**
  * Renderer - Canvas 2D rendering for WAR simulation.
