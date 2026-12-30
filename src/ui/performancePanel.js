@@ -14,7 +14,6 @@
  */
 export function updatePerformancePanel(perfEl, world, sim, perf) {
   const s = world.stats();
-  const paused = !!sim.paused;
   perfEl.innerHTML = `
     FPS: <strong>${fmt(perf.fps || 0, 1)}</strong> | Frame: ${fmt(perf.frameMs || 0, 2)}ms<br>
     Sim: ${fmt(perf.avgSimMs || 0, 2)}ms/frame | Steps: ${perf.steps || 0}<br>

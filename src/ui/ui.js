@@ -28,12 +28,9 @@
  */
 import {
   PHASE_DEPLOYMENT,
-  PHASE_ENDED,
   PHASE_RUNNING,
-  TEAM_BLUE,
   TEAM_RED,
 } from '../sim/constants.js';
-import { getAction } from '../sim/actions.js';
 import { initTabs } from './tabs.js';
 import { buildInspector, updateInspector } from './inspector.js';
 import { updatePerformancePanel } from './performancePanel.js';
@@ -94,7 +91,8 @@ export function createUI(root, callbacks) {
 
       <div id="tab-battles" style="display:none">
         <div class="label">Presets</div>
-        <div class="stat" style="margin-bottom:10px;">Load a preset deployment for quick testing and benchmarking.</        <div class="row"><button data-preset="frontline-500">Frontline 500v500</button></div>
+        <div class="stat" style="margin-bottom:10px;">Load a preset deployment for quick testing and benchmarking.</div>
+        <div class="row"><button data-preset="frontline-500">Frontline 500v500</button></div>
         <div class="row"><button data-preset="frontline-200">Frontline 200v200</button></div>
         <div class="row"><button data-preset="skirmish-100">Skirmish 100v100</button></div>
         <div class="label" style="margin-top:10px;">Benchmark</div>
@@ -199,22 +197,6 @@ export function createUI(root, callbacks) {
     debugBtn.classList.toggle('active', state.debug);
     callbacks.onDebug?.(state.debug);
   });
-
-  function fmt(n, d = 1) {
-    return Number(n).toFixed(d);
-  }
-  function phaseName(p) {
-    if (p === 1) {
-      return 'windup';
-    }
-    if (p === 2) {
-      return 'active';
-    }
-    if (p === 3) {
-      return 'recovery';
-    }
-    return 'idle';
-  }
 
   /**
    * Update UI with current simulation state.
