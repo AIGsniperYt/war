@@ -10,6 +10,8 @@ import {
 } from '../../src/sim/constants.js';
 import { strategicGradient, applyStrategicSteer } from '../../src/sim/ai.js';
 import { worldToGridCoord, worldToGridIndex } from '../../src/sim/grid.js';
+import { tryStartAction, updateCombat } from '../../src/sim/combat.js';
+import { ACTION_STRIKE, STRATEGIC_CASUALTY_PER_SEC } from '../../src/sim/constants.js';
 
 test('strategic.decay half-life', () => {
   const grid = new Float32Array(100).fill(1.0);
@@ -201,4 +203,36 @@ test('strategic.writer: capture values use centred coordinates for negative and 
   assert.ok(redIndex >= 0 && blueIndex >= 0);
   assert.ok(world.redStrategicGrid[redIndex] > 0, 'red capture value should use the negative cell');
   assert.ok(world.blueStrategicGrid[blueIndex] > 0, 'blue capture value should use the positive cell');
+});
+
+
+test('strategic.writer: casualty values use centred coordinates in negative world space', () => {
+  const world = new WorldState();
+  const sim = new Simulation(world);
+  const attackerId = world.addSoldier(-500, -512, TEAM_RED, 0, 0);
+  const victimId = world.addSoldier(-486, -512, TEAM_BLUE, Math.PI, 0);
+
+  sim.startBattle();
+  assert.equal(tryStartAction(world, attackerId, ACTION_STRIKE, victimId), true);
+  world.hp[victimId] = 18;
+
+  const spatial = { queryRadius() {} };
+  for (let tick = 0; tick < 20 && world.alive[victimId]; tick++) {
+    updateCombat(world, spatial, 1 / 60);
+  }
+
+  assert.equal(world.alive[victimId], 0, 'the test strike should eliminate the victim');
+  const casualtyIndex = worldToGridIndex(
+    -486,
+    -512,
+    STRATEGIC_CELL_SIZE,
+    world.strategicGridWidth,
+    world.strategicGridHeight
+  );
+
+  assert.ok(casualtyIndex >= 0);
+  assert.ok(
+    Math.abs(world.blueStrategicGrid[casualtyIndex] - STRATEGIC_CASUALTY_PER_SEC / 60) < 1e-6,
+    'casualty value should be recorded for the victim team at the correct negative-world cell'
+  );
 });
