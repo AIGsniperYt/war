@@ -51,6 +51,7 @@ import { WorldState } from './state.js';
 import { updateAI, assignFormations } from './ai.js';
 import { updateCombat } from './combat.js';
 import { updatePhysics } from './physics.js';
+import { worldToGridIndex } from './grid.js';
 
 /**
  * Simulation - Fixed-timestep orchestration for the WAR battlefield simulation.
@@ -253,7 +254,6 @@ export class Simulation {
     }
 
     // Capture points: add value for soldiers on capture points (center of map)
-    const captureValue = STRATEGIC_CAPTURE_PER_SEC * dt;
     const captureRadius = STRATEGIC_CELL_SIZE * 2;
     const captureRadiusSq = captureRadius * captureRadius;
     for (let i = 0; i < s.count; i++) {
@@ -263,13 +263,17 @@ export class Simulation {
       const dx = s.x[i];
       const dy = s.y[i];
       if (dx * dx + dy * dy <= captureRadiusSq) {
-        const gx = Math.floor(dx / STRATEGIC_CELL_SIZE) + Math.floor(s.strategicGridWidth / 2);
-        const gy = Math.floor(dy / STRATEGIC_CELL_SIZE) + Math.floor(s.strategicGridHeight / 2);
-        if (gx >= 0 && gx < s.strategicGridWidth && gy >= 0 && gy < s.strategicGridHeight) {
-          const idx = gy * s.strategicGridWidth + gx;
-          if (s.team[i] === 0) {
+        const idx = worldToGridIndex(
+          dx,
+          dy,
+          STRATEGIC_CELL_SIZE,
+          s.strategicGridWidth,
+          s.strategicGridHeight
+        );
+        if (idx >= 0) {
+          if (s.team[i] === TEAM_RED) {
             s.redStrategicGrid[idx] += STRATEGIC_CAPTURE_PER_SEC * dt;
-          } else {
+          } else if (s.team[i] === TEAM_BLUE) {
             s.blueStrategicGrid[idx] += STRATEGIC_CAPTURE_PER_SEC * dt;
           }
         }
