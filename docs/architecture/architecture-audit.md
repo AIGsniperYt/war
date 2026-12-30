@@ -1,0 +1,249 @@
+# Stage 0 — Architecture & Requirements Audit
+
+**Status:** Complete as a source/documentation audit; implementation has not started.  
+**Audited branch:** `main`  
+**Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
+**Audit branch:** `docs/stage-0-architecture-audit`
+
+This document records the current architecture, verifies the proposed company/leader feature against the code, separates confirmed defects from design decisions, and defines the conditions for entering Stage 1.
+
+## 1. Executive summary
+
+WAR already has a useful foundation: a fixed-step simulation, a structure-of-arrays world state, spatial queries, per-soldier perception and steering, local formations, collision handling, and a rendering layer that is separate from simulation logic.
+
+The observed 500v500 movement problem is not explained by one isolated parameter. The current AI has no company-level objective or commander command loop, the strategic steering path is effectively disabled in one of its key cases, and the strategic/threat grids do not consistently map the full negative-and-positive world coordinate space. The existing 10-soldier formation layer also has a team-indexing defect for blue soldiers.
+
+The company fields and assignment method are present, but they are not part of the battle lifecycle or AI. There is no active company commander behaviour, company leader vision, company leader death handling, or company leader rendering. The code therefore does **not** currently implement the company/leader system described in some project documentation.
+
+**Recommendation:** fix and test the movement/grid/formation foundations before connecting the company layer. Then integrate companies as a higher-level command layer above the existing 10-soldier formation layer. A company command should give members a shared intent/objective; it should not make every member blindly chase the leader's exact position or remove each soldier's individual perception and local movement.
+
+## 2. Current architecture and execution flow
+
+### 2.1 Responsibilities
+
+| Area | Current owner | Current responsibility |
+|---|---|---|
+| Mutable simulation data | `WorldState` in `src/sim/state.js` | Typed arrays for soldier positions, velocity, team, alive state, targets, actions, morale, formations, and currently unused company metadata |
+| Simulation lifecycle | `Simulation` in `src/sim/sim.js` | Start/reset/clear, fixed-step timing, system order, win conditions |
+| Local neighbourhood queries | `SpatialHash` in `src/sim/spatial.js` | Rebuild and query nearby soldiers |
+| Individual decision-making | `src/sim/ai.js` | Perception, target selection, action choice, steering, formation bias, threat scoring |
+| Action/death processing | `src/sim/combat.js` | Action state machine, hits, deaths, threat-grid writes, formation-leader replacement |
+| Movement integration | `src/sim/physics.js` | Velocity, facing, separation, collision corrections, position integration |
+| Visual representation | `src/render/*` | Draw soldiers, selection/inspection overlays, debug information |
+
+The simulation is mostly data-oriented: soldier properties are held in typed arrays and indexed by the soldier's current array position. Leader references in the current implementation are also soldier indices, not stable unit identifiers.
+
+### 2.2 Current battle lifecycle
+
+```mermaid
+flowchart TD
+    A[Deployment] --> B[Simulation.startBattle]
+    B --> C[Snapshot deployment and reset dynamic soldier state]
+    C --> D[assignFormations]
+    D --> E[Running battle]
+    E --> F[SpatialHash rebuild]
+    F --> G[updateAI]
+    G --> H[updateCombat]
+    H --> I[updatePhysics]
+    I --> J[Decay strategic and threat grids]
+    J --> K[Update morale and visual timers]
+    K --> L{Winner?}
+    L -->|No| F
+    L -->|Yes| M[Battle ended]
+    M --> N[Reset to deployment]
+```
+
+Important lifecycle observation: `Simulation.startBattle()` calls `assignFormations(state)`, but does **not** call `WorldState.assignCompanies()`. The company assignment method is therefore not currently part of a real battle.
+
+### 2.3 Current individual movement path
+
+```mermaid
+flowchart TD
+    A[updateAI for a living soldier] --> B[Query local neighbours]
+    B --> C[Reaction tick?]
+    C -->|Yes| D[Perception and target selection]
+    C -->|No| E[Decay target commitment]
+    D --> F[Read current target]
+    E --> F
+    F --> G[Choose contextual action when applicable]
+    G --> H[Build steering influences]
+    H --> I[Apply formation bias]
+    I --> J[Score 16 candidate directions against threat grid]
+    J --> K[Choose movement magnitude]
+    K --> L[Write moveX and moveY]
+    L --> M[Physics integrates velocity and position]
+```
+
+The current steering influences include target approach, ally cohesion/alignment, separation, nearby-enemy avoidance, momentum, morale, formation bias, strategic-grid bias, and threat scoring. There is no company command or company objective in this path.
+
+## 3. Requirements baseline for the company/leader feature
+
+The following records the requested gameplay behaviour as implementation requirements. These are game-system requirements, not a claim that they already exist.
+
+### 3.1 Company membership and scale
+
+1. A company contains **up to 100 living/deployed soldiers**.
+2. A complete 500v500 preset should produce five companies per team.
+3. Soldiers in a final partial group must not be silently left without a company. A partial company is preferable to dropping the remainder.
+4. Membership and leader selection must be reproducible for the same deployment and configuration.
+5. Company assignment must be rebuilt cleanly on battle start/reset and must not retain stale membership from a previous battle.
+6. The implementation must explicitly respect the repository's `MAX_SOLDIERS = 6000` capacity. The current five-company arrays only cover 500 members per team. Recommended design: size per-team company metadata from the configured world capacity (or deliberately lower and document the supported maximum); do not silently write beyond fixed typed-array bounds.
+
+### 3.2 Two distinct layers of leadership
+
+The repository already has **10-soldier formations**. The requested **100-soldier company** is a different layer.
+
+Recommended hierarchy:
+
+- **Company commander:** one leader for each company; owns the company-level intellect, perception advantage, and current command intent/objective.
+- **Formation leader / formation membership:** existing 10-soldier local grouping; retains local cohesion and spacing.
+- **Individual soldier:** retains personal perception, target selection, action selection, collision avoidance, morale, and physics.
+
+For a 500v500 battle this means five company commanders per team. The existing 10-soldier formations remain a separate local grouping layer; they should not be renamed or conflated with company commanders. The commander may also belong to one of those formations, but there must be only one authoritative company commander reference for each company.
+
+### 3.3 Company commander selection and lifecycle
+
+- Select a living member near the leading edge of its own company, using a defined and deterministic geometric rule. The current “closest to enemy centroid” sort is only an approximation and can select a side position rather than the actual leading edge.
+- A suitable rule is to compute the direction from the company's centroid toward the opposing team's centroid, then select the member with the greatest projection along that direction. Use a stable tie-breaker.
+- Define a deterministic fallback when the opposing team has no living members or a meaningful centroid cannot be calculated.
+- If a commander dies, appoint a living member of the same team and company. If no members remain, mark the company as empty and its commander as `-1`.
+- Reset and deployment edits must invalidate or rebuild all index-based commander references. `WorldState.removeAt()` uses swap-remove, so a stored soldier index cannot be assumed stable across deployment edits.
+
+### 3.4 Intellect and command behaviour
+
+- Intellect belongs to the **company commander/company**, not independently to each soldier.
+- The same company-level intellect value must be the source of truth for all decisions made on behalf of that company.
+- Intellect must be reproducible. The current `Math.random()` assignment conflicts with the documented deterministic-simulation requirement.
+- Intellect should affect decision quality/selection, not grant arbitrary speed, health, damage, or other hidden stat bonuses.
+- Use abstract in-game command intents such as **Advance**, **Hold**, **Regroup**, **Reposition**, and **Secure Objective**. Higher intellect can evaluate more context and switch between these intents more consistently; lower intellect can use a simpler, more direct rule set.
+- A company intent should influence members through a shared objective/steering term and company cohesion. It must not force every soldier to converge on the commander's exact coordinates.
+
+### 3.5 Commander perception and presentation
+
+- A company commander should have enhanced perception used for company-level awareness. Keep this as a commander/company perception rule rather than silently changing every member's individual archetype statistics.
+- The leader should be identifiable at normal gameplay zoom and remain distinguishable from ordinary soldiers. A simple high-contrast marker/ring is preferable to relying on colour alone.
+- The inspector/debug view should expose enough information to explain behaviour: team, company ID, commander status, intellect tier/value, current command intent/objective, and the commander's perception range.
+- Leader visuals should not obscure the existing team colours, action indicators, or selected-soldier overlays.
+
+## 4. Confirmed findings
+
+Severity is based on impact on the requested movement/company feature, not on general project quality.
+
+| ID | Severity | Finding | Evidence / consequence |
+|---|---|---|---|
+| F-01 | **Blocker** | Company assignment is not wired into battle startup. | `WorldState.assignCompanies()` exists in `state.js`, but `Simulation.startBattle()` only invokes `assignFormations()`. |
+| F-02 | **Blocker** | Company data is not consumed by the AI. | The current AI update/steering path does not read `companyId`, `companySlot`, company leaders, or company intellect. The fields currently have no gameplay effect. |
+| F-03 | **High** | Strategic movement is disabled when a soldier has neither a target nor nearby allies. | `computeSteering()` applies strategic steering in the no-target/no-ally branch, but later sets `moveMag = 0` in that same branch. The computed direction is therefore written as zero movement. |
+| F-04 | **High** | Strategic grid writer and reader use different coordinate origins. | Strategic values are written with a centre offset in `sim.js` and `combat.js`; `applyStrategicSteer()` reads world coordinates without that offset. Soldiers can sample the wrong cells. |
+| F-05 | **High** | Threat grids do not cover negative world coordinates. | `addThreat()` and `scoreDirectionsWithThreat()` use `floor(worldCoordinate / cellSize)` without a centre offset. The two operations are internally consistent with each other, but negative world-space cells fall outside the allocated grid and are omitted. |
+| F-06 | **High** | Blue soldiers resolve formation leaders using the red team's indices. | `assignFormations()` numbers formation IDs locally for each team and stores blue leaders at `MAX_FORMATIONS_PER_TEAM + fid`. `formationBias()` does not add the blue team offset, so a blue soldier with formation ID 0 reads the red leader at index 0. |
+| F-07 | **High** | Formation leader reassignment helper has an ambiguous team contract. | `reassignLeader(state, fid)` receives no team argument and cannot safely distinguish red formation 0 from blue formation 0. Death handling in `combat.js` separately performs a team-aware replacement; the exported helper's contract and use should be reconciled. |
+| F-08 | **High** | Company assignment drops small remainders. | `assignCompanies()` stops when the final group has fewer than 20 members. Those soldiers retain `companyId = -1`. This violates the requirement that every deployed soldier belongs to a company. |
+| F-09 | **High** | Company metadata only has room for five companies per team. | `COMPANIES_PER_SIDE` and `MAX_COMPANIES_PER_TEAM` are 5, and company leader/intellect arrays are length 5, while `MAX_SOLDIERS` is 6000 overall. Assignments beyond the fixed array capacity can produce company IDs without a corresponding leader/intellect slot. |
+| F-10 | **High** | Company intellect assignment is non-deterministic. | `assignCompanies()` uses `Math.random()`. It is not currently called by the battle loop, but integrating it unchanged would violate the README's deterministic/replay claim. |
+| F-11 | **High** | Company commander death/replacement is not implemented. | `combat.js` replaces formation leaders on death, but contains no company leader replacement or company-empty handling. |
+| F-12 | **High** | Company commanders have no special perception or rendering. | `canSee()` uses the normal per-soldier config; `drawSoldiers()` draws only team-coloured soldier triangles. There is no company leader marker or commander inspector data. |
+| F-13 | **Medium** | Existing tests do not assert the critical behaviour they appear to cover. | The threat-direction test only checks that numeric directions are returned; it does not prove the chosen direction avoids the threatened cell. The strategic tests do not test world-to-grid mapping or movement in the no-target/no-ally case. The blue formation test verifies array assignment but not the blue follower's actual leader lookup. |
+| F-14 | **Medium** | The test named for a 500v500 strategic integration scenario is actually 50v50. | Its nested loops add 50 soldiers per team. It checks finite values, not 500v500 performance or movement correctness. |
+| F-15 | **Medium** | Project documentation overstates or contradicts implementation status. | README says the company/leader system is complete and also reports eight typecheck diagnostics; the audited main commit's latest CI run is green after the typecheck-fix commit. `docs/todo.md` marks companies complete while listing leader intellect/visuals/positioning as future work. `PHASE2_CHECKLIST.md` contains unchecked tests and outdated examples despite completed headings. |
+| F-16 | **Low** | `WorldState` constructor contains duplicate typed-array initialisation blocks. | Several soldier arrays are allocated and then immediately reallocated under the same property names. This does not appear to change runtime values, but causes avoidable allocations and makes state ownership harder to audit. |
+
+### 4.1 Important distinction about the grids
+
+The threat-grid issue is a world-coverage/origin problem: both threat writing and threat sampling currently use unshifted coordinates, so negative coordinates are simply outside the grid.
+
+The strategic-grid issue is a producer/consumer mismatch: strategic writes add a grid-centre offset, while strategic reads do not. These need a single documented world-to-grid conversion policy and tests in all four coordinate quadrants.
+
+## 5. Test and CI baseline
+
+- The latest GitHub Actions CI run for audited commit `b646d87180c5f4b6bc59519cbd17304e5e0d1790` completed successfully on 30 December 2026: [CI run](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52821726507).
+- This audit did not execute tests locally. The green CI result is recorded as the repository's latest remote verification, not as a test run performed during this audit.
+- Existing test suites cover many lower-level simulation behaviours, but there are no dedicated end-to-end company assignment, commander lifecycle, intellect, command-intent, or commander-rendering tests.
+- The existing deterministic regression does not call `assignCompanies()`, so it cannot detect the latent `Math.random()` issue in that method.
+
+## 6. Recommended target architecture
+
+The company layer should be additive and should not replace the current individual AI or 10-soldier formations.
+
+```mermaid
+flowchart TD
+    A[Battle start] --> B[Clear old derived leadership data]
+    B --> C[Assign deterministic company membership]
+    C --> D[Choose one commander per non-empty company]
+    D --> E[Assign deterministic company intellect]
+    E --> F[Validate membership and leader references]
+    F --> G[Run simulation]
+    G --> H[Commander perception and company state]
+    H --> I[Select abstract company intent/objective]
+    I --> J[Members receive shared intent/objective]
+    J --> K[Individual perception, targets and actions]
+    K --> L[Formation cohesion and local steering]
+    L --> M[Threat avoidance and physics]
+    M --> G
+    G --> N[Commander death]
+    N --> O[Replace within same company or mark empty]
+    O --> G
+```
+
+**Data ownership recommendation:**
+
+- Keep soldier-specific facts in per-soldier arrays: `companyId`, `companySlot`, formation membership, individual target, morale, actions, and movement.
+- Keep company-specific facts in a single per-team company state representation: leader index, member count, intellect, command intent, objective, and command update timer.
+- Remove or consolidate the currently duplicated company-intellect representations. There should be one authoritative value per company.
+- Store commander references as indices only while the lifecycle guarantees those indices cannot be compacted. Otherwise introduce stable soldier IDs or rebuild all references after swap-remove.
+- Do not let rendering mutate simulation state. The renderer should only read company/leader metadata.
+
+## 7. Stage 1 entry order
+
+The next stage should be split into small, testable corrections. Do not introduce company behaviour until the movement foundation is verified.
+
+### Stage 1A — Coordinate mapping
+
+- Define one world-to-grid conversion helper for each grid, with the world origin and map bounds explicitly documented.
+- Apply the same conversion convention to strategic writes, strategic reads, threat writes, and threat reads.
+- Add tests for negative and positive X/Y, origin, cell boundaries, and map edges.
+- Verify threat scoring chooses a genuinely safer candidate when the forward candidate has a higher threat value.
+
+### Stage 1B — Formation correctness
+
+- Resolve the leader index using both team and local formation ID.
+- Replace or remove the ambiguous `reassignLeader(state, fid)` contract.
+- Test that red and blue followers read their own team's leader, including after leader death.
+- Decide how 1–2-member formation remainders are handled; do not leave the rule implicit.
+
+### Stage 1C — Movement fallback
+
+- Make a valid strategic/company objective produce movement when no local target or nearby ally exists.
+- Preserve damping and separation without forcing a soldier to stop solely because it has no local neighbour.
+- Test movement direction and non-zero displacement over multiple simulation ticks, including sparse deployments and the 500v500 preset.
+
+**Stage 1 exit criteria:** grid conversion is symmetric and bounded; threat avoidance is behaviourally tested; both teams use their own formation leaders; no-target/no-ally soldiers can make progress toward a valid objective; existing CI remains green.
+
+## 8. Quality gate for every later stage
+
+A feature is not complete merely because code compiles or a test passes. Each stage must include:
+
+1. **Code trace:** identify where each new datum is created, updated, reset, copied, read, and rendered.
+2. **Implementation review:** inspect edge cases, invariants, ownership, deterministic behaviour, capacity, and side effects.
+3. **Unit/property tests:** verify local rules and boundary conditions.
+4. **Integration tests:** exercise the complete simulation lifecycle, including reset and leader death.
+5. **Documentation:** update architecture notes, constants, comments, and user-facing status honestly.
+6. **Flowchart:** update the relevant lifecycle or decision-flow diagram.
+7. **Regression/performance:** run Node tests, browser tests, and relevant benchmarks at representative army sizes.
+8. **Diff review:** inspect the complete branch diff for unrelated changes, stale comments, dead code, and test gaps.
+
+## 9. Documentation corrections to make after the implementation baseline is stable
+
+Do not rewrite all project documentation in this audit. Once Stage 1 establishes the true behaviour:
+
+- Update README status so it distinguishes working formations from the not-yet-integrated company command system.
+- Correct stale CI/typecheck statements against the latest workflow results.
+- Reconcile `docs/todo.md` and `PHASE2_CHECKLIST.md`; use one canonical roadmap/status source.
+- Fix duplicated file entries in the README project tree.
+- Rename test descriptions that claim a scale they do not actually instantiate.
+
+## 10. Stage 0 exit decision
+
+**Stage 0 is complete.** The current architecture and code gaps are documented, the CI baseline is identified, and the implementation order is defined.
+
+**Proceed to Stage 1A (coordinate mapping) first.** No company/intellect/commander feature should be merged before Stage 1's movement and formation foundations meet their exit criteria.
