@@ -24,7 +24,10 @@ jobs:
       - name: Run linter
         run: npm run lint
 
-      - name: Run tests with coverage
+      - name: Run complete Node test suite
+        run: npm test
+
+      - name: Run coverage on functional and integration suites
         run: npm run test:coverage
 
       - name: Run benchmarks

@@ -123,8 +123,11 @@ WarImproved/
 # Install dev dependencies
 npm install
 
-# Run tests
+# Run the complete Node test suite, including performance thresholds
 npm test
+
+# Measure coverage (functional/integration tests; performance tests remain uninstrumented)
+npm run test:coverage
 
 # Type-check (JSDoc + checkJs)
 npm run typecheck
@@ -152,7 +155,7 @@ npm run ci
 ```
 
 **CI Pipeline** (`.github/workflows/ci.yml`) runs independent jobs so one failure does not hide other diagnostics:
-1. `lint-and-test` — ESLint, Node tests with c8 coverage, headless benchmarks and Prettier for JavaScript, TypeScript tests and CSS.
+1. `lint-and-test` — ESLint, the complete Node suite, c8 coverage for functional/integration tests, headless benchmarks and Prettier for JavaScript, TypeScript tests and CSS.
 2. `typecheck` — blocking TypeScript `checkJs` over source JavaScript. The eight outstanding diagnostics in `src/sim/` currently make this job fail; they are not suppressed or excluded.
 3. `browser-test` — Playwright Chromium E2E tests, run on every push and pull request to `main`.
 
@@ -219,7 +222,7 @@ Headless bench: `npm run bench:headless`
 
 **Quality Status:**
 - ✅ 126 Node.js tests (unit, property-based, integration, performance) passed in the latest completed core CI run.
-- ℹ️ Reproducible Node-test coverage: run `npm run test:coverage`; c8 writes the HTML report to `coverage/`.
+- ℹ️ Reproducible Node-test coverage: run `npm run test:coverage`; c8 writes the HTML report to `coverage/`. Performance-threshold tests run separately without instrumentation so coverage overhead does not distort their timings.
 - ✅ Deterministic simulation (fixed 60Hz timestep, zero RNG).
 - ⚠️ JavaScript source typechecking is enabled with TypeScript `checkJs` and `strict`; `noImplicitAny` is intentionally disabled. Eight diagnostics remain in simulation source files, and the CI typecheck gate is blocking until they are resolved.
 - ℹ️ Run `npm audit` to check current development-dependency advisories; the lockfile contains no production dependencies.

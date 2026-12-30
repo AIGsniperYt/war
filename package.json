@@ -14,9 +14,9 @@
     "lint": "eslint \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\"",
     "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"tests/**/*.ts\" \"scripts/**/*.js\" \"styles.css\"",
     "build": "tsc",
-    "ci": "npm run typecheck && npm run lint && npm run test:coverage && npm run bench:headless && npm run format:check && npm run test:browser",
+    "ci": "npm run typecheck && npm run lint && npm test && npm run test:coverage && npm run bench:headless && npm run format:check && npm run test:browser",
     "audit": "npm audit --audit-level=high",
-    "test:coverage": "c8 --all --include=\"src/**/*.js\" --reporter=text --reporter=html node --test",
+    "test:coverage": "c8 --all --include=\"src/**/*.js\" --reporter=text --reporter=html node scripts/run-coverage-tests.js",
     "format:check": "prettier --check \"src/**/*.js\" \"tests/**/*.js\" \"tests/**/*.ts\" \"scripts/**/*.js\" \"styles.css\""
   },
   "devDependencies": {
