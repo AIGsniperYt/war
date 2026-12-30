@@ -93,7 +93,7 @@ export function createPerfMetrics() {
  * @param {PerfMetrics} perf
  * @param {LoopCallbacks} callbacks
  * @param {Function} getCurrentScenario
- * @param {boolean} debug
+ * @param {()=>boolean} getDebug
  * @returns {Function} cleanup function
  */
 export function runGameLoop(
@@ -107,7 +107,7 @@ export function runGameLoop(
   perf,
   callbacks,
   getCurrentScenario,
-  debug
+  getDebug
 ) {
   let lastTime = performance.now();
   /** @type {number} */
@@ -150,7 +150,7 @@ export function runGameLoop(
     renderer.drawGrid();
     renderer.drawSoldiers(
       world,
-      debug,
+      getDebug(),
       inputState.selectedId,
       inputState.hoverId,
       ui.state.inspect

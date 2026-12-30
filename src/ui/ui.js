@@ -126,9 +126,6 @@ export function createUI(root, callbacks) {
   const perfEl = requireElement(root, '#perf');
   const banner = requireElement(root, '#banner');
   const inspector = requireElement(root, '#inspector');
-  const tabs = requireElement(root, '#tabs');
-  const tabControls = requireElement(root, '#tab-controls');
-  const tabBattles = requireElement(root, '#tab-battles');
   let lastInspectorId = -2;
 
   // Initialize tab switching
@@ -136,9 +133,6 @@ export function createUI(root, callbacks) {
     onLoadPreset: callbacks.onLoadPreset,
     onBenchLog: callbacks.onBenchLog,
   });
-
-  const benchLogBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#bench-log-btn'));
-  benchLogBtn.addEventListener('click', () => callbacks.onBenchLog?.());
 
   // Inspector checkbox handlers
   inspector.addEventListener('change', e => {
@@ -287,6 +281,7 @@ export function createUI(root, callbacks) {
         buildInspector(inspector, selectedId, simState, state, {
           onClearSelection: callbacks.onClearSelection,
         });
+        lastInspectorId = selectedId;
       }
       updateInspector(inspector, selectedId, simState);
     }

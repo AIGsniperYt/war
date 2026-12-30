@@ -12,8 +12,6 @@ import {
 } from '../sim/constants.js';
 import { getAction } from '../sim/actions.js';
 
-let lastInspectorId = -2;
-
 /**
  * Build the inspector DOM for a soldier.
  *
@@ -24,7 +22,6 @@ let lastInspectorId = -2;
  * @param {Object} callbacks - Callbacks (onClearSelection)
  */
 export function buildInspector(inspector, id, state, uiState, callbacks) {
-  lastInspectorId = id;
   const cfg = state.configOf(id);
   const teamColor = state.team[id] === TEAM_RED ? 'var(--red)' : 'var(--blue)';
   inspector.style.display = 'block';
@@ -85,27 +82,6 @@ export function buildInspector(inspector, id, state, uiState, callbacks) {
   if (close) {
     close.addEventListener('click', () => callbacks.onClearSelection?.());
   }
-
-  // Attach checkbox handlers
-  inspector.querySelectorAll('input[data-inspect]').forEach(input => {
-    input.addEventListener('change', e => {
-      const target = e.target;
-      if (!(target instanceof HTMLInputElement)) {
-        return;
-      }
-      const inspectKey = target.dataset.inspect;
-      if (!inspectKey) {
-        return;
-      }
-      uiState.inspect[inspectKey] = target.checked;
-      if (inspectKey === 'details') {
-        const details = inspector.querySelector('#insp-details');
-        if (details instanceof HTMLElement) {
-          details.style.display = target.checked ? 'block' : 'none';
-        }
-      }
-    });
-  });
 }
 
 /**
