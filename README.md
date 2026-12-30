@@ -59,7 +59,7 @@ WarImproved/
 ├── CHANGELOG.md            # developer changelog
 ├── BUILD.md                # run/build notes
 ├── PHASE2_CHECKLIST.md     # AI development roadmap
-├── package.json            # dev dependencies (c8, fast-check, eslint, prettier)
+├── package.json            # dev dependencies (ESLint, globals, Playwright, Prettier, TypeScript)
 ├── .github/workflows/ci.yml # CI pipeline
 ├── assets/
 │   └── changelog.md        # player-facing changelog
@@ -123,7 +123,7 @@ WarImproved/
 # Install dev dependencies
 npm install
 
-# Run tests
+# Run the complete Node test suite, including performance thresholds
 npm test
 
 # Type-check (JSDoc + checkJs)
@@ -132,8 +132,14 @@ npm run typecheck
 # Lint
 npm run lint
 
-# Format
+# Format JavaScript and CSS
 npm run format
+
+# Check formatting
+npm run format:check
+
+# Run browser tests
+npm run test:browser
 
 # Run benchmarks
 npm run bench:headless
@@ -143,9 +149,9 @@ npm run ci
 ```
 
 **CI Pipeline** (`.github/workflows/ci.yml`) runs independent jobs so one failure does not hide other diagnostics:
-1. `lint-and-test` — ESLint, 126 Node tests, headless benchmarks and Prettier.
-2. `typecheck` — TypeScript `checkJs` over source JavaScript.
-3. `browser-test` — five Playwright Chromium E2E tests, run on every push and pull request to `main`.
+1. `lint-and-test` — ESLint, the complete Node suite, headless benchmarks and Prettier for JavaScript, TypeScript tests and CSS.
+2. `typecheck` — blocking TypeScript `checkJs` over source JavaScript. The eight outstanding diagnostics in `src/sim/` currently make this job fail; they are not suppressed or excluded.
+3. `browser-test` — Playwright Chromium E2E tests, run on every push and pull request to `main`.
 
 ## Simulation architecture
 
@@ -210,11 +216,10 @@ Headless bench: `npm run bench:headless`
 
 **Quality Status:**
 - ✅ 126 Node.js tests (unit, property-based, integration, performance) passed in the latest completed core CI run.
-- ✅ Code coverage: 87.8% statements, 91.6% branches.
 - ✅ Deterministic simulation (fixed 60Hz timestep, zero RNG).
-- ⚠️ JavaScript source typechecking is enabled with TypeScript `checkJs` and `strict`; `noImplicitAny` is intentionally disabled. The first full-source run reported 162 diagnostics; UI/DOM typing fixes reduced this to 8 remaining diagnostics in simulation source files.
-- ⚠️ 10 npm audit findings remain in development dependencies (3 critical, 7 moderate); the lockfile contains no production dependencies.
-- ℹ️ Five Playwright Chromium E2E tests run on every push and pull request to `main`. Check the Actions run for their current pass/fail result.
+- ⚠️ JavaScript source typechecking is enabled with TypeScript `checkJs` and `strict`; `noImplicitAny` is intentionally disabled. Eight diagnostics remain in simulation source files, and the CI typecheck gate is blocking until they are resolved.
+- ℹ️ Run `npm audit` to check current development-dependency advisories; the lockfile contains no production dependencies.
+- ℹ️ Playwright Chromium E2E tests run on every push and pull request to `main`. Check the Actions run for their current pass/fail result.
 
 See `CHANGELOG.md` for detailed history, `docs/todo.md` for planned features (terrain, commanders, morale visualizers, campaign layer).
 
