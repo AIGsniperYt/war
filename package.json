@@ -9,13 +9,15 @@
     "bench:headless": "node scripts/benchmark-headless.js",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "test:browser": "npx playwright test tests/e2e/gameplay.spec.ts",
+    "test:browser": "playwright test",
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\"",
-    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\"",
+    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"tests/**/*.ts\" \"scripts/**/*.js\" \"styles.css\"",
     "build": "tsc",
-    "ci": "npm run typecheck && npm run lint && npm run test && npm run bench:headless",
-    "audit": "npm audit --audit-level=high"
+    "ci": "npm run typecheck && npm run lint && npm run test:coverage && npm run bench:headless && npm run format:check && npm run test:browser",
+    "audit": "npm audit --audit-level=high",
+    "test:coverage": "c8 --all --include=\"src/**/*.js\" --reporter=text --reporter=html node --test",
+    "format:check": "prettier --check \"src/**/*.js\" \"tests/**/*.js\" \"tests/**/*.ts\" \"scripts/**/*.js\" \"styles.css\""
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -26,6 +28,6 @@
     "playwright": "^1.66.1",
     "prettier": "^3.3.3",
     "typescript": "^5.6.3",
-    "vitest": "^2.1.4"
+    "globals": "^14.0.0"
   }
 }

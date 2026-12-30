@@ -132,8 +132,17 @@ npm run typecheck
 # Lint
 npm run lint
 
-# Format
+# Format JavaScript and CSS
 npm run format
+
+# Check formatting
+npm run format:check
+
+# Run Node tests with c8 coverage
+npm run test:coverage
+
+# Run browser tests
+npm run test:browser
 
 # Run benchmarks
 npm run bench:headless
@@ -144,8 +153,8 @@ npm run ci
 
 **CI Pipeline** (`.github/workflows/ci.yml`) runs independent jobs so one failure does not hide other diagnostics:
 1. `lint-and-test` — ESLint, 126 Node tests, headless benchmarks and Prettier.
-2. `typecheck` — TypeScript `checkJs` over source JavaScript.
-3. `browser-test` — five Playwright Chromium E2E tests, run on every push and pull request to `main`.
+2. `typecheck` — blocking TypeScript `checkJs` over source JavaScript. The eight outstanding diagnostics in `src/sim/` currently make this job fail; they are not suppressed or excluded.
+3. `browser-test` — Playwright Chromium E2E tests, run on every push and pull request to `main`.
 
 ## Simulation architecture
 
@@ -210,9 +219,9 @@ Headless bench: `npm run bench:headless`
 
 **Quality Status:**
 - ✅ 126 Node.js tests (unit, property-based, integration, performance) passed in the latest completed core CI run.
-- ✅ Code coverage: 87.8% statements, 91.6% branches.
+- ℹ️ Reproducible Node-test coverage: run `npm run test:coverage`; c8 writes the HTML report to `coverage/`.
 - ✅ Deterministic simulation (fixed 60Hz timestep, zero RNG).
-- ⚠️ JavaScript source typechecking is enabled with TypeScript `checkJs` and `strict`; `noImplicitAny` is intentionally disabled. The first full-source run reported 162 diagnostics; UI/DOM typing fixes reduced this to 8 remaining diagnostics in simulation source files.
+- ⚠️ JavaScript source typechecking is enabled with TypeScript `checkJs` and `strict`; `noImplicitAny` is intentionally disabled. Eight diagnostics remain in simulation source files, and the CI typecheck gate is blocking until they are resolved.
 - ⚠️ 10 npm audit findings remain in development dependencies (3 critical, 7 moderate); the lockfile contains no production dependencies.
 - ℹ️ Five Playwright Chromium E2E tests run on every push and pull request to `main`. Check the Actions run for their current pass/fail result.
 
