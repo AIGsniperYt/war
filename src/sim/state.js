@@ -16,25 +16,6 @@
  * - Typed arrays: Uint16Array (config index, nearbyDeathsThisTick)
  * - Capacity-capped with swap-remove for O(1) removal
  * 
- * MEMORY LAYOUT:
- * - Positions: x, y (Float32Array)
- * - Velocities: vx, vy (Float32Array)
- * - Facing: facing, desiredFacing (Float32Array)
- * - Movement intent: moveX, moveY (Float32Array)
- * - Team/Status: team, alive (Uint8Array)
- * - Health/Stamina: hp, stamina (Float32Array)
- * - AI state: reactionTimer, targetId, targetCommit
- * - Action state: actionId, actionPhase, actionTimer, actionTargetId, actionDirX/Y, actionDidHit
- * - Visual: hitFlash
- * - Formation: formationId, formationSlot
- * - Archetype: archetype (Uint8Array)
- * - Morale: morale, nearbyDeathsThisTick
- * 
- * DEPLOYMENT SNAPSHOTS:
- * - snapshotDeployment(): copies current positions/teams/facings to snapshot
- * - restoreDeployment(): clears and re-adds from snapshot
- * - Enables reset-to-deployment without full recreation
- * 
  * @module sim/state
  */
 import {
@@ -43,12 +24,15 @@ import {
   MAX_SOLDIERS,
   PHASE_DEPLOYMENT,
   TEAM_RED,
+  TEAM_BLUE,
   STRATEGIC_CELL_SIZE,
   MORALE_BASE,
   MORALE_NEARBY_RADIUS,
   THREAT_CELL_SIZE,
   ARCHETYPE_INFANTRY,
   MAX_FORMATIONS_PER_TEAM,
+  COMPANY_SIZE,
+  MAX_COMPANIES_PER_TEAM,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
 
@@ -62,6 +46,9 @@ export class WorldState {
   constructor(capacity = MAX_SOLDIERS) {
     this.capacity = capacity;
     this.count = 0;
+
+    // Helper: fill typed array with value (compatible with all typed arrays)
+    const fillArray = (arr, val) => { for (let i = 0; i < arr.length; i++) arr[i] = val; };
 
     // Position & velocity
     this.x = new Float32Array(capacity);
@@ -81,14 +68,14 @@ export class WorldState {
 
     // AI state
     this.reactionTimer = new Float32Array(capacity);
-    this.targetId = new Int32Array(capacity);
+    this.targetId = new Int32Array(capacity); fillArray(this.targetId, -1);
     this.targetCommit = new Float32Array(capacity);
 
     // Action state machine
     this.actionId = new Uint8Array(capacity);
     this.actionPhase = new Uint8Array(capacity);
     this.actionTimer = new Float32Array(capacity);
-    this.actionTargetId = new Int32Array(capacity);
+    this.actionTargetId = new Int32Array(capacity); fillArray(this.actionTargetId, -1);
     this.actionDirX = new Float32Array(capacity);
     this.actionDirY = new Float32Array(capacity);
     this.actionDidHit = new Uint8Array(capacity);
@@ -97,8 +84,37 @@ export class WorldState {
     // Config index (for archetype lookup)
     this.cfg = new Uint16Array(capacity);
 
-    this.targetId.fill(-1);
-    this.actionTargetId.fill(-1);
+    // Position & velocity
+    this.x = new Float32Array(capacity);
+    this.y = new Float32Array(capacity);
+    this.vx = new Float32Array(capacity);
+    this.vy = new Float32Array(capacity);
+    this.facing = new Float32Array(capacity);
+    this.desiredFacing = new Float32Array(capacity);
+    this.moveX = new Float32Array(capacity);
+    this.moveY = new Float32Array(capacity);
+
+    // Team & status
+    this.team = new Uint8Array(capacity);
+    this.alive = new Uint8Array(capacity);
+    this.hp = new Float32Array(capacity);
+    this.stamina = new Float32Array(capacity);
+
+    this.reactionTimer = new Float32Array(capacity);
+    this.targetId = new Int32Array(capacity); fillArray(this.targetId, -1);
+    this.targetCommit = new Float32Array(capacity);
+
+    this.actionId = new Uint8Array(capacity);
+    this.actionPhase = new Uint8Array(capacity);
+    this.actionTimer = new Float32Array(capacity);
+    this.actionTargetId = new Int32Array(capacity); fillArray(this.actionTargetId, -1);
+    this.actionDirX = new Float32Array(capacity);
+    this.actionDirY = new Float32Array(capacity);
+    this.actionDidHit = new Uint8Array(capacity);
+    this.hitFlash = new Float32Array(capacity);
+
+    // Config index (for archetype lookup)
+    this.cfg = new Uint16Array(capacity);
 
     // Strategic grids (per team)
     const gridW = Math.ceil(20000 / STRATEGIC_CELL_SIZE) + 2; // ~200x200 for 40k map
@@ -110,8 +126,7 @@ export class WorldState {
     this.strategicGridHeight = gridH;
 
     // Morale (per soldier)
-    this.morale = new Float32Array(capacity);
-    this.morale.fill(MORALE_BASE);
+    this.morale = new Float32Array(capacity); fillArray(this.morale, MORALE_BASE);
     this.nearbyDeathsThisTick = new Uint16Array(capacity);
 
     // Threat grids (per team - ENEMY threat only)
@@ -124,18 +139,36 @@ export class WorldState {
     this.threatGridHeight = threatGridH;
 
     // Archetype (per soldier)
-    this.archetype = new Uint8Array(capacity);
-    this.archetype.fill(ARCHETYPE_INFANTRY);
+    this.archetype = new Uint8Array(capacity); fillArray(this.archetype, ARCHETYPE_INFANTRY);
 
     // Formation (per soldier)
-    this.formationId = new Int32Array(capacity);
-    this.formationId.fill(-1);
-    this.formationSlot = new Int32Array(capacity);
-    this.formationSlot.fill(-1);
+    this.formationId = new Int32Array(capacity); fillArray(this.formationId, -1);
+    this.formationSlot = new Int32Array(capacity); fillArray(this.formationSlot, -1);
     this.formationLeader = new Int32Array(MAX_FORMATIONS_PER_TEAM * 2); // both teams
-    this.formationLeader.fill(-1);
+    fillArray(this.formationLeader, -1);
     this.redFormationCount = 0;
     this.blueFormationCount = 0;
+    this.redCompanyCount = 0;
+    this.blueCompanyCount = 0;
+    this.redCompanyIntellect = new Uint8Array(5);
+    this.blueCompanyIntellect = new Uint8Array(5);
+
+    // Company (100-soldier companies, per team)
+    this.companyId = new Int16Array(capacity); fillArray(this.companyId, -1);
+    this.companySlot = new Int16Array(capacity); fillArray(this.companySlot, -1);
+    this.companyIntellect = new Uint8Array(MAX_COMPANIES_PER_TEAM * 2); // per team
+    this.redCompanyLeader = new Int32Array(5); // MAX_COMPANIES_PER_TEAM
+    this.blueCompanyLeader = new Int32Array(5);
+    fillArray(this.redCompanyLeader, -1);
+    fillArray(this.blueCompanyLeader, -1);
+    this.redFormationCount = 0;
+    this.blueFormationCount = 0;
+    this.redCompanyCount = 0;
+    this.blueCompanyCount = 0;
+    this.blueCompanyIntellect = new Uint8Array(5);
+
+    this.targetId = new Int32Array(capacity); fillArray(this.targetId, -1);
+    this.actionTargetId = new Int32Array(capacity); fillArray(this.actionTargetId, -1);
 
     this.targetId.fill(-1);
     this.actionTargetId.fill(-1);
@@ -150,26 +183,10 @@ export class WorldState {
     this._deploymentSnapshot = null;
   }
 
-  /**
-   * Get soldier config (supports multiple archetypes via config index).
-   * @param {number} i - Soldier index
-   * @returns {Object} Soldier config
-   */
   configOf(i) {
     return this.configs[this.cfg[i]] || DEFAULT_CONFIG;
   }
 
-  /**
-   * Add a soldier to the world.
-   * 
-   * @param {number} x - World X
-   * @param {number} y - World Y
-   * @param {number} team - Team (TEAM_RED or TEAM_BLUE)
-   * @param {number} facing - Facing angle (radians)
-   * @param {number} configIndex - Config index (default: 0)
-   * @param {number} archetypeIndex - Archetype index (default: ARCHETYPE_INFANTRY)
-   * @returns {number} Soldier index, or -1 if capacity reached
-   */
   addSoldier(x, y, team, facing, configIndex = 0, archetypeIndex = ARCHETYPE_INFANTRY) {
     if (this.count >= this.capacity) return -1;
     const i = this.count++;
@@ -204,14 +221,11 @@ export class WorldState {
     this.cfg[i] = configIndex;
     this.formationId[i] = -1;
     this.formationSlot[i] = -1;
+    this.companyId[i] = -1;
+    this.companySlot[i] = -1;
     return i;
   }
 
-  /**
-   * Remove soldier at index (swap-remove for O(1)).
-   * 
-   * @param {number} index - Soldier index to remove
-   */
   removeAt(index) {
     if (index < 0 || index >= this.count) return;
     const last = this.count - 1;
@@ -219,13 +233,6 @@ export class WorldState {
     this.count = last;
   }
 
-  /**
-   * Copy all soldier data from src to dst index.
-   * Used by removeAt for swap-remove.
-   * 
-   * @param {number} src - Source index
-   * @param {number} dst - Destination index
-   */
   copySoldier(src, dst) {
     this.x[dst] = this.x[src]; this.y[dst] = this.y[src];
     this.vx[dst] = this.vx[src]; this.vy[dst] = this.vy[src];
@@ -245,10 +252,11 @@ export class WorldState {
     this.archetype[dst] = this.archetype[src];
     this.formationId[dst] = this.formationId[src];
     this.formationSlot[dst] = this.formationSlot[src];
+    this.companyId[dst] = this.companyId[src];
+    this.companySlot[dst] = this.companySlot[src];
     this.cfg[dst] = this.cfg[src];
   }
 
-  /** Clear all soldiers and reset battle state. */
   clearAll() {
     this.count = 0;
     this.time = 0;
@@ -258,12 +266,18 @@ export class WorldState {
     this.killsBlue = 0;
     this.phase = PHASE_DEPLOYMENT;
     this._deploymentSnapshot = null;
+    this.redFormationCount = 0;
+    this.blueFormationCount = 0;
+    this.redCompanyCount = 0;
+    this.blueCompanyCount = 0;
+    // formationLeader is a combined array for both teams
+    for (let i = 0; i < this.formationLeader.length; i++) this.formationLeader[i] = -1;
+    for (let i = 0; i < this.redCompanyLeader.length; i++) this.redCompanyLeader[i] = -1;
+    for (let i = 0; i < this.blueCompanyLeader.length; i++) this.blueCompanyLeader[i] = -1;
+    for (let i = 0; i < this.redCompanyIntellect.length; i++) this.redCompanyIntellect[i] = 0;
+    for (let i = 0; i < this.blueCompanyIntellect.length; i++) this.blueCompanyIntellect[i] = 0;
   }
 
-  /**
-   * Snapshot current deployment for reset capability.
-   * Copies positions, teams, facings, configs, and archetypes.
-   */
   snapshotDeployment() {
     const n = this.count;
     const snap = {
@@ -276,12 +290,6 @@ export class WorldState {
     this._deploymentSnapshot = snap;
   }
 
-  /**
-   * Restore deployment from snapshot.
-   * Clears current state and re-adds all soldiers from snapshot.
-   * 
-   * @returns {boolean} True if restored, false if no snapshot
-   */
   restoreDeployment() {
     const snap = this._deploymentSnapshot;
     if (!snap) return false;
@@ -307,10 +315,69 @@ export class WorldState {
   }
 
   /**
-   * Get battle statistics.
-   * 
-   * @returns {Object} Stats object
+   * Assign companies and leaders at battle start.
+   * Called once when battle starts (from Simulation.startBattle).
+   * Creates companies of ~100 soldiers per team, front-most soldiers become leaders.
    */
+  assignCompanies() {
+    for (const team of [TEAM_RED, TEAM_BLUE]) {
+      const ids = [];
+      for (let i = 0; i < this.count; i++) {
+        if (this.alive[i] && this.team[i] === team && this.companyId[i] < 0) {
+          ids.push(i);
+        }
+      }
+      // Sort by distance to enemy centroid (front-most first)
+      const enemyTeam = team === TEAM_RED ? TEAM_BLUE : TEAM_RED;
+      let enemyCx = 0, enemyCy = 0, enemyCount = 0;
+      for (let i = 0; i < this.count; i++) {
+        if (this.alive[i] && this.team[i] === enemyTeam) {
+          enemyCx += this.x[i];
+          enemyCy += this.y[i];
+          enemyCount++;
+        }
+      }
+      if (enemyCount > 0) {
+        enemyCx /= enemyCount;
+        enemyCy /= enemyCount;
+      } else {
+        enemyCx = team === TEAM_RED ? 100 : -100;
+        enemyCy = 0;
+      }
+      
+      // Sort by distance to enemy centroid (closest first = front-most)
+      const sortedIds = ids.slice().sort((a, b) => {
+        const da = (this.x[a] - enemyCx) ** 2 + (this.y[a] - enemyCy) ** 2;
+        const db = (this.x[b] - enemyCx) ** 2 + (this.y[b] - enemyCy) ** 2;
+        return da - db;
+      });
+      
+      const leaderArr = team === TEAM_RED ? this.redCompanyLeader : this.blueCompanyLeader;
+      const intellectArr = team === TEAM_RED ? this.redCompanyIntellect : this.blueCompanyIntellect;
+      const countRef = team === TEAM_RED ? 'redCompanyCount' : 'blueCompanyCount';
+      let fid = 0;
+      
+      for (let i = 0; i < sortedIds.length; i += COMPANY_SIZE) {
+        const squad = sortedIds.slice(i, i + COMPANY_SIZE);
+        if (squad.length < 20) break; // Minimum viable company
+        
+        squad.forEach((id, si) => {
+          this.companyId[id] = fid;
+          this.companySlot[id] = si;
+        });
+        
+        const leader = squad[0]; // Front-most = leader
+        leaderArr[fid] = leader;
+        
+        // Random intellect per company (0-255)
+        intellectArr[fid] = Math.floor(Math.random() * 256);
+        
+        fid++;
+      }
+      this[countRef] = fid;
+    }
+  }
+
   stats() {
     let redAlive = 0, blueAlive = 0, redTotal = 0, blueTotal = 0;
     for (let i = 0; i < this.count; i++) {
