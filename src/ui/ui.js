@@ -11,7 +11,7 @@
  * - Battle phase state management (banner, button states)
  *
  * ARCHITECTURE:
- * - Single createUI() factory returns {state, update}
+ * - Single createUI() factory returns {state, update, cleanup}
  * - State object holds current UI values (team, brush, mode, debug, inspect)
  * - Callbacks for simulation control (onStart, onPause, etc.)
  * - Modular sub-components: tabs, inspector, performance panel
@@ -50,34 +50,36 @@ function requireElement(parent, selector) {
  *
  * @param {HTMLElement} root - Root DOM element
  * @param {Object} callbacks - Callback functions
- * @returns {{state: Object, update: Function}}
+ * @returns {{state: Object, update: Function, cleanup: Function}}
  */
 export function createUI(root, callbacks) {
   root.innerHTML = `
     <div class="panel">
       <div class="title">WAR SANDBOX</div>
-      <div class="tabs" id="tabs">
-        <button data-tab="controls" class="active">Controls</button>
-        <button data-tab="battles">Battles</button>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Game panels">
+        <button type="button" id="tab-controls-button" role="tab" aria-controls="tab-controls"
+          aria-selected="true" tabindex="0" data-tab="controls" class="active">Controls</button>
+        <button type="button" id="tab-battles-button" role="tab" aria-controls="tab-battles"
+          aria-selected="false" tabindex="-1" data-tab="battles">Battles</button>
       </div>
 
-      <div id="tab-controls">
+      <div id="tab-controls" role="tabpanel" aria-labelledby="tab-controls-button" tabindex="0">
         <div class="label">Team</div>
-        <div class="row" id="team-row">
-          <button data-team="red" class="red active">Red</button>
-          <button data-team="blue" class="blue">Blue</button>
+        <div class="row" id="team-row" role="group" aria-label="Team">
+          <button type="button" data-team="red" aria-pressed="true" class="red active">Red</button>
+          <button type="button" data-team="blue" aria-pressed="false" class="blue">Blue</button>
         </div>
         <div class="label">Brush</div>
-        <div class="row" id="brush-row">
-          <button data-brush="1" class="active">1x1</button>
-          <button data-brush="4">2x2</button>
-          <button data-brush="9">3x3</button>
-          <button data-brush="16">4x4</button>
+        <div class="row" id="brush-row" role="group" aria-label="Brush size">
+          <button type="button" data-brush="1" aria-pressed="true" class="active">1x1</button>
+          <button type="button" data-brush="4" aria-pressed="false">2x2</button>
+          <button type="button" data-brush="9" aria-pressed="false">3x3</button>
+          <button type="button" data-brush="16" aria-pressed="false">4x4</button>
         </div>
         <div class="label">Mode</div>
-        <div class="row" id="mode-row">
-          <button data-mode="place" class="active">Place</button>
-          <button data-mode="remove">Remove</button>
+        <div class="row" id="mode-row" role="group" aria-label="Mode">
+          <button type="button" data-mode="place" aria-pressed="true" class="active">Place</button>
+          <button type="button" data-mode="remove" aria-pressed="false">Remove</button>
         </div>
         <div class="row">
           <button id="start-btn" class="primary">Start Battle</button>
@@ -86,7 +88,7 @@ export function createUI(root, callbacks) {
         <div class="row">
           <button id="reset-btn">Reset</button>
           <button id="clear-btn" class="danger">Clear</button>
-          <button id="debug-btn">Debug</button>
+          <button type="button" id="debug-btn" aria-pressed="false">Debug</button>
         </div>
         <div class="stat" id="stats"></div>
         <div class="insp-section" style="padding:10px 0 0 0; margin-top:2px;">
@@ -99,7 +101,7 @@ export function createUI(root, callbacks) {
         </div>
       </div>
 
-      <div id="tab-battles" style="display:none">
+      <div id="tab-battles" role="tabpanel" aria-labelledby="tab-battles-button" tabindex="0" hidden>
         <div class="label">Presets</div>
         <div class="stat" style="margin-bottom:10px;">Load a preset deployment for quick testing and benchmarking.</div>
         <div class="row"><button data-preset="frontline-500">Frontline 500v500</button></div>
@@ -113,6 +115,9 @@ export function createUI(root, callbacks) {
     <div class="banner" id="banner"></div>
     <div class="inspector" id="inspector"></div>
   `;
+
+  const listenerController = new AbortController();
+  const { signal } = listenerController;
 
   const teamRow = requireElement(root, '#team-row');
   const brushRow = requireElement(root, '#brush-row');
@@ -129,10 +134,14 @@ export function createUI(root, callbacks) {
   let lastInspectorId = -2;
 
   // Initialize tab switching
-  initTabs(root, {
-    onLoadPreset: callbacks.onLoadPreset,
-    onBenchLog: callbacks.onBenchLog,
-  });
+  initTabs(
+    root,
+    {
+      onLoadPreset: callbacks.onLoadPreset,
+      onBenchLog: callbacks.onBenchLog,
+    },
+    { signal }
+  );
 
   // Inspector checkbox handlers
   inspector.addEventListener('change', e => {
@@ -151,7 +160,7 @@ export function createUI(root, callbacks) {
         details.style.display = target.checked ? 'block' : 'none';
       }
     }
-  });
+  }, { signal });
 
   const state = {
     team: TEAM_RED,
@@ -162,9 +171,11 @@ export function createUI(root, callbacks) {
   };
 
   function setActive(row, attr, value) {
-    row
-      .querySelectorAll('button')
-      .forEach(b => b.classList.toggle('active', b.dataset[attr] === String(value)));
+    row.querySelectorAll('button').forEach(button => {
+      const selected = button.dataset[attr] === String(value);
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
   }
 
   teamRow.addEventListener('click', e => {
@@ -179,7 +190,7 @@ export function createUI(root, callbacks) {
     state.team = btn.dataset.team === 'blue' ? TEAM_BLUE : TEAM_RED;
     setActive(teamRow, 'team', btn.dataset.team);
     callbacks.onChange?.(state);
-  });
+  }, { signal });
 
   brushRow.addEventListener('click', e => {
     const target = e.target;
@@ -193,7 +204,7 @@ export function createUI(root, callbacks) {
     state.brush = parseInt(btn.dataset.brush, 10);
     setActive(brushRow, 'brush', state.brush);
     callbacks.onChange?.(state);
-  });
+  }, { signal });
 
   modeRow.addEventListener('click', e => {
     const target = e.target;
@@ -207,20 +218,29 @@ export function createUI(root, callbacks) {
     state.mode = btn.dataset.mode;
     setActive(modeRow, 'mode', state.mode);
     callbacks.onChange?.(state);
-  });
+  }, { signal });
 
-  startBtn.addEventListener('click', () => callbacks.onStart?.());
-  pauseBtn.addEventListener('click', () => callbacks.onPause?.());
-  resetBtn.addEventListener('click', () => callbacks.onReset?.());
-  clearBtn.addEventListener('click', () => callbacks.onClear?.());
+  startBtn.addEventListener('click', () => callbacks.onStart?.(), { signal });
+  pauseBtn.addEventListener('click', () => callbacks.onPause?.(), { signal });
+  resetBtn.addEventListener('click', () => callbacks.onReset?.(), { signal });
+  clearBtn.addEventListener('click', () => callbacks.onClear?.(), { signal });
   debugBtn.addEventListener('click', () => {
     state.debug = !state.debug;
     debugBtn.classList.toggle('active', state.debug);
+    debugBtn.setAttribute('aria-pressed', String(state.debug));
     callbacks.onDebug?.(state.debug);
-  });
+  }, { signal });
+
+  const STATS_UPDATE_INTERVAL_MS = 100;
+  let lastStatsUpdate = -Infinity;
+  let lastStatsMarkup = null;
+  let lastPhase = null;
+  let lastPaused = null;
+  let lastPerfReport = null;
 
   /**
-   * Update UI with current simulation state.
+   * Update aggregate displays at a bounded rate while keeping the inspector
+   * frame-driven for responsive values.
    *
    * @param {WorldState} simState
    * @param {Simulation} sim
@@ -228,46 +248,71 @@ export function createUI(root, callbacks) {
    * @param {Object} perf
    */
   function update(simState, sim, selectedId = -1, perf = null) {
-    const s = simState.stats();
+    const now = performance.now();
     const paused = !!sim.paused;
-    statsEl.innerHTML = `
-      <strong style="color:var(--red)">Red</strong> ${s.redAlive}/${s.redTotal} alive &nbsp;|&nbsp;
-      <strong style="color:var(--blue)">Blue</strong> ${s.blueAlive}/${s.blueTotal} alive<br>
-      Kills: <span style="color:var(--red)">${s.redKills}</span> - <span style="color:var(--blue)">${s.blueKills}</span>
-      &nbsp;|&nbsp; Time: ${s.time.toFixed(1)}s
-    `;
-    if (perf) {
-      updatePerformancePanel(perfEl, simState, sim, perf);
+    const phaseChanged = simState.phase !== lastPhase;
+    const pauseChanged = paused !== lastPaused;
+
+    if (now - lastStatsUpdate >= STATS_UPDATE_INTERVAL_MS || phaseChanged || pauseChanged) {
+      const s = simState.stats();
+      const statsMarkup = `
+        <strong style="color:var(--red)">Red</strong> ${s.redAlive}/${s.redTotal} alive &nbsp;|&nbsp;
+        <strong style="color:var(--blue)">Blue</strong> ${s.blueAlive}/${s.blueTotal} alive<br>
+        Kills: <span style="color:var(--red)">${s.redKills}</span> - <span style="color:var(--blue)">${s.blueKills}</span>
+        &nbsp;|&nbsp; Time: ${s.time.toFixed(1)}s
+      `;
+      if (statsMarkup !== lastStatsMarkup) {
+        statsEl.innerHTML = statsMarkup;
+        lastStatsMarkup = statsMarkup;
+      }
+
+      let bannerMessage;
+      let startLabel;
+      let startDisabled;
+      let pauseLabel;
+      let pauseDisabled;
+
+      if (s.phase === PHASE_DEPLOYMENT) {
+        bannerMessage = 'Deployment — place both armies, then start the battle';
+        startLabel = 'Start Battle';
+        startDisabled = false;
+        pauseLabel = 'Pause';
+        pauseDisabled = true;
+      } else if (s.phase === PHASE_RUNNING) {
+        bannerMessage = paused ? 'Paused' : 'Battle running';
+        startLabel = 'Running...';
+        startDisabled = true;
+        pauseLabel = paused ? 'Resume' : 'Pause';
+        pauseDisabled = false;
+      } else {
+        let winnerMessage = 'Draw';
+        if (s.winner === TEAM_RED) {
+          winnerMessage = 'Red wins';
+        } else if (s.winner === TEAM_BLUE) {
+          winnerMessage = 'Blue wins';
+        }
+        bannerMessage = `${winnerMessage} — Reset to adjust deployment, or Start to replay`;
+        startLabel = 'Restart Battle';
+        startDisabled = false;
+        pauseLabel = 'Pause';
+        pauseDisabled = true;
+      }
+
+      if (banner.style.display !== 'block') banner.style.display = 'block';
+      if (banner.textContent !== bannerMessage) banner.textContent = bannerMessage;
+      if (startBtn.textContent !== startLabel) startBtn.textContent = startLabel;
+      if (startBtn.disabled !== startDisabled) startBtn.disabled = startDisabled;
+      if (pauseBtn.textContent !== pauseLabel) pauseBtn.textContent = pauseLabel;
+      if (pauseBtn.disabled !== pauseDisabled) pauseBtn.disabled = pauseDisabled;
+
+      lastStatsUpdate = now;
+      lastPhase = simState.phase;
+      lastPaused = paused;
     }
 
-    if (s.phase === PHASE_DEPLOYMENT) {
-      banner.style.display = 'block';
-      banner.textContent = 'Deployment — place both armies, then start the battle';
-      startBtn.textContent = 'Start Battle';
-      startBtn.disabled = false;
-      pauseBtn.disabled = true;
-      pauseBtn.textContent = 'Pause';
-    } else if (s.phase === PHASE_RUNNING) {
-      banner.style.display = 'block';
-      banner.textContent = paused ? 'Paused' : 'Battle running';
-      startBtn.textContent = 'Running...';
-      startBtn.disabled = true;
-      pauseBtn.disabled = false;
-      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
-    } else {
-      let msg = 'Draw';
-      if (s.winner === TEAM_RED) {
-        msg = 'Red wins';
-      }
-      if (s.winner === TEAM_BLUE) {
-        msg = 'Blue wins';
-      }
-      banner.style.display = 'block';
-      banner.textContent = `${msg} — Reset to adjust deployment, or Start to replay`;
-      startBtn.textContent = 'Restart Battle';
-      startBtn.disabled = false;
-      pauseBtn.disabled = true;
-      pauseBtn.textContent = 'Pause';
+    if (perf && perf.lastReport !== lastPerfReport) {
+      updatePerformancePanel(perfEl, simState, sim, perf);
+      lastPerfReport = perf.lastReport;
     }
 
     if (selectedId < 0 || selectedId >= simState.count) {
@@ -280,6 +325,7 @@ export function createUI(root, callbacks) {
       if (lastInspectorId !== selectedId) {
         buildInspector(inspector, selectedId, simState, state, {
           onClearSelection: callbacks.onClearSelection,
+          signal,
         });
         lastInspectorId = selectedId;
       }
@@ -287,5 +333,9 @@ export function createUI(root, callbacks) {
     }
   }
 
-  return { state, update };
+  function cleanup() {
+    listenerController.abort();
+  }
+
+  return { state, update, cleanup };
 }

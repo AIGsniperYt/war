@@ -19,7 +19,7 @@ import { getAction } from '../sim/actions.js';
  * @param {number} id - Soldier index
  * @param {WorldState} state
  * @param {Object} uiState - UI state (inspect flags)
- * @param {Object} callbacks - Callbacks (onClearSelection)
+ * @param {Object} callbacks - Callbacks (onClearSelection, signal)
  */
 export function buildInspector(inspector, id, state, uiState, callbacks) {
   const cfg = state.configOf(id);
@@ -80,7 +80,11 @@ export function buildInspector(inspector, id, state, uiState, callbacks) {
 
   const close = inspector.querySelector('#insp-close');
   if (close) {
-    close.addEventListener('click', () => callbacks.onClearSelection?.());
+    close.addEventListener(
+      'click',
+      () => callbacks.onClearSelection?.(),
+      callbacks.signal ? { signal: callbacks.signal } : undefined
+    );
   }
 }
 

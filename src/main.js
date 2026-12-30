@@ -202,8 +202,15 @@ window.WAR_BENCH = createWarBenchAPI(world, sim, perf, () => currentScenario);
 
 console.log(`WAR initialized (commit: ${COMMIT_HASH})`);
 
+let cleanedUp = false;
+
 export function cleanup() {
+  if (cleanedUp) {
+    return;
+  }
+  cleanedUp = true;
   cleanupInput();
   cleanupLoop();
+  ui.cleanup();
   window.removeEventListener('resize', handleResize);
 }

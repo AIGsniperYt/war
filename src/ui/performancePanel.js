@@ -14,11 +14,14 @@
  */
 export function updatePerformancePanel(perfEl, world, sim, perf) {
   const s = world.stats();
-  perfEl.innerHTML = `
+  const markup = `
     FPS: <strong>${fmt(perf.fps || 0, 1)}</strong> | Frame: ${fmt(perf.frameMs || 0, 2)}ms<br>
     Sim: ${fmt(perf.avgSimMs || 0, 2)}ms/frame | Steps: ${perf.steps || 0}<br>
     Soldiers: ${world.count} total | ${s.redAlive + s.blueAlive} alive
   `;
+  if (perfEl.innerHTML !== markup) {
+    perfEl.innerHTML = markup;
+  }
 }
 
 /**
