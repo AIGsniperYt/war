@@ -142,12 +142,10 @@ npm run bench:headless
 npm run ci
 ```
 
-**CI Pipeline** (`.github/workflows/ci.yml`):
-1. `typecheck` — TypeScript `checkJs`
-2. `lint` — ESLint
-3. `test` — 126 tests (unit, property, integration, perf)
-4. `bench:headless` — performance regression check
-5. `browser-test` — five Playwright Chromium E2E tests, run on every push and pull request to `main`
+**CI Pipeline** (`.github/workflows/ci.yml`) runs independent jobs so one failure does not hide other diagnostics:
+1. `lint-and-test` — ESLint, 126 Node tests, headless benchmarks and Prettier.
+2. `typecheck` — TypeScript `checkJs` over source JavaScript.
+3. `browser-test` — five Playwright Chromium E2E tests, run on every push and pull request to `main`.
 
 ## Simulation architecture
 

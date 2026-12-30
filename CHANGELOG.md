@@ -9,8 +9,9 @@
 - Playwright installation and execution now share the same browser-cache path at the job level.
 - TypeScript `checkJs` is enabled for source JavaScript, with `strict: true` and `noImplicitAny: false`.
 - Documentation now distinguishes the 126 Node.js tests from the separate five-test Playwright browser suite and records the current dependency-audit findings (3 critical, 7 moderate, all development dependencies).
-- The first full-source `checkJs` run exposed 162 existing type diagnostics; the CI workflow runs the remaining quality checks even when typechecking fails.
+- Typechecking runs as an independent CI job so its diagnostics remain visible even if Node tests or benchmarks fail.
 - Corrected Playwright setup: switch back to Controls before using Start, and select the inspector test unit using its current screen position rather than a stale deployment coordinate.
+- A later CI run reported one performance test over its threshold (3.936 ms/step vs 3.750 ms/step); threshold unchanged pending repeatable evidence.
 
 
 ### M4 — Company/Leader System & AI Polish
