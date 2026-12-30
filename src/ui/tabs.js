@@ -32,7 +32,9 @@ export function initTabs(root, callbacks, { signal } = {}) {
   const tabs = requireElement(root, '#tabs');
   const tabControls = requireElement(root, '#tab-controls');
   const tabBattles = requireElement(root, '#tab-battles');
-  const tabButtons = Array.from(tabs.querySelectorAll('button[data-tab]'));
+  const tabButtons = /** @type {HTMLButtonElement[]} */ (
+    Array.from(tabs.querySelectorAll('button[data-tab]'))
+  );
 
   function activateTab(tabName) {
     const selectedButton = tabButtons.find(button => button.dataset.tab === tabName);
