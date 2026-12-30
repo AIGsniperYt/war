@@ -147,7 +147,7 @@ test('company assignment: empty opposing teams use deterministic team-forward di
   const redMiddle = redOnly.addSoldier(2, 0, TEAM_RED, 0);
   redOnly.addSoldier(10, 0, TEAM_RED, 0);
   redOnly.assignCompanies();
-  assert.equal(redOnly.redCompanyLeader[0], redOnly.companySlot[redMiddle] === 2 ? redMiddle : redOnly.redCompanyLeader[0]);
+  assert.notEqual(redMiddle, redOnly.redCompanyLeader[0]);
   assert.equal(redOnly.x[redOnly.redCompanyLeader[0]], 10);
 
   const blueOnly = new WorldState(3);
