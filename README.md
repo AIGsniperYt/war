@@ -221,6 +221,7 @@ Headless bench: `npm run bench:headless`
 - ✅ ESLint and Prettier formatting checks pass.
 - ✅ Playwright Chromium browser tests pass.
 - ✅ Headless performance benchmarks pass at 100v100, 200v200, and 500v500.
+- ✅ Latest full verification: [GitHub Actions run #52856966741](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856966741).
 - ℹ️ Run `npm audit` to check current development-dependency advisories; the lockfile contains no production dependencies.
 
 See `CHANGELOG.md` for detailed history, `docs/todo.md` for planned features (terrain, commanders, morale visualizers, campaign layer).
