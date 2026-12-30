@@ -8,6 +8,7 @@ import {
   MORALE_BASE,
   MORALE_NEARBY_RADIUS,
   THREAT_CELL_SIZE,
+  ARCHETYPE_INFANTRY,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
 
@@ -68,6 +69,10 @@ export class WorldState {
     this.threatGridWidth = threatGridW;
     this.threatGridHeight = threatGridH;
 
+    // Archetype (per soldier)
+    this.archetype = new Uint8Array(capacity);
+    this.archetype.fill(ARCHETYPE_INFANTRY);
+
     this.targetId.fill(-1);
     this.actionTargetId.fill(-1);
 
@@ -85,7 +90,7 @@ export class WorldState {
     return this.configs[this.cfg[i]] || DEFAULT_CONFIG;
   }
 
-  addSoldier(x, y, team, facing, configIndex = 0) {
+  addSoldier(x, y, team, facing, configIndex = 0, archetypeIndex = ARCHETYPE_INFANTRY) {
     if (this.count >= this.capacity) return -1;
     const i = this.count++;
     const c = this.configs[configIndex] || DEFAULT_CONFIG;
@@ -115,6 +120,7 @@ export class WorldState {
     this.hitFlash[i] = 0;
     this.morale[i] = MORALE_BASE;
     this.nearbyDeathsThisTick[i] = 0;
+    this.archetype[i] = archetypeIndex;
     this.cfg[i] = configIndex;
     return i;
   }
@@ -152,6 +158,7 @@ export class WorldState {
     this.hitFlash[dst] = this.hitFlash[src];
     this.morale[dst] = this.morale[src];
     this.nearbyDeathsThisTick[dst] = this.nearbyDeathsThisTick[src];
+    this.archetype[dst] = this.archetype[src];
     this.cfg[dst] = this.cfg[src];
   }
 

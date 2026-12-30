@@ -13,6 +13,7 @@ import {
   MORALE_MIN,
   THREAT_CELL_SIZE,
   THREAT_AVOID_WEIGHT,
+  ARCHETYPES,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
@@ -102,14 +103,16 @@ export function scoreDirectionsWithThreat(state, i, steerX, steerY) {
   return { bestDirX, bestDirY };
 }
 
-function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) {
+export function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) {
   // Deterministic, contextual action selection. Called on reaction ticks only.
   if (state.actionPhase[i] !== ACTION_PHASE_IDLE) return 0;
   const cfg = state.configOf(i);
+  const arch = ARCHETYPES[state.archetype[i]] || ARCHETYPES[0];
   const stamina = state.stamina[i];
 
   // Block if a relevant incoming attack is detected and can be defended against.
-  if (stamina >= 6) {
+  // Only if archetype has BLOCK action
+  if (arch.actions.includes(ACTION_BLOCK) && stamina >= 6) {
     for (let n = 0; n < neighbors.length; n++) {
       const j = neighbors[n];
       if (j === i || !state.alive[j] || state.team[j] === state.team[i]) continue;
@@ -122,7 +125,6 @@ function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) 
       const attackDir = Math.atan2(state.actionDirY[j], state.actionDirX[j]);
       const toMe = Math.atan2(ay, ax);
       if (Math.abs(angleDiff(attackDir, toMe)) > Math.PI * 0.45) continue;
-      // Threat is telegraphed and aimed at us; block if facing attacker and can raise guard in time.
       const toAttacker = Math.atan2(-ay, -ax);
       if (
         Math.abs(angleDiff(state.facing[i], toAttacker)) <= Math.PI * 0.55 &&
@@ -134,10 +136,10 @@ function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) 
   }
 
   if (targetId < 0) return 0;
-  if (targetDist > 22 || targetAngDiff > 0.7) return 0;
+  if (targetDist > arch.preferredRange + 6 || targetAngDiff > 0.7) return 0;
 
   // KICK: create separation or interrupt an opponent (e.g. winding up, or very close/crowded)
-  if (stamina >= 12 && targetDist < 16) {
+  if (arch.actions.includes(ACTION_KICK) && stamina >= 12 && targetDist < 16) {
     const tPhase = state.actionPhase[targetId];
     if (tPhase === ACTION_PHASE_WINDUP) return ACTION_KICK;
     // If crowded behind us or need space, kick.
@@ -153,7 +155,7 @@ function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) 
   }
 
   // BARGE: displacement and forward penetration useful when lane behind target is open-ish.
-  if (stamina >= 14 && targetDist < 18) {
+  if (arch.actions.includes(ACTION_BARGE) && stamina >= 14 && targetDist < 18) {
     const tdx = state.x[targetId] - state.x[i];
     const tdy = state.y[targetId] - state.y[i];
     const td = Math.sqrt(tdx * tdx + tdy * tdy) || 1;
@@ -174,7 +176,7 @@ function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) 
   }
 
   // Strike when an appropriate attack opportunity exists.
-  if (stamina >= 8) return ACTION_STRIKE;
+  if (arch.actions.includes(ACTION_STRIKE) && stamina >= 8) return ACTION_STRIKE;
   return 0;
 }
 

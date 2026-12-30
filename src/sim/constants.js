@@ -43,6 +43,37 @@ export const THREAT_KICK = 1.2;
 export const THREAT_BLOCK = 0.3;
 export const THREAT_AVOID_WEIGHT = 0.4;
 
+export const ARCHETYPE_INFANTRY = 0;
+export const ARCHETYPE_HEAVY = 1;
+export const ARCHETYPE_SKIRMISHER = 2;
+
+export const ARCHETYPES = [
+  { // 0: infantry
+    name: 'Infantry',
+    speed: 42, accel: 120, turnSpeed: Math.PI * 1.8,
+    hp: 100, stamina: 100, staminaRegen: 12,
+    reactionInterval: 0.22, perceptionRange: 180, fov: Math.PI * 1.35,
+    aggression: 0.5, preferredRange: 16, formationRole: 'line',
+    actions: [1, 2, 3, 4], // STRIKE, BLOCK, BARGE, KICK
+  },
+  { // 1: heavy
+    name: 'Heavy',
+    speed: 28, accel: 80, turnSpeed: Math.PI * 1.2,
+    hp: 200, stamina: 80, staminaRegen: 8,
+    reactionInterval: 0.30, perceptionRange: 150, fov: Math.PI * 1.0,
+    aggression: 0.4, preferredRange: 12, formationRole: 'line',
+    actions: [1, 2, 3], // STRIKE, BLOCK, BARGE (no KICK)
+  },
+  { // 2: skirmisher
+    name: 'Skirmisher',
+    speed: 55, accel: 150, turnSpeed: Math.PI * 2.2,
+    hp: 70, stamina: 120, staminaRegen: 18,
+    reactionInterval: 0.18, perceptionRange: 220, fov: Math.PI * 1.5,
+    aggression: 0.6, preferredRange: 28, formationRole: 'skirmish',
+    actions: [1, 4], // STRIKE, KICK (no BLOCK, BARGE)
+  },
+];
+
 export const PHASE_DEPLOYMENT = 'deployment';
 export const PHASE_RUNNING = 'running';
 export const PHASE_ENDED = 'ended';

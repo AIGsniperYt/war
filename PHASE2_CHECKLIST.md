@@ -254,13 +254,18 @@ function scoreDirectionsWithThreat(state, i, steerX, steerY) {
 
 ---
 
-## Phase 2.5: Archetypes (Before Formation)
+## Phase 2.5: Archetypes (Before Formation) ✅ COMPLETE
 
-### Files to Modify
-- [ ] `src/sim/constants.js` - ARCHETYPES array
-- [ ] `src/sim/state.js` - archetype Uint8Array
-- [ ] `src/sim/ai.js` - Use preferredRange, actions from archetype
-- [ ] `tests/ai/archetype.test.js` - Unit tests
+### Files Modified
+- [x] `src/sim/constants.js` - ARCHETYPES array (infantry, heavy, skirmisher)
+- [x] `src/sim/state.js` - archetype Uint8Array, updated addSoldier/copySoldier
+- [x] `src/sim/ai.js` - chooseAction uses arch.preferredRange and arch.actions
+- [x] `tests/ai/archetype.test.js` - Unit tests (9 tests)
+
+### Verification
+- [x] All 61 tests pass (52 + 9 new archetype)
+- [x] CI pipeline passes
+- [x] Performance maintained
 
 ### Archetypes
 ```javascript
