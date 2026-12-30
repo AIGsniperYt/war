@@ -601,7 +601,10 @@ function computeSteering(state, i, input) {
     }
   }
 
-  if (curSpeed > 1) {
+  const insideCenterObjective =
+    centerObjectiveDistanceSq >= 0 &&
+    centerObjectiveDistanceSq <= STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS * STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS;
+  if (curSpeed > 1 && !insideCenterObjective) {
     steerX += curDirX * 0.25;
     steerY += curDirY * 0.25;
   }
@@ -695,13 +698,6 @@ function computeSteering(state, i, input) {
       // Do not let the threat scorer's tie-break direction create movement
       // when there is no actual steering objective or local influence.
       moveMag = 0;
-    } else if (centerObjectiveDistanceSq >= 0) {
-      // Ease into the central objective instead of orbiting or overshooting it.
-      moveMag = clamp(
-        Math.sqrt(centerObjectiveDistanceSq) / STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS,
-        0,
-        1
-      );
     }
     if (moveMag > 0 && (bestDirX !== 0 || bestDirY !== 0)) {
       state.desiredFacing[i] = Math.atan2(bestDirY, bestDirX);
