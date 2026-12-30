@@ -52,8 +52,8 @@ jobs:
       
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       
       - name: Run browser tests
         run: npx playwright test tests/e2e/gameplay.spec.ts
-        env:
-          PLAYWRIGHT_BROWSERS_PATH: 0
