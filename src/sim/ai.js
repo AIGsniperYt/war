@@ -37,11 +37,11 @@ import {
   FORMATION_SLOT_RADIUS,
   FORMATION_BIAS_WEIGHT,
   FORMATION_MAX_DIST,
-  MAX_FORMATIONS_PER_TEAM,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
 import { worldToGridCoord, worldToGridIndex } from './grid.js';
+import { formationLeaderIndex, reassignFormationLeader } from './formations.js';
 
 const DIR_COUNT = 16;
 const DIRS = [];
@@ -147,42 +147,59 @@ export function formationSlotOffset(slot) {
   return { x: 0, y: offset * FORMATION_SLOT_RADIUS };
 }
 
+/**
+ * Assign living soldiers to team-local groups of up to ten.
+ *
+ * Remainder rule: every non-empty remainder becomes a partial formation,
+ * including groups of one or two. No living soldier is left unassigned.
+ * The first member in deterministic state order is the initial leader.
+ *
+ * @param {WorldState} state
+ */
 export function assignFormations(state) {
-  for (const team of [0, 1]) {
+  state.formationId.fill(-1, 0, state.count);
+  state.formationSlot.fill(-1, 0, state.count);
+  state.formationLeader.fill(-1);
+
+  for (const team of [TEAM_RED, TEAM_BLUE]) {
     const ids = [];
     for (let i = 0; i < state.count; i++) {
-      if (state.alive[i] && state.team[i] === team && state.formationId[i] < 0) {
-        ids.push(i);
-      }
+      if (state.alive[i] && state.team[i] === team) ids.push(i);
     }
+
     let fid = 0;
     for (let i = 0; i < ids.length; i += 10) {
       const squad = ids.slice(i, i + 10);
-      if (squad.length < 3) break;
       squad.forEach((id, si) => {
         state.formationId[id] = fid;
         state.formationSlot[id] = si;
       });
-      if (team === 0) state.formationLeader[fid] = squad[0];
-      else state.formationLeader[MAX_FORMATIONS_PER_TEAM + fid] = squad[0];
+
+      const leaderIndex = formationLeaderIndex(team, fid);
+      if (leaderIndex < 0 || leaderIndex >= state.formationLeader.length) {
+        throw new RangeError(`Formation capacity exceeded for team ${team}`);
+      }
+      state.formationLeader[leaderIndex] = squad[0];
       fid++;
     }
-    if (team === 0) state.redFormationCount = fid;
+
+    if (team === TEAM_RED) state.redFormationCount = fid;
     else state.blueFormationCount = fid;
   }
 }
 
-export function reassignLeader(state, fid) {
-  if (fid >= MAX_FORMATIONS_PER_TEAM) return;
-  let newLeader = -1;
-  for (let i = 0; i < state.count; i++) {
-    if (state.alive[i] && state.formationId[i] === fid) {
-      newLeader = i;
-      break;
-    }
-  }
-  if (fid < MAX_FORMATIONS_PER_TEAM) state.formationLeader[fid] = newLeader;
-  else state.formationLeader[fid + MAX_FORMATIONS_PER_TEAM] = newLeader;
+/**
+ * Replace a formation leader with the first living member of that same
+ * team's formation. The team argument is required because formation IDs
+ * are local to each team.
+ *
+ * @param {WorldState} state
+ * @param {number} team
+ * @param {number} fid
+ * @returns {number} Replacement soldier index, or -1 if empty/invalid.
+ */
+export function reassignLeader(state, team, fid) {
+  return reassignFormationLeader(state, team, fid);
 }
 
 export function formationBias(state, i, steerX, steerY) {
@@ -194,9 +211,18 @@ export function formationBias(state, i, steerX, steerY) {
 
   if (state.morale[i] < 0.4) return { steerX, steerY };
 
-  const leaderIdx = fid < MAX_FORMATIONS_PER_TEAM ? fid : fid + MAX_FORMATIONS_PER_TEAM;
+  const leaderIdx = formationLeaderIndex(state.team[i], fid);
+  if (leaderIdx < 0) return { steerX, steerY };
   const leader = state.formationLeader[leaderIdx];
-  if (leader < 0 || !state.alive[leader]) return { steerX, steerY };
+  if (
+    leader < 0 ||
+    leader >= state.count ||
+    !state.alive[leader] ||
+    state.team[leader] !== state.team[i] ||
+    state.formationId[leader] !== fid
+  ) {
+    return { steerX, steerY };
+  }
 
   const slot = state.formationSlot[i];
   const { x: slotX, y: slotY } = formationSlotOffset(slot);
