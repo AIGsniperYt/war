@@ -167,7 +167,9 @@ test('directional blocking reduces damage', () => {
     sim.startBattle();
     const combatSpatial = { queryRadius() {} };
     const stepCombat = steps => {
-      for (let i = 0; i < steps; i++) updateCombat(w, combatSpatial, 1 / 60);
+      for (let i = 0; i < steps; i++) {
+        updateCombat(w, combatSpatial, 1 / 60);
+      }
     };
     // This is a combat-state-machine test: advance combat without AI steering
     // or physics so movement cannot change the controlled attack geometry.
@@ -275,7 +277,8 @@ test('mirrored deployment consistency', () => {
     return w.stats();
   }
   const s = mirrored();
-  // Mirrored setup should not produce wildly one-sided result; small asymmetry can come from deterministic ID-based scheduling.
+  // Mirrored setup should not produce a wildly one-sided result. Small asymmetry can come from
+  // deterministic ID-based scheduling.
   assert.ok(
     Math.abs(s.redAlive - s.blueAlive) <= 3,
     `mirrored should be close: red ${s.redAlive} blue ${s.blueAlive}`
