@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stage 0, Stage 1A–1C, and Stage 1 foundation hardening are complete on this branch. Full CI passed on commit `7aff8de88114a93d8367edd70c1ff7426d6d5f07` in run [#52851392117](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52851392117).  
+**Status:** Stage 0 and Stage 1 are complete. Stage 2 company assignment is implemented on this branch; final CI verification is pending.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -11,9 +11,9 @@ This document records the architecture baseline, verifies the proposed company/l
 
 WAR already has a useful foundation: a fixed-step simulation, a structure-of-arrays world state, spatial queries, per-soldier perception and steering, local formations, collision handling, and a rendering layer that is separate from simulation logic.
 
-The original audit found several movement-foundation defects: inconsistent strategic/threat grid mapping, disabled movement for isolated soldiers, and incorrect blue-team formation-leader lookup. Stage 1A–1C corrected those issues. The subsequent Stage 1 hardening changes also clear influence grids at battle lifecycle boundaries, rebuild formation slots after leader promotion, and test objective arrival with incoming momentum. Company-level objectives and commander behaviour remain unimplemented by design.
+The original audit found several movement-foundation defects: inconsistent strategic/threat grid mapping, disabled movement for isolated soldiers, and incorrect blue-team formation-leader lookup. Stage 1A–1C corrected those issues. Stage 1 hardening also clears influence grids at lifecycle boundaries, rebuilds formation slots after leader promotion, and tests objective arrival with incoming momentum. Stage 2 now builds deterministic company membership, initial leaders and per-soldier intellect at battle startup. Company command behaviour, enhanced perception, leader replacement and rendering remain unimplemented.
 
-The company fields and assignment method are present, but they are not part of the battle lifecycle or AI. There is no active company commander behaviour, company leader vision, company leader death handling, or company leader rendering. The code therefore does **not** currently implement the company/leader system described in some project documentation.
+Company assignment is now part of battle startup, but company metadata is not yet consumed by the AI. There is no company command loop, enhanced leader perception, company-leader death replacement, or leader rendering. The code therefore implements the assignment foundation, not the complete company/leader system described in some project documentation.
 
 **Recommendation:** retain the verified movement/grid/formation foundations while integrating companies as a higher-level command layer above the existing 10-soldier formation layer. A company command should give members a shared intent/objective; it should not make every member blindly chase the leader's exact position or remove each soldier's individual perception and local movement.
 
@@ -23,7 +23,7 @@ The company fields and assignment method are present, but they are not part of t
 
 | Area | Current owner | Current responsibility |
 |---|---|---|
-| Mutable simulation data | `WorldState` in `src/sim/state.js` | Typed arrays for soldier positions, velocity, team, alive state, targets, actions, morale, formations, and currently unused company metadata |
+| Mutable simulation data | `WorldState` in `src/sim/state.js` | Typed arrays for soldier positions, velocity, team, alive state, targets, actions, morale, formations, company membership, per-soldier intellect and leader references |
 | Simulation lifecycle | `Simulation` in `src/sim/sim.js` | Start/reset/clear, fixed-step timing, system order, win conditions |
 | Local neighbourhood queries | `SpatialHash` in `src/sim/spatial.js` | Rebuild and query nearby soldiers |
 | Individual decision-making | `src/sim/ai.js` | Perception, target selection, action choice, steering, formation bias, threat scoring |
@@ -41,7 +41,8 @@ flowchart TD
     B --> C[Snapshot deployment and reset dynamic soldier state]
     C --> C2[Clear strategic and threat influence grids]
     C2 --> D[assignFormations]
-    D --> E[Running battle]
+    D --> D2[WorldState.assignCompanies]
+    D2 --> E[Running battle]
     E --> F[SpatialHash rebuild]
     F --> G[updateAI]
     G --> H[updateCombat]
@@ -54,7 +55,7 @@ flowchart TD
     M --> N[Reset to deployment and clear influence grids]
 ```
 
-Important lifecycle observation: `Simulation.startBattle()` calls `assignFormations(state)`, but does **not** call `WorldState.assignCompanies()`. The company assignment method is therefore not currently part of a real battle.
+`Simulation.startBattle()` now calls `assignFormations(state)` followed by `WorldState.assignCompanies()` before the first simulation tick. Company membership and initial leaders are therefore created as part of battle setup. The individual AI still does not consume company data; that is reserved for later stages.
 
 ### 2.3 Current individual movement path
 
@@ -88,7 +89,7 @@ The following records the requested gameplay behaviour as implementation require
 3. Soldiers in a final partial group must not be silently left without a company. A partial company is preferable to dropping the remainder.
 4. Membership and leader selection must be reproducible for the same deployment and configuration.
 5. Company assignment must be rebuilt cleanly on battle start/reset and must not retain stale membership from a previous battle.
-6. The implementation must explicitly respect the repository's `MAX_SOLDIERS = 6000` capacity. The current five-company arrays only cover 500 members per team. Recommended design: size per-team company metadata from the configured world capacity (or deliberately lower and document the supported maximum); do not silently write beyond fixed typed-array bounds.
+6. The implementation must explicitly respect `MAX_SOLDIERS = 6000`. The standard 500-soldier side uses five companies, but per-team leader arrays must scale to `ceil(WorldState.capacity / COMPANY_SIZE)` so even a valid 6,000-soldier single-team deployment can be represented.
 
 ### 3.2 Two distinct layers of leadership
 
@@ -132,16 +133,16 @@ Severity is based on impact on the requested movement/company feature, not on ge
 
 | ID | Severity | Finding | Evidence / consequence / current status |
 |---|---|---|---|
-| F-01 | **Blocker** | Company assignment is not wired into battle startup. | `WorldState.assignCompanies()` exists in `state.js`, but `Simulation.startBattle()` only invokes `assignFormations()`. |
+| F-01 | **Blocker** | Company assignment was not wired into battle startup. | **Resolved in Stage 2:** `Simulation.startBattle()` now invokes `assignCompanies()` after formation assignment and before the first simulation tick. |
 | F-02 | **Blocker** | Company data is not consumed by the AI. | The current AI update/steering path does not read `companyId`, `companySlot`, company leaders, or company intellect. The fields currently have no gameplay effect. |
 | F-03 | **High** | Strategic movement was disabled when a soldier had neither a target nor nearby allies. | Original defect: `computeSteering()` computed a steering direction but set `moveMag = 0`. **Resolved in Stage 1C:** isolated soldiers receive a deterministic central-objective fallback when no strategic gradient exists; zero steering no longer creates arbitrary movement. |
 | F-04 | **High** | Strategic grid writer and reader used different coordinate origins. | Original defect: strategic reads and writes could address different cells. **Resolved in Stage 1A:** shared centred conversion is used for strategic reads and writes. |
 | F-05 | **High** | Threat grids did not cover negative world coordinates. | Original defect: negative-space threat writes were omitted. **Resolved in Stage 1A:** threat writes and samples use the shared centred mapping; out-of-grid candidate directions remain eligible. |
 | F-06 | **High** | Blue soldiers resolved formation leaders using the red team's indices. | Original defect: blue formation ID 0 could resolve the red team's leader 0. **Resolved in Stage 1B:** `formationLeaderIndex(team, formationId)` is shared by formation steering, reassignment and combat death handling; blue follower steering is regression-tested. |
 | F-07 | **High** | Formation leader reassignment originally had an ambiguous team contract. | Original defect: `reassignLeader(state, fid)` could not distinguish same-numbered formations on opposing teams. **Resolved in Stage 1B:** the API is team-aware (`reassignLeader(state, team, fid)`) and combat uses the same shared reassignment helper. |
-| F-08 | **High** | Company assignment drops small remainders. | `assignCompanies()` stops when the final group has fewer than 20 members. Those soldiers retain `companyId = -1`. This violates the requirement that every deployed soldier belongs to a company. |
-| F-09 | **High** | Company metadata only has room for five companies per team. | `COMPANIES_PER_SIDE` and `MAX_COMPANIES_PER_TEAM` are 5, and company leader/intellect arrays are length 5, while `MAX_SOLDIERS` is 6000 overall. Assignments beyond the fixed array capacity can produce company IDs without a corresponding leader/intellect slot. |
-| F-10 | **High** | Company intellect assignment is non-deterministic. | `assignCompanies()` uses `Math.random()`. It is not currently called by the battle loop, but integrating it unchanged would violate the README's deterministic/replay claim. |
+| F-08 | **High** | Company assignment dropped small remainders. | **Resolved in Stage 2:** every non-empty remainder from one to 99 soldiers becomes a final partial company; every living soldier on a valid team is assigned exactly once. |
+| F-09 | **High** | Company metadata only had room for five companies per team. | **Resolved in Stage 2:** leader arrays are sized from `WorldState.capacity`; the default 6,000-soldier world supports up to 60 companies on one team. A standard 500-member side still creates five companies. |
+| F-10 | **High** | Company intellect assignment used uncontrolled randomness. | **Resolved in Stage 2:** each soldier receives a deterministic 0–255 intellect value derived from deployment index and team. Intellect is stored per soldier; later command AI can read the designated leader's value without duplicated per-company intellect arrays. |
 | F-11 | **High** | Company commander death/replacement is not implemented. | `combat.js` replaces formation leaders on death, but contains no company leader replacement or company-empty handling. |
 | F-12 | **High** | Company commanders have no special perception or rendering. | `canSee()` uses the normal per-soldier config; `drawSoldiers()` draws only team-coloured soldier triangles. There is no company leader marker or commander inspector data. |
 | F-13 | **Medium** | The original tests did not assert several critical behaviours. | Original gaps: threat avoidance, grid mapping, isolated movement and blue follower leader lookup lacked behavioural assertions. **Addressed in Stage 1A–1C:** regression tests now exercise threat avoidance, coordinate reads/writes, isolated movement, objective arrival and blue follower steering. |
@@ -160,8 +161,8 @@ Before Stage 1A, threat-grid writes and samples used unshifted coordinates, omit
 
 - The original CI baseline for audited commit `b646d87180c5f4b6bc59519cbd17304e5e0d1790` completed successfully on 30 December 2026: [baseline CI run](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52821726507).
 - This audit did not execute tests locally. The green CI result is recorded as the repository's latest remote verification, not as a test run performed during this audit.
-- Existing test suites cover many lower-level simulation behaviours, but there are no dedicated end-to-end company assignment, commander lifecycle, intellect, command-intent, or commander-rendering tests.
-- The existing deterministic regression does not call `assignCompanies()`, so it cannot detect the latent `Math.random()` issue in that method.
+- The original audit had no dedicated company-assignment tests. Stage 2 adds `tests/ai/companyAssignment.test.js` for partitioning, remainders, team isolation, leader selection, deterministic intellect, reset behaviour and maximum-capacity assignment.
+- Company leader replacement, command-intent, enhanced perception and commander-rendering tests remain future-stage work.
 
 ## 6. Recommended target architecture
 
@@ -320,6 +321,43 @@ The three hardening implementation commits are:
 
 GitHub Actions run [#52851392117](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52851392117) passed on commit `7aff8de88114a93d8367edd70c1ff7426d6d5f07`: blocking TypeScript `checkJs`, ESLint, the complete Node test suite, headless performance benchmarks, Prettier formatting, and Playwright browser tests. The Prettier failure found during this review was fixed to match the formatter's exact output. Benchmark thresholds were not changed; the subsequent benchmark run passed.
 
+### Stage 2 — Deterministic company assignment
+
+**Objective:** create the 100-soldier company layer as part of battle startup, while keeping it separate from the existing 10-soldier formation system.
+
+Implementation decisions:
+
+- Company IDs are team-local. Red company IDs and blue company IDs each begin at zero; their leader references are stored in separate team arrays.
+- `companySlot` is assigned contiguously within each company in deterministic membership order. Every company contains between one and 100 members; partial companies are retained.
+- For a team with living opponents, members are ordered by squared distance to the opposing team's centroid, with soldier index as a stable tie-breaker. This retains the existing grouping intent while removing non-deterministic ties.
+- Initial company leadership is selected separately from grouping: compute the company's centroid, project each member onto the direction from that centroid toward the opposing team's centroid, and choose the greatest projection. Equal projections choose the lower soldier index.
+- If no opposing soldiers exist, red uses +X and blue uses -X as the deterministic forward fallback. If the two centroids coincide, the same fallback prevents an undefined leader direction.
+- The standard 500-member side still produces five companies. `MAX_COMPANIES_PER_TEAM` supports the entire global `MAX_SOLDIERS = 6000` capacity on one side (60 companies); each `WorldState` sizes its leader arrays from its configured capacity.
+- Each soldier receives an 8-bit `intellect` rating from 0 to 255 using a deterministic integer hash of deployment index and team. There is no `Math.random()` call. Later command AI should read `intellect[companyLeader]`; duplicate company-intellect arrays were removed.
+- `Simulation.startBattle()` rebuilds formations and then companies before the first tick. Deployment reset and `clearAll()` clear company IDs, slots, intellect values, leader references and company counts. Restarting a battle rebuilds the same assignments from the same ordered deployment.
+- Company membership is not rebalanced during the battle. Company-leader death replacement, stable identity through swap-removal, and dead-company handling remain Stage 3.
+
+```mermaid
+flowchart TD
+    A[Simulation.startBattle] --> B[Reset dynamic soldier state]
+    B --> C[Clear battle influence grids]
+    C --> D[Assign 10-soldier formations]
+    D --> E[Collect living soldiers by team]
+    E --> F[Compute opposing-team centroid or forward fallback]
+    F --> G[Sort deterministically with soldier-index tie-break]
+    G --> H[Partition into groups of at most 100]
+    H --> I[Assign team-local company IDs and contiguous slots]
+    I --> J[Assign deterministic intellect to every member]
+    J --> K[Compute each company's centroid and forward direction]
+    K --> L[Choose maximum-projection member as initial leader]
+    L --> M[Store leader and team company count]
+    M --> N[Running battle]
+```
+
+**Regression coverage:** `tests/ai/companyAssignment.test.js` covers the roadmap's army sizes (1, 10, 99, 100, 101, 200, 450 and 500), additional sub-20 remainders, unequal armies, team-local IDs, partial-company slots, leading-edge selection, stable tie-breaking, no-enemy fallback, deterministic membership/intellect, dead/invalid slots, copied soldier data, battle startup/reset, and a single team occupying all 6,000 soldier slots.
+
+**Verification:** pending the Stage 2 full CI run on the final PR head.
+
 ## 8. Quality gate for every later stage
 
 A feature is not complete merely because code compiles or a test passes. Each stage must include:
@@ -335,9 +373,9 @@ A feature is not complete merely because code compiles or a test passes. Each st
 
 ## 9. Remaining project documentation cleanup
 
-These items are separate from Stage 1 foundation hardening and should be handled deliberately rather than expanding this change:
+These items remain separate from Stage 2 assignment and should be handled deliberately rather than expanding this milestone:
 
-- Update README status so it distinguishes working formations from the not-yet-integrated company command system.
+- Update README status so it distinguishes implemented company assignment from the not-yet-implemented company command system.
 - Correct stale CI/typecheck statements against the latest workflow results.
 - Reconcile `docs/todo.md` and `PHASE2_CHECKLIST.md`; use one canonical roadmap/status source.
 - Fix duplicated file entries in the README project tree.
@@ -352,4 +390,4 @@ These items are separate from Stage 1 foundation hardening and should be handled
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stage 1 implementation and foundation hardening are complete and verified.** The next planned milestone is Stage 2 — deterministic company assignment and capacity/remainder handling — which has not been started on this PR. Company intellect, command behaviour, company rendering, and other commander features remain out of scope until their planned stages.
+**Stage 1 implementation and foundation hardening are complete and verified.** Stage 2 — deterministic company assignment, initial leader selection, per-soldier intellect assignment and capacity/remainder handling — is implemented on this PR. Its quality gate is pending CI verification. Stage 3 leader lifecycle and later command, movement and visualisation stages remain out of scope.
