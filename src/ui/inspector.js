@@ -15,13 +15,14 @@ import { getAction } from '../sim/actions.js';
 /**
  * Build the inspector DOM for a soldier.
  *
- * @param {HTMLElement} inspector - Inspector container
- * @param {number} id - Soldier index
+ * @param {HTMLElement} inspector
+ * @param {number} id
  * @param {WorldState} state
- * @param {Object} uiState - UI state (inspect flags)
- * @param {Object} callbacks - Callbacks (onClearSelection)
+ * @param {Object} uiState
+ * @param {Object} callbacks
+ * @param {AbortSignal} signal
  */
-export function buildInspector(inspector, id, state, uiState, callbacks) {
+export function buildInspector(inspector, id, state, uiState, callbacks, signal) {
   const cfg = state.configOf(id);
   const teamColor = state.team[id] === TEAM_RED ? 'var(--red)' : 'var(--blue)';
   inspector.style.display = 'block';
@@ -31,7 +32,7 @@ export function buildInspector(inspector, id, state, uiState, callbacks) {
         <div class="title" style="margin-bottom:2px">UNIT INSPECTOR</div>
         <div class="stat"><strong style="color:${teamColor}" id="insp-team"></strong> <span id="insp-id"></span> <span id="insp-dead" style="color:#ff8080"></span></div>
       </div>
-      <button id="insp-close" class="insp-close">×</button>
+      <button id="insp-close" class="insp-close" type="button" aria-label="Close unit inspector">×</button>
     </div>
 
     <div class="insp-section">
@@ -79,8 +80,8 @@ export function buildInspector(inspector, id, state, uiState, callbacks) {
   `;
 
   const close = inspector.querySelector('#insp-close');
-  if (close) {
-    close.addEventListener('click', () => callbacks.onClearSelection?.());
+  if (close instanceof HTMLButtonElement) {
+    close.addEventListener('click', () => callbacks.onClearSelection?.(), { signal });
   }
 }
 
@@ -102,10 +103,10 @@ export function updateInspector(inspector, id, state) {
   const staPct = Math.max(0, Math.min(1, state.stamina[id] / cfg.stamina));
   const speed = Math.hypot(state.vx[id], state.vy[id]);
   const teamName = state.team[id] === TEAM_RED ? 'Red' : 'Blue';
-  const set = (sel, txt) => {
-    const el = inspector.querySelector(sel);
-    if (el) {
-      el.textContent = txt;
+  const set = (selector, value) => {
+    const element = inspector.querySelector(selector);
+    if (element && element.textContent !== value) {
+      element.textContent = value;
     }
   };
 
@@ -125,7 +126,7 @@ export function updateInspector(inspector, id, state) {
   );
   set('#insp-reaction', `${fmt(state.reactionTimer[id], 2)}s / ${fmt(cfg.reactionInterval, 2)}s`);
 
-  // Detailed stats
+  // Detailed inspector fields are only written when their displayed value changes.
   set('#insp-pos', `${fmt(state.x[id], 1)}, ${fmt(state.y[id], 1)}`);
   set('#insp-vel', `${fmt(state.vx[id], 1)}, ${fmt(state.vy[id], 1)}`);
   set('#insp-facing', `${fmt(state.facing[id], 2)} rad`);
@@ -135,11 +136,13 @@ export function updateInspector(inspector, id, state) {
 
   const hpBar = inspector.querySelector('#insp-hp-bar');
   const staBar = inspector.querySelector('#insp-sta-bar');
-  if (hpBar instanceof HTMLElement) {
-    hpBar.style.width = `${hpPct * 100}%`;
+  const hpWidth = `${hpPct * 100}%`;
+  const staminaWidth = `${staPct * 100}%`;
+  if (hpBar instanceof HTMLElement && hpBar.style.width !== hpWidth) {
+    hpBar.style.width = hpWidth;
   }
-  if (staBar instanceof HTMLElement) {
-    staBar.style.width = `${staPct * 100}%`;
+  if (staBar instanceof HTMLElement && staBar.style.width !== staminaWidth) {
+    staBar.style.width = staminaWidth;
   }
 }
 

@@ -185,9 +185,7 @@ const cleanupLoop = runGameLoop(
   perf,
   {
     onFrame: () => {},
-    onPerfUpdate: p => {
-      // Perf updated in UI via ui.update()
-    },
+    onPerfUpdate: () => {},
     onCursorUpdate: cursor => {
       if (!inputState.dragging) {
         canvas.style.cursor = cursor;
@@ -202,7 +200,14 @@ window.WAR_BENCH = createWarBenchAPI(world, sim, perf, () => currentScenario);
 
 console.log(`WAR initialized (commit: ${COMMIT_HASH})`);
 
+let cleanedUp = false;
+
 export function cleanup() {
+  if (cleanedUp) {
+    return;
+  }
+  cleanedUp = true;
+  ui.cleanup();
   cleanupInput();
   cleanupLoop();
   window.removeEventListener('resize', handleResize);
