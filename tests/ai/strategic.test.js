@@ -5,13 +5,14 @@ import { Simulation } from '../../src/sim/sim.js';
 import {
   TEAM_RED,
   TEAM_BLUE,
+  ACTION_STRIKE,
   STRATEGIC_DECAY_PER_SEC,
+  STRATEGIC_CASUALTY_PER_SEC,
   STRATEGIC_CELL_SIZE,
 } from '../../src/sim/constants.js';
 import { strategicGradient, applyStrategicSteer } from '../../src/sim/ai.js';
 import { worldToGridCoord, worldToGridIndex } from '../../src/sim/grid.js';
 import { tryStartAction, updateCombat } from '../../src/sim/combat.js';
-import { ACTION_STRIKE, STRATEGIC_CASUALTY_PER_SEC } from '../../src/sim/constants.js';
 
 test('strategic.decay half-life', () => {
   const grid = new Float32Array(100).fill(1.0);
