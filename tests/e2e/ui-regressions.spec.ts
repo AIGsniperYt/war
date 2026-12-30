@@ -32,10 +32,7 @@ test.describe('WAR UI regressions', () => {
     await removeMode.click();
     await expect(removeMode).toHaveClass(/active/);
     await expect(removeMode).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-mode="place"]')).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
+    await expect(page.locator('[data-mode="place"]')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('tabs support arrow, Home and End keyboard navigation', async ({ page }) => {
