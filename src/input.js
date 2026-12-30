@@ -55,19 +55,11 @@ const TEAM_RED = 0;
  * @param {Camera} camera
  * @param {WorldState} world
  * @param {{team:number,brush:number,mode:string}} uiState
+ * @param {InputState} inputState - Shared application input state
  * @param {InputCallbacks} callbacks
  * @returns {Function} cleanup function
  */
-export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
-  /** @type {InputState} */
-  const state = {
-    mouse: { x: 0, y: 0, world: { x: 0, y: 0 }, down: false, button: 0 },
-    dragging: false,
-    dragLast: null,
-    selectedId: -1,
-    hoverId: -1,
-  };
-
+export function setupInputHandlers(canvas, camera, world, uiState, inputState, callbacks) {
   /**
    * @param {MouseEvent|Touch} e
    * @returns {{x:number,y:number}}
@@ -78,7 +70,7 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
   }
 
   function updateMouseWorld() {
-    state.mouse.world = camera.screenToWorld(state.mouse.x, state.mouse.y);
+    inputState.mouse.world = camera.screenToWorld(inputState.mouse.x, inputState.mouse.y);
   }
 
   function placeBrush(wx, wy) {
@@ -117,10 +109,10 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
     }
     if (best >= 0) {
       world.removeAt(best);
-      if (state.selectedId === best) {
-        state.selectedId = -1;
-      } else if (state.selectedId === world.count) {
-        state.selectedId = best;
+      if (inputState.selectedId === best) {
+        inputState.selectedId = -1;
+      } else if (inputState.selectedId === world.count) {
+        inputState.selectedId = best;
       }
     }
   }
@@ -150,21 +142,21 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
   }
 
   function pickSoldier(wx, wy) {
-    state.selectedId = findSoldier(wx, wy);
+    inputState.selectedId = findSoldier(wx, wy);
   }
 
   /** @param {MouseEvent} e */
   function handleMouseDown(e) {
     const p = screenPos(e);
-    state.mouse.x = p.x;
-    state.mouse.y = p.y;
-    state.mouse.down = true;
-    state.mouse.button = e.button;
+    inputState.mouse.x = p.x;
+    inputState.mouse.y = p.y;
+    inputState.mouse.down = true;
+    inputState.mouse.button = e.button;
     updateMouseWorld();
 
     if (e.button === 1 || e.button === 2) {
-      state.dragging = true;
-      state.dragLast = { x: p.x, y: p.y };
+      inputState.dragging = true;
+      inputState.dragLast = { x: p.x, y: p.y };
       canvas.style.cursor = 'grabbing';
       return;
     }
@@ -172,12 +164,12 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
     if (e.button === 0) {
       if (world.phase === PHASE_DEPLOYMENT) {
         if (uiState.mode === 'place') {
-          callbacks.onPlaceBrush(state.mouse.world.x, state.mouse.world.y);
+          callbacks.onPlaceBrush(inputState.mouse.world.x, inputState.mouse.world.y);
         } else {
-          callbacks.onRemoveAt(state.mouse.world.x, state.mouse.world.y);
+          callbacks.onRemoveAt(inputState.mouse.world.x, inputState.mouse.world.y);
         }
       } else {
-        callbacks.onPickSoldier(state.mouse.world.x, state.mouse.world.y);
+        callbacks.onPickSoldier(inputState.mouse.world.x, inputState.mouse.world.y);
       }
     }
   }
@@ -185,33 +177,33 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
   /** @param {MouseEvent} e */
   function handleMouseMove(e) {
     const p = screenPos(e);
-    state.mouse.x = p.x;
-    state.mouse.y = p.y;
+    inputState.mouse.x = p.x;
+    inputState.mouse.y = p.y;
     updateMouseWorld();
 
-    if (state.dragging && state.dragLast) {
-      const dx = p.x - state.dragLast.x;
-      const dy = p.y - state.dragLast.y;
+    if (inputState.dragging && inputState.dragLast) {
+      const dx = p.x - inputState.dragLast.x;
+      const dy = p.y - inputState.dragLast.y;
       callbacks.onPanCamera(dx, dy);
-      state.dragLast = { x: p.x, y: p.y };
+      inputState.dragLast = { x: p.x, y: p.y };
     }
 
     if (world.phase !== PHASE_DEPLOYMENT) {
-      state.hoverId = findSoldier(state.mouse.world.x, state.mouse.world.y);
+      inputState.hoverId = findSoldier(inputState.mouse.world.x, inputState.mouse.world.y);
     } else {
-      state.hoverId = -1;
+      inputState.hoverId = -1;
     }
   }
 
   /** @param {MouseEvent} e */
   function handleMouseUp(e) {
-    if (state.dragging && (e.button === 1 || e.button === 2)) {
-      state.dragging = false;
-      state.dragLast = null;
+    if (inputState.dragging && (e.button === 1 || e.button === 2)) {
+      inputState.dragging = false;
+      inputState.dragLast = null;
       canvas.style.cursor = 'crosshair';
     }
     if (e.button === 0) {
-      state.mouse.down = false;
+      inputState.mouse.down = false;
     }
   }
 
@@ -236,14 +228,14 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
     if (e.touches.length === 1) {
       const t = e.touches[0];
       const p = screenPos(t);
-      state.mouse.x = p.x;
-      state.mouse.y = p.y;
+      inputState.mouse.x = p.x;
+      inputState.mouse.y = p.y;
       updateMouseWorld();
       if (world.phase === PHASE_DEPLOYMENT) {
         if (uiState.mode === 'place') {
-          callbacks.onPlaceBrush(state.mouse.world.x, state.mouse.world.y);
+          callbacks.onPlaceBrush(inputState.mouse.world.x, inputState.mouse.world.y);
         } else {
-          callbacks.onRemoveAt(state.mouse.world.x, state.mouse.world.y);
+          callbacks.onRemoveAt(inputState.mouse.world.x, inputState.mouse.world.y);
         }
       }
     } else if (e.touches.length === 2) {

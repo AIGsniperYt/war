@@ -5,7 +5,7 @@ import { WorldState } from './sim/state.js';
 import { Simulation } from './sim/sim.js';
 import { PHASE_DEPLOYMENT } from './sim/constants.js';
 import { COMMIT_HASH } from './version.js';
-import { setupInputHandlers, updateCursor, inputState } from './input.js';
+import { setupInputHandlers, inputState } from './input.js';
 import { loadPreset } from './brush.js';
 import { collectBenchmarkData, logBenchmark, createWarBenchAPI } from './benchmark.js';
 import { createPerfMetrics, runGameLoop, resizeRenderer } from './loop.js';
@@ -158,7 +158,7 @@ function onZoomCamera(sx, sy, factor) {
   camera.zoomAt(sx, sy, factor);
 }
 
-const cleanupInput = setupInputHandlers(canvas, camera, world, ui.state, {
+const cleanupInput = setupInputHandlers(canvas, camera, world, ui.state, inputState, {
   onPlaceBrush,
   onRemoveAt,
   onPickSoldier,
@@ -167,7 +167,8 @@ const cleanupInput = setupInputHandlers(canvas, camera, world, ui.state, {
   onZoomCamera,
 });
 
-window.addEventListener('resize', () => resizeRenderer(renderer));
+const handleResize = () => resizeRenderer(renderer);
+window.addEventListener('resize', handleResize);
 resizeRenderer(renderer);
 camera.x = 0;
 camera.y = 0;
@@ -194,7 +195,7 @@ const cleanupLoop = runGameLoop(
     },
   },
   () => currentScenario,
-  debug
+  () => debug
 );
 
 window.WAR_BENCH = createWarBenchAPI(world, sim, perf, () => currentScenario);
@@ -204,4 +205,5 @@ console.log(`WAR initialized (commit: ${COMMIT_HASH})`);
 export function cleanup() {
   cleanupInput();
   cleanupLoop();
+  window.removeEventListener('resize', handleResize);
 }

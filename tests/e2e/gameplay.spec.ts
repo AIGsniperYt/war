@@ -140,5 +140,31 @@ test.describe('WAR Gameplay', () => {
     const inspector = page.locator('#inspector');
     await expect(inspector).toBeVisible();
     await expect(inspector.locator('.title')).toContainText('UNIT INSPECTOR');
+
+    await inspector.locator('.insp-head').evaluate(element => {
+      (window as Window & { __testInspectorHead?: Element }).__testInspectorHead = element;
+    });
+    await page.waitForTimeout(100);
+    const inspectorWasPreserved = await page.evaluate(
+      () =>
+        (window as Window & { __testInspectorHead?: Element }).__testInspectorHead ===
+        document.querySelector('#inspector .insp-head')
+    );
+    expect(inspectorWasPreserved).toBe(true);
   });
+
+  test('logs one benchmark report per click', async ({ page }) => {
+    let reportCount = 0;
+    page.on('console', message => {
+      if (message.text().startsWith('=== WAR BENCHMARK ===')) {
+        reportCount += 1;
+      }
+    });
+
+    await page.click('[data-tab="battles"]');
+    await page.click('#bench-log-btn');
+
+    expect(reportCount).toBe(1);
+  });
+
 });
