@@ -32,12 +32,16 @@ function runBenchmark(countPerSide, cols, spacing, gap) {
   sim.startBattle();
 
   // Warmup
-  for (let i = 0; i < 120; i++) sim.step(1 / 60);
+  for (let i = 0; i < 120; i++) {
+    sim.step(1 / 60);
+  }
 
   // Measured
   const steps = 300;
   const t0 = performance.now();
-  for (let i = 0; i < steps; i++) sim.step(1 / 60);
+  for (let i = 0; i < steps; i++) {
+    sim.step(1 / 60);
+  }
   const total = performance.now() - t0;
 
   return {

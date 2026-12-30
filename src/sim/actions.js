@@ -1,16 +1,16 @@
 /**
  * Actions Module - Data-driven action definitions for combat.
- * 
+ *
  * RESPONSIBILITIES:
  * - Define all action properties (reach, arc, timing, damage, displacement, stamina cost)
  * - Provide action lookup by ID
  * - Define archetype action sets
- * 
+ *
  * ARCHITECTURE:
  * - Actions are plain objects with standardized properties
  * - getAction() lookup by ID from config's action array
  * - Archetypes define which actions they have access to
- * 
+ *
  * ACTION PROPERTIES:
  * - id: Action ID (matches constants)
  * - name: Display name
@@ -24,7 +24,7 @@
  * - attackerAdvance: Forward movement during active (0-1)
  * - staminaCost: Stamina cost to execute
  * - defensive: Whether action is defensive (block)
- * 
+ *
  * @module sim/actions
  */
 import {
@@ -41,7 +41,7 @@ import {
   DEFAULT_SPEED,
   DEFAULT_STAMINA,
   DEFAULT_STAMINA_REGEN,
-  DEFAULT_TURN_SPEED
+  DEFAULT_TURN_SPEED,
 } from './constants.js';
 
 /**
@@ -144,14 +144,16 @@ export const DEFAULT_CONFIG = {
 
 /**
  * Look up action by ID from config's action list.
- * 
+ *
  * @param {Object} config - Soldier config (with actions array)
  * @param {number} id - Action ID
  * @returns {Object|null} Action definition or null if not found
  */
 export function getAction(config, id) {
   for (let i = 0; i < config.actions.length; i++) {
-    if (config.actions[i].id === id) return config.actions[i];
+    if (config.actions[i].id === id) {
+      return config.actions[i];
+    }
   }
   return null;
 }

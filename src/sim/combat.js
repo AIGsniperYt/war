@@ -1,6 +1,6 @@
 /**
  * Combat Module - Action state machine, damage resolution, and threat mapping.
- * 
+ *
  * RESPONSIBILITIES:
  * - Action state machine: windup → active → recovery
  * - Damage resolution: arc+reach checks, directional blocking, health/death
@@ -8,7 +8,7 @@
  * - Threat map generation: rasterize action arcs into per-team threat grids
  * - Formation leader reassignment on death
  * - Strategic casualty value accumulation
- * 
+ *
  * ARCHITECTURE:
  * - updateCombat() called once per fixed step per soldier
  * - Action phases: IDLE → WINDUP → ACTIVE → RECOVERY → IDLE
@@ -16,13 +16,13 @@
  * - Per-team threat grids (enemy-only) for AI threat avoidance
  * - Formation leader reassignment on death
  * - Strategic casualty value added to own team's grid
- * 
+ *
  * ACTION PHASES:
  * - IDLE: No action queued
  * - WINDUP: Telegraphing (telegraph time = action.windup)
  * - ACTIVE: Hit detection window (action.active duration)
  * - RECOVERY: Vulnerable recovery (action.recovery duration)
- * 
+ *
  * @module sim/combat
  */
 import {
@@ -55,29 +55,34 @@ const _combatNeighbors = [];
 /**
  * Threat value per action type.
  * Used to weight threat grid accumulation.
- * 
+ *
  * @param {Object} action - Action definition
  * @returns {number} Threat value
  */
 function actionThreatValue(action) {
   switch (action.id) {
-    case ACTION_STRIKE: return THREAT_STRIKE;   // 1.0
-    case ACTION_BARGE:  return THREAT_BARGE;    // 1.5
-    case ACTION_KICK:   return THREAT_KICK;     // 1.2
-    case ACTION_BLOCK:  return THREAT_BLOCK;    // 0.3
-    default: return 0;
+    case ACTION_STRIKE:
+      return THREAT_STRIKE; // 1.0
+    case ACTION_BARGE:
+      return THREAT_BARGE; // 1.5
+    case ACTION_KICK:
+      return THREAT_KICK; // 1.2
+    case ACTION_BLOCK:
+      return THREAT_BLOCK; // 0.3
+    default:
+      return 0;
   }
 }
 
 /**
  * Rasterize action threat into ENEMY team's threat grid.
  * Called on WINDUP start and ACTIVE start for sustained threat.
- * 
+ *
  * Sector rasterization:
  * - Center cell + 2-cell radius (5x5 area)
  * - Check if cell center falls within action arc
  * - Distance check: within action reach + cell size
- * 
+ *
  * @param {WorldState} state
  * @param {number} attacker - Attacker soldier index
  * @param {Object} action - Action definition
@@ -97,10 +102,12 @@ function addThreat(state, attacker, action) {
     for (let dy = -2; dy <= 2; dy++) {
       const gx = cx + dx;
       const gy = cy + dy;
-      if (gx < 0 || gy < 0 || gx >= state.threatGridWidth || gy >= state.threatGridHeight) continue;
+      if (gx < 0 || gy < 0 || gx >= state.threatGridWidth || gy >= state.threatGridHeight) {
+        continue;
+      }
       const cellDir = Math.atan2(dy * THREAT_CELL_SIZE, dx * THREAT_CELL_SIZE);
       // Angle difference normalized to [-PI, PI]
-      const angleDiff = Math.abs((dir - cellDir + Math.PI) % (2 * Math.PI) - Math.PI);
+      const angleDiff = Math.abs(((dir - cellDir + Math.PI) % (2 * Math.PI)) - Math.PI);
       if (angleDiff <= arc / 2) {
         const dist = Math.hypot(dx * THREAT_CELL_SIZE, dy * THREAT_CELL_SIZE);
         if (dist <= reach + THREAT_CELL_SIZE) {
@@ -113,18 +120,18 @@ function addThreat(state, attacker, action) {
 
 /**
  * Attempt to start an action for a soldier.
- * 
+ *
  * PRECONDITIONS:
  * - Soldier must be in IDLE phase
  * - Must have sufficient stamina
  * - Action must exist in archetype
- * 
+ *
  * EFFECTS:
  * - Sets actionId, actionPhase=WINDUP, actionTimer=windup
  * - Sets actionTargetId, actionDirX/Y toward target
  * - Rotates desiredFacing toward target
  * - Deducts stamina cost
- * 
+ *
  * @param {WorldState} state
  * @param {number} i - Actor index
  * @param {number} actionId - Action ID to start
@@ -132,11 +139,17 @@ function addThreat(state, attacker, action) {
  * @returns {boolean} True if action started
  */
 export function tryStartAction(state, i, actionId, targetId = -1) {
-  if (state.actionPhase[i] !== ACTION_PHASE_IDLE) return false;
+  if (state.actionPhase[i] !== ACTION_PHASE_IDLE) {
+    return false;
+  }
   const cfg = state.configOf(i);
   const action = getAction(cfg, actionId);
-  if (!action) return false;
-  if (state.stamina[i] < action.staminaCost) return false;
+  if (!action) {
+    return false;
+  }
+  if (state.stamina[i] < action.staminaCost) {
+    return false;
+  }
 
   state.actionId[i] = action.id;
   state.actionPhase[i] = ACTION_PHASE_WINDUP;
@@ -168,7 +181,7 @@ export function tryStartAction(state, i, actionId, targetId = -1) {
 
 /**
  * Check if target is within action's arc and reach.
- * 
+ *
  * @param {WorldState} state
  * @param {number} attacker - Attacker index
  * @param {number} target - Target index
@@ -180,7 +193,9 @@ function isInArc(state, attacker, target, action) {
   const dy = state.y[target] - state.y[attacker];
   const d2 = dx * dx + dy * dy;
   const reach = action.reach + 6 + 6; // target radius + attacker radius approx
-  if (d2 > reach * reach) return false;
+  if (d2 > reach * reach) {
+    return false;
+  }
   const ang = Math.atan2(dy, dx);
   const f = Math.atan2(state.actionDirY[attacker], state.actionDirX[attacker]);
   return Math.abs(angleDiff(f, ang)) <= action.arc * 0.5;
@@ -189,7 +204,7 @@ function isInArc(state, attacker, target, action) {
 /**
  * Check if defender's active block intercepts the attack.
  * Block works against attacks coming from front within block arc.
- * 
+ *
  * @param {WorldState} state
  * @param {number} defender - Defender index
  * @param {number} attacker - Attacker index
@@ -197,14 +212,23 @@ function isInArc(state, attacker, target, action) {
  * @returns {boolean}
  */
 function isBlocked(state, defender, attacker, incomingAngle) {
-  if (state.actionId[defender] !== ACTION_BLOCK) return false;
-  if (state.actionPhase[defender] !== ACTION_PHASE_ACTIVE) return false;
+  if (state.actionId[defender] !== ACTION_BLOCK) {
+    return false;
+  }
+  if (state.actionPhase[defender] !== ACTION_PHASE_ACTIVE) {
+    return false;
+  }
   const cfg = state.configOf(defender);
   const block = getAction(cfg, ACTION_BLOCK);
-  if (!block) return false;
+  if (!block) {
+    return false;
+  }
   // Defender blocks attacks coming from front: attack direction toward defender
   // should be within block arc of defender facing
-  const toAttacker = Math.atan2(state.y[attacker] - state.y[defender], state.x[attacker] - state.x[defender]);
+  const toAttacker = Math.atan2(
+    state.y[attacker] - state.y[defender],
+    state.x[attacker] - state.x[defender]
+  );
   const facing = state.facing[defender];
   return Math.abs(angleDiff(facing, toAttacker)) <= block.arc * 0.5;
 }
@@ -216,15 +240,19 @@ function isBlocked(state, defender, attacker, incomingAngle) {
  * - Displacement: knockback (reduced if blocked)
  * - Formation leader reassignment on death
  * - Strategic casualty value added to own team's grid
- * 
+ *
  * @param {WorldState} state
  * @param {number} attacker - Attacker index
  * @param {number} target - Target index
  * @param {Object} action - Action definition
  */
 function applyHit(state, attacker, target, action) {
-  if (!state.alive[target]) return;
-  if (action.defensive) return;
+  if (!state.alive[target]) {
+    return;
+  }
+  if (action.defensive) {
+    return;
+  }
 
   const toTargetAng = Math.atan2(
     state.y[target] - state.y[attacker],
@@ -257,12 +285,17 @@ function applyHit(state, attacker, target, action) {
       state.actionPhase[target] = ACTION_PHASE_IDLE;
       state.actionId[target] = ACTION_NONE;
       state.targetId[target] = -1;
-      if (state.team[attacker] === TEAM_RED) state.killsRed++;
-      else state.killsBlue++;
+      if (state.team[attacker] === TEAM_RED) {
+        state.killsRed++;
+      } else {
+        state.killsBlue++;
+      }
 
       // Increment nearby deaths for allies of the victim
       for (let i = 0; i < state.count; i++) {
-        if (!state.alive[i] || state.team[i] !== victimTeam) continue;
+        if (!state.alive[i] || state.team[i] !== victimTeam) {
+          continue;
+        }
         const dx = state.x[i] - victimX;
         const dy = state.y[i] - victimY;
         if (dx * dx + dy * dy <= radiusSq) {
@@ -278,7 +311,11 @@ function applyHit(state, attacker, target, action) {
         if (state.formationLeader[leaderIdx] === target) {
           let newLeader = -1;
           for (let i = 0; i < state.count; i++) {
-            if (state.alive[i] && state.team[i] === victimTeam && state.formationId[i] === victimFid) {
+            if (
+              state.alive[i] &&
+              state.team[i] === victimTeam &&
+              state.formationId[i] === victimFid
+            ) {
               newLeader = i;
               break;
             }
@@ -288,9 +325,11 @@ function applyHit(state, attacker, target, action) {
       }
 
       // Add casualty value to own team's strategic grid
-      const casualtyValue = STRATEGIC_CASUALTY_PER_SEC * (1/60);
-      const gx = Math.floor(victimX / STRATEGIC_CELL_SIZE) + Math.floor(state.strategicGridWidth / 2);
-      const gy = Math.floor(victimY / STRATEGIC_CELL_SIZE) + Math.floor(state.strategicGridHeight / 2);
+      const casualtyValue = STRATEGIC_CASUALTY_PER_SEC * (1 / 60);
+      const gx =
+        Math.floor(victimX / STRATEGIC_CELL_SIZE) + Math.floor(state.strategicGridWidth / 2);
+      const gy =
+        Math.floor(victimY / STRATEGIC_CELL_SIZE) + Math.floor(state.strategicGridHeight / 2);
       if (gx >= 0 && gx < state.strategicGridWidth && gy >= 0 && gy < state.strategicGridHeight) {
         const idx = gy * state.strategicGridWidth + gx;
         if (victimTeam === TEAM_RED) {
@@ -312,7 +351,7 @@ function applyHit(state, attacker, target, action) {
 
 /**
  * Main combat update - called once per fixed step per soldier.
- * 
+ *
  * FLOW PER SOLDIER:
  * 1. Stamina regeneration
  * 2. If IDLE, skip
@@ -330,20 +369,24 @@ function applyHit(state, attacker, target, action) {
  *    - On timer expiry: transition to RECOVERY
  * 7. RECOVERY phase:
  *    - On timer expiry: return to IDLE
- * 
+ *
  * @param {WorldState} state
  * @param {SpatialHash} spatial
  * @param {number} dt - Fixed timestep
  */
 export function updateCombat(state, spatial, dt) {
   for (let i = 0; i < state.count; i++) {
-    if (!state.alive[i]) continue;
+    if (!state.alive[i]) {
+      continue;
+    }
     const cfg = state.configOf(i);
     // Stamina regeneration
     state.stamina[i] = Math.min(cfg.stamina, state.stamina[i] + cfg.staminaRegen * dt);
 
     const phase = state.actionPhase[i];
-    if (phase === ACTION_PHASE_IDLE) continue;
+    if (phase === ACTION_PHASE_IDLE) {
+      continue;
+    }
     const action = getAction(cfg, state.actionId[i]);
     if (!action) {
       state.actionPhase[i] = ACTION_PHASE_IDLE;
@@ -391,14 +434,24 @@ export function updateCombat(state, spatial, dt) {
           let bestD2 = Infinity;
           for (let n = 0; n < neighbors.length; n++) {
             const j = neighbors[n];
-            if (i === j || !state.alive[j] || state.team[j] === state.team[i]) continue;
-            if (!isInArc(state, i, j, action)) continue;
+            if (i === j || !state.alive[j] || state.team[j] === state.team[i]) {
+              continue;
+            }
+            if (!isInArc(state, i, j, action)) {
+              continue;
+            }
             const dx = state.x[j] - state.x[i];
             const dy = state.y[j] - state.y[i];
             const d2 = dx * dx + dy * dy;
-            if (d2 < bestD2) { bestD2 = d2; best = j; }
+            if (d2 < bestD2) {
+              bestD2 = d2;
+              best = j;
+            }
           }
-          if (best >= 0) { applyHit(state, i, best, action); state.actionDidHit[i] = 1; }
+          if (best >= 0) {
+            applyHit(state, i, best, action);
+            state.actionDidHit[i] = 1;
+          }
         }
       }
 

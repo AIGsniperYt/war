@@ -1,6 +1,6 @@
 /**
  * Math utilities - Common geometric and trigonometric functions.
- * 
+ *
  * @module util/math
  */
 
@@ -56,7 +56,9 @@ export function length(x, y) {
  */
 export function normalize(x, y) {
   const l = Math.sqrt(x * x + y * y);
-  if (l <= 1e-8) return { x: 0, y: 0 };
+  if (l <= 1e-8) {
+    return { x: 0, y: 0 };
+  }
   return { x: x / l, y: y / l };
 }
 
@@ -79,8 +81,12 @@ export function dot(ax, ay, bx, by) {
  */
 export function wrapAngle(a) {
   let r = a % TAU;
-  if (r > Math.PI) r -= TAU;
-  if (r < -Math.PI) r += TAU;
+  if (r > Math.PI) {
+    r -= TAU;
+  }
+  if (r < -Math.PI) {
+    r += TAU;
+  }
   return r;
 }
 
@@ -92,8 +98,12 @@ export function wrapAngle(a) {
  */
 export function angleDiff(a, b) {
   let diff = b - a;
-  while (diff > Math.PI) diff -= TAU;
-  while (diff < -Math.PI) diff += TAU;
+  while (diff > Math.PI) {
+    diff -= TAU;
+  }
+  while (diff < -Math.PI) {
+    diff += TAU;
+  }
   return diff;
 }
 
@@ -107,7 +117,9 @@ export function angleDiff(a, b) {
 export function rotateTowards(current, target, maxDelta) {
   const diff = angleDiff(current, target);
   const ad = Math.abs(diff);
-  if (ad <= maxDelta) return wrapAngle(target);
+  if (ad <= maxDelta) {
+    return wrapAngle(target);
+  }
   return wrapAngle(current + Math.sign(diff) * maxDelta);
 }
 

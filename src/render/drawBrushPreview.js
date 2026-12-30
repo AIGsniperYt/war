@@ -1,12 +1,12 @@
 /**
  * Deployment brush preview rendering.
- * 
+ *
  * @module render/drawBrushPreview
  */
 
 /**
  * Draw brush preview during deployment phase.
- * 
+ *
  * @param {CanvasRenderingContext2D} ctx
  * @param {Camera} camera
  * @param {Object} mouseWorld - Mouse world position
@@ -17,7 +17,9 @@
  * @param {number} h - Canvas height
  */
 export function drawBrushPreview(ctx, camera, mouseWorld, brushSize, team, z, w, h) {
-  if (!mouseWorld) return;
+  if (!mouseWorld) {
+    return;
+  }
   const n = Math.sqrt(brushSize);
   const spacing = 16;
   const offset = (n - 1) * spacing * 0.5;

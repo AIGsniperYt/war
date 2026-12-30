@@ -1,6 +1,6 @@
 /**
  * Inspector overlay rendering (selection rings, stat overlays, facing/move/target lines).
- * 
+ *
  * @module render/drawInspector
  */
 import { TEAM_RED } from '../sim/constants.js';
@@ -8,7 +8,7 @@ import { getAction } from '../sim/actions.js';
 
 /**
  * Draw inspector overlays for selected soldier (FOV, move, target, action).
- * 
+ *
  * @param {CanvasRenderingContext2D} ctx
  * @param {Camera} camera
  * @param {WorldState} state
@@ -19,8 +19,12 @@ import { getAction } from '../sim/actions.js';
  * @param {number} z
  */
 export function drawInspector(ctx, camera, state, selectedId, inspect, w, h, z) {
-  if (selectedId < 0 || selectedId >= state.count) return;
-  if (!state.alive[selectedId]) return;
+  if (selectedId < 0 || selectedId >= state.count) {
+    return;
+  }
+  if (!state.alive[selectedId]) {
+    return;
+  }
   const i = selectedId;
   const sx = (state.x[i] - camera.x) * z + w / 2;
   const sy = (state.y[i] - camera.y) * z + h / 2;
@@ -70,7 +74,8 @@ export function drawInspector(ctx, camera, state, selectedId, inspect, w, h, z) 
 
   if (inspect.action) {
     const phase = state.actionPhase[i];
-    if (phase === 1 || phase === 2 || phase === 3) { // WINDUP, ACTIVE, RECOVERY
+    if (phase === 1 || phase === 2 || phase === 3) {
+      // WINDUP, ACTIVE, RECOVERY
       const action = getAction(state.configOf(i), state.actionId[i]);
       if (action) {
         const dir = Math.atan2(state.actionDirY[i], state.actionDirX[i]);
@@ -90,7 +95,7 @@ export function drawInspector(ctx, camera, state, selectedId, inspect, w, h, z) 
 
 /**
  * Draw hover/selection rings.
- * 
+ *
  * @param {CanvasRenderingContext2D} ctx
  * @param {Camera} camera
  * @param {WorldState} state
@@ -102,10 +107,14 @@ export function drawInspector(ctx, camera, state, selectedId, inspect, w, h, z) 
  */
 export function drawHoverSelection(ctx, camera, state, selectedId, hoverId, w, h, z) {
   const drawRing = (id, style, lw, r) => {
-    if (id < 0 || id >= state.count) return;
+    if (id < 0 || id >= state.count) {
+      return;
+    }
     const sx = (state.x[id] - camera.x) * z + w / 2;
     const sy = (state.y[id] - camera.y) * z + h / 2;
-    if (sx < -40 || sy < -40 || sx > w + 40 || sy > h + 40) return;
+    if (sx < -40 || sy < -40 || sx > w + 40 || sy > h + 40) {
+      return;
+    }
     ctx.strokeStyle = style;
     ctx.lineWidth = lw;
     ctx.beginPath();
@@ -123,7 +132,7 @@ export function drawHoverSelection(ctx, camera, state, selectedId, hoverId, w, h
 
 /**
  * Draw arrow from (x1,y1) to (x2,y2).
- * 
+ *
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} x1
  * @param {number} y1
@@ -135,7 +144,9 @@ function drawArrow(ctx, x1, y1, x2, y2, color) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len = Math.sqrt(dx * dx + dy * dy);
-  if (len < 1) return;
+  if (len < 1) {
+    return;
+  }
   const ux = dx / len;
   const uy = dy / len;
   ctx.strokeStyle = color;

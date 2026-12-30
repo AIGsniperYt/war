@@ -1,12 +1,12 @@
 /**
  * Tab switching for UI (Controls / Battles).
- * 
+ *
  * @module ui/tabs
  */
 
 /**
  * Initialize tab switching.
- * 
+ *
  * @param {HTMLElement} root - Root DOM element
  * @param {Object} callbacks - Callback functions
  * @param {Function} callbacks.onLoadPreset - Called when preset button clicked
@@ -19,7 +19,9 @@ export function initTabs(root, callbacks) {
 
   tabs.addEventListener('click', e => {
     const btn = e.target.closest('button[data-tab]');
-    if (!btn) return;
+    if (!btn) {
+      return;
+    }
     const tab = btn.dataset.tab;
     tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
     tabControls.style.display = tab === 'controls' ? 'block' : 'none';
@@ -28,7 +30,9 @@ export function initTabs(root, callbacks) {
 
   tabBattles.addEventListener('click', e => {
     const btn = e.target.closest('button[data-preset]');
-    if (!btn) return;
+    if (!btn) {
+      return;
+    }
     callbacks.onLoadPreset?.(btn.dataset.preset);
   });
 

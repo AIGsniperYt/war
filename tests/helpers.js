@@ -58,12 +58,21 @@ export function stepSimulation(sim, steps, dt = 1 / 60) {
  */
 export function assertFinite(world) {
   for (let i = 0; i < world.count; i++) {
-    if (!Number.isFinite(world.x[i])) throw new Error(`x[${i}] is not finite: ${world.x[i]}`);
-    if (!Number.isFinite(world.y[i])) throw new Error(`y[${i}] is not finite: ${world.y[i]}`);
-    if (!Number.isFinite(world.vx[i])) throw new Error(`vx[${i}] is not finite: ${world.vx[i]}`);
-    if (!Number.isFinite(world.vy[i])) throw new Error(`vy[${i}] is not finite: ${world.vy[i]}`);
-    if (!Number.isFinite(world.facing[i]))
+    if (!Number.isFinite(world.x[i])) {
+      throw new Error(`x[${i}] is not finite: ${world.x[i]}`);
+    }
+    if (!Number.isFinite(world.y[i])) {
+      throw new Error(`y[${i}] is not finite: ${world.y[i]}`);
+    }
+    if (!Number.isFinite(world.vx[i])) {
+      throw new Error(`vx[${i}] is not finite: ${world.vx[i]}`);
+    }
+    if (!Number.isFinite(world.vy[i])) {
+      throw new Error(`vy[${i}] is not finite: ${world.vy[i]}`);
+    }
+    if (!Number.isFinite(world.facing[i])) {
       throw new Error(`facing[${i}] is not finite: ${world.facing[i]}`);
+    }
   }
 }
 

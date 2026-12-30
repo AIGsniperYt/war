@@ -22,11 +22,12 @@ test('property: simulation state remains finite after many ticks', () => {
 test('property: deterministic reproduction across multiple runs', () => {
   function createScenario() {
     const world = new WorldState();
-    for (let r = 0; r < 5; r++)
+    for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) {
         world.addSoldier(-60 + c * 14, -30 + r * 14, TEAM_RED, 0);
         world.addSoldier(60 - c * 14, -30 + r * 14, TEAM_BLUE, Math.PI);
       }
+    }
     return world;
   }
 
@@ -42,11 +43,12 @@ test('property: deterministic reproduction across multiple runs', () => {
 test('property: snapshot is identical for same scenario', () => {
   function createScenario() {
     const world = new WorldState();
-    for (let r = 0; r < 5; r++)
+    for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) {
         world.addSoldier(-60 + c * 14, -30 + r * 14, TEAM_RED, 0);
         world.addSoldier(60 - c * 14, -30 + r * 14, TEAM_BLUE, Math.PI);
       }
+    }
     return world;
   }
 
@@ -67,7 +69,9 @@ test('property: soldier positions stay within reasonable bounds', () => {
   const sim = runTicks(world, 1200); // 20 seconds
 
   for (let i = 0; i < world.count; i++) {
-    if (!world.alive[i]) continue;
+    if (!world.alive[i]) {
+      continue;
+    }
     // Soldiers shouldn't wander infinitely far
     assert.ok(Math.abs(world.x[i]) < 10000, `Soldier ${i} x out of bounds: ${world.x[i]}`);
     assert.ok(Math.abs(world.y[i]) < 10000, `Soldier ${i} y out of bounds: ${world.y[i]}`);
@@ -143,8 +147,11 @@ test('property: kill counts match dead soldiers', () => {
     blueDead = 0;
   for (let i = 0; i < world.count; i++) {
     if (!world.alive[i]) {
-      if (world.team[i] === TEAM_RED) redDead++;
-      else blueDead++;
+      if (world.team[i] === TEAM_RED) {
+        redDead++;
+      } else {
+        blueDead++;
+      }
     }
   }
 
@@ -158,7 +165,9 @@ test('property: action phase transitions are valid', () => {
   const sim = runTicks(world, 300);
 
   for (let i = 0; i < world.count; i++) {
-    if (!world.alive[i]) continue;
+    if (!world.alive[i]) {
+      continue;
+    }
     const phase = world.actionPhase[i];
     // Valid phases: 0=idle, 1=windup, 2=active, 3=recovery
     assert.ok(phase >= 0 && phase <= 3, `Invalid action phase: ${phase}`);
@@ -174,7 +183,9 @@ test('property: target IDs are valid or -1', () => {
   const sim = runTicks(world, 300);
 
   for (let i = 0; i < world.count; i++) {
-    if (!world.alive[i]) continue;
+    if (!world.alive[i]) {
+      continue;
+    }
     const targetId = world.targetId[i];
     if (targetId >= 0) {
       assert.ok(targetId < world.count, `Target ID out of range: ${targetId}`);

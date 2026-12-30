@@ -23,8 +23,11 @@ let currentScenario = 'custom';
 const perf = createPerfMetrics();
 
 function handleStart() {
-  if (world.phase === PHASE_DEPLOYMENT) sim.startBattle();
-  else if (world.phase === 'ended') sim.startBattle();
+  if (world.phase === PHASE_DEPLOYMENT) {
+    sim.startBattle();
+  } else if (world.phase === 'ended') {
+    sim.startBattle();
+  }
 }
 
 function handlePause() {
@@ -73,7 +76,9 @@ const ui = createUI(uiRoot, {
 });
 
 function onPlaceBrush(wx, wy) {
-  if (world.phase !== PHASE_DEPLOYMENT) return;
+  if (world.phase !== PHASE_DEPLOYMENT) {
+    return;
+  }
   const n = Math.sqrt(ui.state.brush);
   const spacing = 16;
   const offset = (n - 1) * spacing * 0.5;
@@ -88,7 +93,9 @@ function onPlaceBrush(wx, wy) {
 }
 
 function onRemoveAt(wx, wy) {
-  if (world.phase !== PHASE_DEPLOYMENT) return;
+  if (world.phase !== PHASE_DEPLOYMENT) {
+    return;
+  }
   const radius = 18;
   const r2 = radius * radius;
   let best = -1;
@@ -104,8 +111,11 @@ function onRemoveAt(wx, wy) {
   }
   if (best >= 0) {
     world.removeAt(best);
-    if (inputState.selectedId === best) inputState.selectedId = -1;
-    else if (inputState.selectedId === world.count) inputState.selectedId = best;
+    if (inputState.selectedId === best) {
+      inputState.selectedId = -1;
+    } else if (inputState.selectedId === world.count) {
+      inputState.selectedId = best;
+    }
   }
 }
 
@@ -114,7 +124,9 @@ function onPickSoldier(wx, wy) {
   let best = -1;
   let bestD2 = radius * radius;
   for (let i = 0; i < world.count; i++) {
-    if (!world.alive[i]) continue;
+    if (!world.alive[i]) {
+      continue;
+    }
     const dx = world.x[i] - wx;
     const dy = world.y[i] - wy;
     const d2 = dx * dx + dy * dy;
@@ -164,7 +176,9 @@ const cleanupLoop = runGameLoop(
       // Perf updated in UI via ui.update()
     },
     onCursorUpdate: cursor => {
-      if (!inputState.dragging) canvas.style.cursor = cursor;
+      if (!inputState.dragging) {
+        canvas.style.cursor = cursor;
+      }
     },
   },
   () => currentScenario,

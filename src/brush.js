@@ -76,8 +76,12 @@ export function loadPreset(name, world, sim, camera) {
  * @param {number} wy
  */
 export function placeBrush(world, uiState, wx, wy) {
-  if (world.phase !== PHASE_DEPLOYMENT) return;
-  if (uiState.mode !== 'place') return;
+  if (world.phase !== PHASE_DEPLOYMENT) {
+    return;
+  }
+  if (uiState.mode !== 'place') {
+    return;
+  }
 
   const n = Math.sqrt(uiState.brush);
   const spacing = 16;
@@ -99,7 +103,9 @@ export function placeBrush(world, uiState, wx, wy) {
  * @returns {number}
  */
 export function removeAt(world, wx, wy) {
-  if (world.phase !== PHASE_DEPLOYMENT) return -1;
+  if (world.phase !== PHASE_DEPLOYMENT) {
+    return -1;
+  }
 
   const radius = 18;
   const r2 = radius * radius;
@@ -132,7 +138,9 @@ export function findSoldier(world, camera, wx, wy) {
   let best = -1;
   let bestD2 = radius * radius;
   for (let i = 0; i < world.count; i++) {
-    if (!world.alive[i]) continue;
+    if (!world.alive[i]) {
+      continue;
+    }
     const dx = world.x[i] - wx;
     const dy = world.y[i] - wy;
     const d2 = dx * dx + dy * dy;

@@ -1,12 +1,12 @@
 /**
  * Constants - All magic numbers, action IDs, phases, and configuration values.
- * 
+ *
  * DESIGN PHILOSOPHY:
  * - Single source of truth for all magic numbers
  * - Grouped by system (simulation, combat, AI, strategic, morale, threat, formations, archetypes)
  * - Per-second rates for time-based values (dt-scaled in code)
  * - No magic numbers in implementation files
- * 
+ *
  * @module sim/constants
  */
 
@@ -19,9 +19,9 @@ export const TEAM_BLUE = 1;
 // ============================================================================
 // SIMULATION TIMING
 // ============================================================================
-export const FIXED_DT = 1 / 60;           // Fixed timestep (60 Hz)
-export const MAX_FRAME_DT = 0.1;          // Max frame delta (caps spiral of death)
-export const MAX_STEPS_PER_FRAME = 6;     // Max fixed steps per render frame
+export const FIXED_DT = 1 / 60; // Fixed timestep (60 Hz)
+export const MAX_FRAME_DT = 0.1; // Max frame delta (caps spiral of death)
+export const MAX_STEPS_PER_FRAME = 6; // Max fixed steps per render frame
 
 // ============================================================================
 // SOLDIER PHYSICAL PROPERTIES
@@ -54,30 +54,30 @@ export const MAX_SOLDIERS = 6000;
 // STRATEGIC GRID (per-team, 200-unit cells)
 // ============================================================================
 export const STRATEGIC_CELL_SIZE = 200;
-export const STRATEGIC_DECAY_PER_SEC = 0.02;       // 2%/sec exponential decay (half-life ~34.7s)
-export const STRATEGIC_CAPTURE_PER_SEC = 1.0;      // Value per second on capture point
-export const STRATEGIC_CASUALTY_PER_SEC = 0.5;     // Value per death nearby
-export const STRATEGIC_STEER_WEIGHT = 0.3;         // Steering blend weight (vs separation 1.0)
+export const STRATEGIC_DECAY_PER_SEC = 0.02; // 2%/sec exponential decay (half-life ~34.7s)
+export const STRATEGIC_CAPTURE_PER_SEC = 1.0; // Value per second on capture point
+export const STRATEGIC_CASUALTY_PER_SEC = 0.5; // Value per death nearby
+export const STRATEGIC_STEER_WEIGHT = 0.3; // Steering blend weight (vs separation 1.0)
 
 // ============================================================================
 // MORALE / SUPPRESSION
 // ============================================================================
-export const MORALE_BASE = 1.0;                    // Steady state morale
-export const MORALE_MIN = 0.2;                     // Floor (never fully broken)
-export const MORALE_CASUALTY_RATE_PER_SEC = 0.5;   // Morale loss per nearby death/sec
-export const MORALE_RECOVERY_RATE_PER_SEC = 0.3;   // Recovery per second when safe
-export const MORALE_NEARBY_RADIUS = 40;            // Death tracking radius
+export const MORALE_BASE = 1.0; // Steady state morale
+export const MORALE_MIN = 0.2; // Floor (never fully broken)
+export const MORALE_CASUALTY_RATE_PER_SEC = 0.5; // Morale loss per nearby death/sec
+export const MORALE_RECOVERY_RATE_PER_SEC = 0.3; // Recovery per second when safe
+export const MORALE_NEARBY_RADIUS = 40; // Death tracking radius
 
 // ============================================================================
 // THREAT MAP (per-team enemy threat, 64-unit cells)
 // ============================================================================
 export const THREAT_CELL_SIZE = 64;
-export const THREAT_DECAY_PER_SEC = 0.2;           // 20%/sec decay (half-life ~3.47s)
-export const THREAT_STRIKE = 1.0;                  // Threat value for Strike
-export const THREAT_BARGE = 1.5;                   // Threat value for Barge
-export const THREAT_KICK = 1.2;                    // Threat value for Kick
-export const THREAT_BLOCK = 0.3;                   // Threat value for Block
-export const THREAT_AVOID_WEIGHT = 0.4;            // Steering penalty weight
+export const THREAT_DECAY_PER_SEC = 0.2; // 20%/sec decay (half-life ~3.47s)
+export const THREAT_STRIKE = 1.0; // Threat value for Strike
+export const THREAT_BARGE = 1.5; // Threat value for Barge
+export const THREAT_KICK = 1.2; // Threat value for Kick
+export const THREAT_BLOCK = 0.3; // Threat value for Block
+export const THREAT_AVOID_WEIGHT = 0.4; // Steering penalty weight
 
 // ============================================================================
 // ARCHETYPES
@@ -87,28 +87,55 @@ export const ARCHETYPE_HEAVY = 1;
 export const ARCHETYPE_SKIRMISHER = 2;
 
 export const ARCHETYPES = [
-  { // 0: Infantry - Balanced all-rounder
+  {
+    // 0: Infantry - Balanced all-rounder
     name: 'Infantry',
-    speed: 42, accel: 120, turnSpeed: Math.PI * 1.8,
-    hp: 100, stamina: 100, staminaRegen: 12,
-    reactionInterval: 0.22, perceptionRange: 180, fov: Math.PI * 1.35,
-    aggression: 0.5, preferredRange: 16, formationRole: 'line',
+    speed: 42,
+    accel: 120,
+    turnSpeed: Math.PI * 1.8,
+    hp: 100,
+    stamina: 100,
+    staminaRegen: 12,
+    reactionInterval: 0.22,
+    perceptionRange: 180,
+    fov: Math.PI * 1.35,
+    aggression: 0.5,
+    preferredRange: 16,
+    formationRole: 'line',
     actions: [1, 2, 3, 4], // STRIKE, BLOCK, BARGE, KICK
   },
-  { // 1: Heavy - Tanky line holder
+  {
+    // 1: Heavy - Tanky line holder
     name: 'Heavy',
-    speed: 28, accel: 80, turnSpeed: Math.PI * 1.2,
-    hp: 200, stamina: 80, staminaRegen: 8,
-    reactionInterval: 0.30, perceptionRange: 150, fov: Math.PI * 1.0,
-    aggression: 0.4, preferredRange: 12, formationRole: 'line',
+    speed: 28,
+    accel: 80,
+    turnSpeed: Math.PI * 1.2,
+    hp: 200,
+    stamina: 80,
+    staminaRegen: 8,
+    reactionInterval: 0.3,
+    perceptionRange: 150,
+    fov: Math.PI * 1.0,
+    aggression: 0.4,
+    preferredRange: 12,
+    formationRole: 'line',
     actions: [1, 2, 3], // STRIKE, BLOCK, BARGE (no KICK)
   },
-  { // 2: Skirmisher - Fast flanker
+  {
+    // 2: Skirmisher - Fast flanker
     name: 'Skirmisher',
-    speed: 55, accel: 150, turnSpeed: Math.PI * 2.2,
-    hp: 70, stamina: 120, staminaRegen: 18,
-    reactionInterval: 0.18, perceptionRange: 220, fov: Math.PI * 1.5,
-    aggression: 0.6, preferredRange: 28, formationRole: 'skirmish',
+    speed: 55,
+    accel: 150,
+    turnSpeed: Math.PI * 2.2,
+    hp: 70,
+    stamina: 120,
+    staminaRegen: 18,
+    reactionInterval: 0.18,
+    perceptionRange: 220,
+    fov: Math.PI * 1.5,
+    aggression: 0.6,
+    preferredRange: 28,
+    formationRole: 'skirmish',
     actions: [1, 4], // STRIKE, KICK (no BLOCK, BARGE)
   },
 ];
@@ -116,16 +143,16 @@ export const ARCHETYPES = [
 // ============================================================================
 // BATTLE PHASES
 // ============================================================================
-export const PHASE_DEPLOYMENT = 'deployment';  // Placement phase
-export const PHASE_RUNNING = 'running';        // Active battle
-export const PHASE_ENDED = 'ended';            // Battle concluded
+export const PHASE_DEPLOYMENT = 'deployment'; // Placement phase
+export const PHASE_RUNNING = 'running'; // Active battle
+export const PHASE_ENDED = 'ended'; // Battle concluded
 
 // ============================================================================
 // ACTION PHASES (state machine)
 // ============================================================================
 export const ACTION_PHASE_IDLE = 0;
-export const ACTION_PHASE_WINDUP = 1;   // Telegraphing
-export const ACTION_PHASE_ACTIVE = 2;   // Hit window
+export const ACTION_PHASE_WINDUP = 1; // Telegraphing
+export const ACTION_PHASE_ACTIVE = 2; // Hit window
 export const ACTION_PHASE_RECOVERY = 3; // Recovery
 
 // ============================================================================
@@ -138,9 +165,26 @@ export const ACTION_BARGE = 3;
 export const ACTION_KICK = 4;
 
 // ============================================================================
-// FORMATION
+// FORMATION (10-soldier squads)
 // ============================================================================
-export const FORMATION_SLOT_RADIUS = 14;           // Spacing between slots
-export const FORMATION_BIAS_WEIGHT = 0.4;          // Formation steer weight (vs separation 1.0)
-export const FORMATION_MAX_DIST = 60;              // Max distance for bias
-export const MAX_FORMATIONS_PER_TEAM = 600;        // MAX_SOLDIERS / 10 per team
+export const FORMATION_SLOT_RADIUS = 14; // Spacing between slots
+export const FORMATION_BIAS_WEIGHT = 0.4; // Formation steer weight (vs separation 1.0)
+export const FORMATION_MAX_DIST = 60; // Max distance for bias
+export const MAX_FORMATIONS_PER_TEAM = 600; // MAX_SOLDIERS / 10 per team
+
+// ============================================================================
+// COMPANY (100-soldier companies, 5 per side max)
+// ============================================================================
+export const COMPANY_SIZE = 100; // Units per company
+export const COMPANIES_PER_SIDE = 5; // Max companies per team (500 / 100)
+export const MAX_COMPANIES_PER_TEAM = 5; // Per team
+export const COMPANY_SLOT_RADIUS = 14; // Slot spacing within company line
+
+// Leader intellect tiers (0-255)
+export const INTELLECT_LOW = 85; // 0-84: Aggressive charge
+export const INTELLECT_MID = 170; // 85-169: Standard advance
+export const INTELLECT_HIGH = 170; // 170-255: Tactical/flanking
+
+// Leader behavior
+export const LEADER_DEATH_MORALE_HIT = 0.15; // Morale hit on leader death
+export const LEADER_OFFSET_DIST = 20; // Distance behind vanguard

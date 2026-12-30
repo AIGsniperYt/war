@@ -1,6 +1,6 @@
 /**
  * UI Module - DOM controls for WAR simulation.
- * 
+ *
  * RESPONSIBILITIES:
  * - Build DOM structure (controls panel, tabs, inspector, banner)
  * - Handle user interactions (team, brush, mode, start/pause/reset/clear)
@@ -9,24 +9,30 @@
  * - Unit inspector (HP/stamina bars, state, config)
  * - Visual overlay toggles
  * - Battle phase state management (banner, button states)
- * 
+ *
  * ARCHITECTURE:
  * - Single createUI() factory returns {state, update}
  * - State object holds current UI values (team, brush, mode, debug, inspect)
  * - Callbacks for simulation control (onStart, onPause, etc.)
  * - Modular sub-components: tabs, inspector, performance panel
  * - Event delegation for dynamic elements
- * 
+ *
  * UI STATE:
  * - team: TEAM_RED or TEAM_BLUE
  * - brush: 1, 4, 9, 16 (1x1, 2x2, 3x3, 4x4)
  * - mode: 'place' or 'remove'
  * - debug: boolean
  * - inspect: {target, move, fov, action, details}
- * 
+ *
  * @module ui/ui
  */
-import { PHASE_DEPLOYMENT, PHASE_ENDED, PHASE_RUNNING, TEAM_BLUE, TEAM_RED } from '../sim/constants.js';
+import {
+  PHASE_DEPLOYMENT,
+  PHASE_ENDED,
+  PHASE_RUNNING,
+  TEAM_BLUE,
+  TEAM_RED,
+} from '../sim/constants.js';
 import { getAction } from '../sim/actions.js';
 import { initTabs } from './tabs.js';
 import { buildInspector, updateInspector } from './inspector.js';
@@ -34,7 +40,7 @@ import { updatePerformancePanel } from './performancePanel.js';
 
 /**
  * Create the UI.
- * 
+ *
  * @param {HTMLElement} root - Root DOM element
  * @param {Object} callbacks - Callback functions
  * @returns {{state: Object, update: Function}}
@@ -133,7 +139,9 @@ export function createUI(root, callbacks) {
       state.inspect[t.dataset.inspect] = !!t.checked;
       if (t.dataset.inspect === 'details') {
         const d = inspector.querySelector('#insp-details');
-        if (d) d.style.display = t.checked ? 'block' : 'none';
+        if (d) {
+          d.style.display = t.checked ? 'block' : 'none';
+        }
       }
     }
   });
@@ -147,12 +155,16 @@ export function createUI(root, callbacks) {
   };
 
   function setActive(row, attr, value) {
-    row.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset[attr] === String(value)));
+    row
+      .querySelectorAll('button')
+      .forEach(b => b.classList.toggle('active', b.dataset[attr] === String(value)));
   }
 
   teamRow.addEventListener('click', e => {
     const btn = e.target.closest('button[data-team]');
-    if (!btn) return;
+    if (!btn) {
+      return;
+    }
     state.team = btn.dataset.team === 'blue' ? TEAM_BLUE : TEAM_RED;
     setActive(teamRow, 'team', btn.dataset.team);
     callbacks.onChange?.(state);
@@ -160,7 +172,9 @@ export function createUI(root, callbacks) {
 
   brushRow.addEventListener('click', e => {
     const btn = e.target.closest('button[data-brush]');
-    if (!btn) return;
+    if (!btn) {
+      return;
+    }
     state.brush = parseInt(btn.dataset.brush, 10);
     setActive(brushRow, 'brush', state.brush);
     callbacks.onChange?.(state);
@@ -168,7 +182,9 @@ export function createUI(root, callbacks) {
 
   modeRow.addEventListener('click', e => {
     const btn = e.target.closest('button[data-mode]');
-    if (!btn) return;
+    if (!btn) {
+      return;
+    }
     state.mode = btn.dataset.mode;
     setActive(modeRow, 'mode', state.mode);
     callbacks.onChange?.(state);
@@ -184,17 +200,25 @@ export function createUI(root, callbacks) {
     callbacks.onDebug?.(state.debug);
   });
 
-  function fmt(n, d = 1) { return Number(n).toFixed(d); }
+  function fmt(n, d = 1) {
+    return Number(n).toFixed(d);
+  }
   function phaseName(p) {
-    if (p === 1) return 'windup';
-    if (p === 2) return 'active';
-    if (p === 3) return 'recovery';
+    if (p === 1) {
+      return 'windup';
+    }
+    if (p === 2) {
+      return 'active';
+    }
+    if (p === 3) {
+      return 'recovery';
+    }
     return 'idle';
   }
 
   /**
    * Update UI with current simulation state.
-   * 
+   *
    * @param {WorldState} simState
    * @param {Simulation} sim
    * @param {number} selectedId
@@ -229,8 +253,12 @@ export function createUI(root, callbacks) {
       pauseBtn.textContent = paused ? 'Resume' : 'Pause';
     } else {
       let msg = 'Draw';
-      if (s.winner === TEAM_RED) msg = 'Red wins';
-      if (s.winner === TEAM_BLUE) msg = 'Blue wins';
+      if (s.winner === TEAM_RED) {
+        msg = 'Red wins';
+      }
+      if (s.winner === TEAM_BLUE) {
+        msg = 'Blue wins';
+      }
       banner.style.display = 'block';
       banner.textContent = `${msg} — Reset to adjust deployment, or Start to replay`;
       startBtn.textContent = 'Restart Battle';
@@ -241,9 +269,16 @@ export function createUI(root, callbacks) {
 
     if (selectedId < 0 || selectedId >= simState.count) {
       inspector.style.display = 'none';
-      if (lastInspectorId !== -1) { inspector.innerHTML = ''; lastInspectorId = -1; }
+      if (lastInspectorId !== -1) {
+        inspector.innerHTML = '';
+        lastInspectorId = -1;
+      }
     } else {
-      if (lastInspectorId !== selectedId) buildInspector(inspector, selectedId, simState, state, { onClearSelection: callbacks.onClearSelection });
+      if (lastInspectorId !== selectedId) {
+        buildInspector(inspector, selectedId, simState, state, {
+          onClearSelection: callbacks.onClearSelection,
+        });
+      }
       updateInspector(inspector, selectedId, simState);
     }
   }

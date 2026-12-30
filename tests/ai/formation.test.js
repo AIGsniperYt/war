@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { WorldState } from '../../src/sim/state.js';
 import { Simulation } from '../../src/sim/sim.js';
 import { TEAM_RED, TEAM_BLUE, MAX_FORMATIONS_PER_TEAM } from '../../src/sim/constants.js';
-import { assignFormations, reassignLeader, formationBias, formationSlotOffset } from '../../src/sim/ai.js';
+import {
+  assignFormations,
+  reassignLeader,
+  formationBias,
+  formationSlotOffset,
+} from '../../src/sim/ai.js';
 
 test('formationSlotOffset: returns correct offsets for line formation', () => {
   // Slots 0-9 centered at 0
@@ -11,19 +16,19 @@ test('formationSlotOffset: returns correct offsets for line formation', () => {
   for (let s = 0; s < 10; s++) {
     offsets.push(formationSlotOffset(s));
   }
-  
+
   // Slot 0 -> -4.5 * radius
   assert.equal(offsets[0].x, 0);
   assert.equal(offsets[0].y, -4.5 * 14);
-  
+
   // Slot 4 -> -0.5 * radius
   assert.equal(offsets[4].x, 0);
   assert.equal(offsets[4].y, -0.5 * 14);
-  
+
   // Slot 5 -> +0.5 * radius
   assert.equal(offsets[5].x, 0);
   assert.equal(offsets[5].y, 0.5 * 14);
-  
+
   // Slot 9 -> +4.5 * radius
   assert.equal(offsets[9].x, 0);
   assert.equal(offsets[9].y, 4.5 * 14);
@@ -31,7 +36,7 @@ test('formationSlotOffset: returns correct offsets for line formation', () => {
 
 test('assignFormations: creates formations for both teams', () => {
   const state = new WorldState();
-  
+
   // Add 20 red soldiers
   for (let i = 0; i < 20; i++) {
     state.addSoldier(-100, i * 10, 0, 0, 0);
@@ -40,13 +45,13 @@ test('assignFormations: creates formations for both teams', () => {
   for (let i = 0; i < 20; i++) {
     state.addSoldier(100, i * 10, 1, Math.PI, 0);
   }
-  
+
   assignFormations(state);
-  
+
   // 20 soldiers / 10 per formation = 2 formations per team
   assert.equal(state.redFormationCount, 2);
   assert.equal(state.blueFormationCount, 2);
-  
+
   // Check formation IDs assigned
   for (let i = 0; i < 20; i++) {
     assert.ok(state.formationId[i] >= 0 && state.formationId[i] < 2);
@@ -56,7 +61,7 @@ test('assignFormations: creates formations for both teams', () => {
     assert.ok(state.formationId[i] >= 0 && state.formationId[i] < 2);
     assert.ok(state.formationSlot[i] >= 0 && state.formationSlot[i] < 10);
   }
-  
+
   // Leaders should be first soldier of each squad
   assert.equal(state.formationLeader[0], 0); // red squad 0
   assert.equal(state.formationLeader[1], 10); // red squad 1
@@ -66,30 +71,30 @@ test('assignFormations: creates formations for both teams', () => {
 
 test('reassignLeader: finds new leader when leader dies', () => {
   const state = new WorldState();
-  
+
   // Add 10 red soldiers
   for (let i = 0; i < 10; i++) {
     state.addSoldier(-100, i * 10, 0, 0, 0);
   }
-  
+
   assignFormations(state);
-  
+
   // Leader should be soldier 0
   assert.equal(state.formationLeader[0], 0);
-  
+
   // Kill leader
   state.alive[0] = 0;
-  
+
   // Reassign
   reassignLeader(state, 0);
-  
+
   // New leader should be soldier 1 (next lowest ID)
   assert.equal(state.formationLeader[0], 1);
-  
+
   // Kill next leader
   state.alive[1] = 0;
   reassignLeader(state, 0);
-  
+
   // New leader should be soldier 2
   assert.equal(state.formationLeader[0], 2);
 });
@@ -98,9 +103,9 @@ test('formationBias: returns zero when no formation', () => {
   const state = new WorldState();
   state.addSoldier(0, 0, 0, 0, 0);
   state.formationId[0] = -1;
-  
+
   const result = formationBias(state, 0, 1, 1);
-  
+
   assert.equal(result.steerX, 1);
   assert.equal(result.steerY, 1);
 });
@@ -114,9 +119,9 @@ test('formationBias: zero for skirmishers', () => {
   state.archetype[0] = 2; // skirmisher
   state.addSoldier(10, 0, 0, 0, 0); // leader
   state.morale[0] = 1.0;
-  
+
   const result = formationBias(state, 0, 0, 0);
-  
+
   assert.equal(result.steerX, 0);
   assert.equal(result.steerY, 0);
 });
@@ -129,9 +134,9 @@ test('formationBias: zero when morale below threshold', () => {
   state.formationLeader[0] = 1;
   state.addSoldier(10, 0, 0, 0, 0); // leader
   state.morale[0] = 0.3; // below 0.4 threshold
-  
+
   const result = formationBias(state, 0, 0, 0);
-  
+
   assert.equal(result.steerX, 0);
   assert.equal(result.steerY, 0);
 });
@@ -147,9 +152,9 @@ test('formationBias: zero when in melee', () => {
   state.morale[0] = 1.0;
   state.team[1] = 1; // enemy
   state.alive[1] = 1;
-  
+
   const result = formationBias(state, 0, 0, 0);
-  
+
   // Should be zero because in melee (target distance < 25)
   assert.equal(result.steerX, 0);
   assert.equal(result.steerY, 0);
@@ -163,9 +168,9 @@ test('formationBias: zero when too far from slot', () => {
   state.formationLeader[0] = 1;
   state.addSoldier(200, 0, 0, 0, 0); // leader far away
   state.morale[0] = 1.0;
-  
+
   const result = formationBias(state, 0, 0, 0);
-  
+
   // Should be zero because distance > FORMATION_MAX_DIST (60)
   assert.equal(result.steerX, 0);
   assert.equal(result.steerY, 0);
@@ -179,9 +184,9 @@ test('formationBias: applies normalized bias toward slot', () => {
   state.formationLeader[0] = 1;
   state.addSoldier(0, 40, 0, 0, 0); // leader at (0, 40) - within 60 units
   state.morale[0] = 1.0;
-  
+
   const result = formationBias(state, 0, 0, 0);
-  
+
   // Slot 5 offset = (5 - 4.5) * 14 = 7, so slot is at leader + (0, 7) = (0, 47)
   // Soldier at (0,0) should steer toward positive Y (toward y=47)
   assert.ok(result.steerY > 0);
@@ -193,7 +198,7 @@ test('formationBias: applies normalized bias toward slot', () => {
 test('formation: integrated with full battle', () => {
   const state = new WorldState();
   const sim = new Simulation(state);
-  
+
   // Create two lines facing each other
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 5; c++) {
@@ -201,20 +206,28 @@ test('formation: integrated with full battle', () => {
       state.addSoldier(60 - c * 14, -30 + r * 14, 1, Math.PI, 0);
     }
   }
-  
+
   sim.startBattle();
-  
+
   // Run for a bit to let formations form
-  for (let i = 0; i < 60; i++) sim.step(1/60);
-  
-  // Check formations were assigned
-  let redFormations = 0, blueFormations = 0;
-  for (let i = 0; i < state.count; i++) {
-    if (!state.alive[i]) continue;
-    if (state.team[i] === 0) redFormations = Math.max(redFormations, state.formationId[i] + 1);
-    else blueFormations = Math.max(blueFormations, state.formationId[i] + 1);
+  for (let i = 0; i < 60; i++) {
+    sim.step(1 / 60);
   }
-  
+
+  // Check formations were assigned
+  let redFormations = 0,
+    blueFormations = 0;
+  for (let i = 0; i < state.count; i++) {
+    if (!state.alive[i]) {
+      continue;
+    }
+    if (state.team[i] === 0) {
+      redFormations = Math.max(redFormations, state.formationId[i] + 1);
+    } else {
+      blueFormations = Math.max(blueFormations, state.formationId[i] + 1);
+    }
+  }
+
   assert.ok(redFormations > 0);
   assert.ok(blueFormations > 0);
 });

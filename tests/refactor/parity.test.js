@@ -16,7 +16,9 @@ import { setupInputHandlers, updateCursor, inputState } from '../../src/input.js
 function runSim(world, steps, dt = 1 / 60) {
   const sim = new Simulation(world);
   sim.startBattle();
-  for (let i = 0; i < steps; i++) sim.step(dt);
+  for (let i = 0; i < steps; i++) {
+    sim.step(dt);
+  }
   return sim;
 }
 
@@ -114,7 +116,9 @@ test('benchmark.js: collectBenchmarkData returns correct structure', () => {
 
   const sim = new Simulation(world);
   sim.startBattle();
-  for (let i = 0; i < 10; i++) sim.step(1 / 60);
+  for (let i = 0; i < 10; i++) {
+    sim.step(1 / 60);
+  }
 
   const perf = {
     fps: 60,

@@ -82,7 +82,9 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
   }
 
   function placeBrush(wx, wy) {
-    if (world.phase !== PHASE_DEPLOYMENT) return;
+    if (world.phase !== PHASE_DEPLOYMENT) {
+      return;
+    }
     const n = Math.sqrt(uiState.brush);
     const spacing = 16;
     const offset = (n - 1) * spacing * 0.5;
@@ -97,7 +99,9 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
   }
 
   function removeAt(wx, wy) {
-    if (world.phase !== PHASE_DEPLOYMENT) return;
+    if (world.phase !== PHASE_DEPLOYMENT) {
+      return;
+    }
     const radius = 18;
     const r2 = radius * radius;
     let best = -1;
@@ -113,8 +117,11 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
     }
     if (best >= 0) {
       world.removeAt(best);
-      if (state.selectedId === best) state.selectedId = -1;
-      else if (state.selectedId === world.count) state.selectedId = best;
+      if (state.selectedId === best) {
+        state.selectedId = -1;
+      } else if (state.selectedId === world.count) {
+        state.selectedId = best;
+      }
     }
   }
 
@@ -128,7 +135,9 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
     let best = -1;
     let bestD2 = radius * radius;
     for (let i = 0; i < world.count; i++) {
-      if (!world.alive[i]) continue;
+      if (!world.alive[i]) {
+        continue;
+      }
       const dx = world.x[i] - wx;
       const dy = world.y[i] - wy;
       const d2 = dx * dx + dy * dy;
@@ -201,7 +210,9 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
       state.dragLast = null;
       canvas.style.cursor = 'crosshair';
     }
-    if (e.button === 0) state.mouse.down = false;
+    if (e.button === 0) {
+      state.mouse.down = false;
+    }
   }
 
   /** @param {WheelEvent} e */
@@ -286,8 +297,11 @@ export function setupInputHandlers(canvas, camera, world, uiState, callbacks) {
  */
 export function updateCursor(canvas, state, world, dragging) {
   if (!dragging) {
-    if (world.phase === PHASE_DEPLOYMENT) canvas.style.cursor = 'crosshair';
-    else canvas.style.cursor = state.hoverId >= 0 ? 'pointer' : 'default';
+    if (world.phase === PHASE_DEPLOYMENT) {
+      canvas.style.cursor = 'crosshair';
+    } else {
+      canvas.style.cursor = state.hoverId >= 0 ? 'pointer' : 'default';
+    }
   }
 }
 

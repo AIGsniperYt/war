@@ -9,11 +9,12 @@
     "bench:headless": "node scripts/benchmark-headless.js",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "typecheck": "tsc --noEmit 2>&1 | grep -v 'TS18003' || true",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\"",
     "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\"",
     "build": "tsc",
-    "ci": "npm run typecheck && npm run lint && npm run test && npm run bench:headless"
+    "ci": "npm run typecheck && npm run lint && npm run test && npm run bench:headless",
+    "audit": "npm audit --audit-level=high"
   },
   "devDependencies": {
     "@stryker-mutator/core": "^10.3.0",

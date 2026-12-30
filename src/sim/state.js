@@ -1,13 +1,13 @@
 /**
  * WorldState - Structure of Arrays (SoA) soldier state container.
- * 
+ *
  * RESPONSIBILITIES:
  * - Owns all mutable simulation state (SoA typed arrays)
  * - Capacity-capped with swap-remove for deployment edits
  * - Deployment snapshots for reset capability
  * - Soldier config lookup (supports multiple archetypes)
  * - Battle statistics (kills, time, winner)
- * 
+ *
  * ARCHITECTURE:
  * - SoA (Structure of Arrays) for cache-friendly access patterns
  * - Typed arrays: Float32Array (positions, velocities, HP, stamina, etc.)
@@ -15,7 +15,7 @@
  * - Typed arrays: Int32Array (targetId, actionTargetId, formationId)
  * - Typed arrays: Uint16Array (config index, nearbyDeathsThisTick)
  * - Capacity-capped with swap-remove for O(1) removal
- * 
+ *
  * @module sim/state
  */
 import {
@@ -48,7 +48,11 @@ export class WorldState {
     this.count = 0;
 
     // Helper: fill typed array with value (compatible with all typed arrays)
-    const fillArray = (arr, val) => { for (let i = 0; i < arr.length; i++) arr[i] = val; };
+    const fillArray = (arr, val) => {
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] = val;
+      }
+    };
 
     // Position & velocity
     this.x = new Float32Array(capacity);
@@ -68,14 +72,16 @@ export class WorldState {
 
     // AI state
     this.reactionTimer = new Float32Array(capacity);
-    this.targetId = new Int32Array(capacity); fillArray(this.targetId, -1);
+    this.targetId = new Int32Array(capacity);
+    fillArray(this.targetId, -1);
     this.targetCommit = new Float32Array(capacity);
 
     // Action state machine
     this.actionId = new Uint8Array(capacity);
     this.actionPhase = new Uint8Array(capacity);
     this.actionTimer = new Float32Array(capacity);
-    this.actionTargetId = new Int32Array(capacity); fillArray(this.actionTargetId, -1);
+    this.actionTargetId = new Int32Array(capacity);
+    fillArray(this.actionTargetId, -1);
     this.actionDirX = new Float32Array(capacity);
     this.actionDirY = new Float32Array(capacity);
     this.actionDidHit = new Uint8Array(capacity);
@@ -101,13 +107,15 @@ export class WorldState {
     this.stamina = new Float32Array(capacity);
 
     this.reactionTimer = new Float32Array(capacity);
-    this.targetId = new Int32Array(capacity); fillArray(this.targetId, -1);
+    this.targetId = new Int32Array(capacity);
+    fillArray(this.targetId, -1);
     this.targetCommit = new Float32Array(capacity);
 
     this.actionId = new Uint8Array(capacity);
     this.actionPhase = new Uint8Array(capacity);
     this.actionTimer = new Float32Array(capacity);
-    this.actionTargetId = new Int32Array(capacity); fillArray(this.actionTargetId, -1);
+    this.actionTargetId = new Int32Array(capacity);
+    fillArray(this.actionTargetId, -1);
     this.actionDirX = new Float32Array(capacity);
     this.actionDirY = new Float32Array(capacity);
     this.actionDidHit = new Uint8Array(capacity);
@@ -126,7 +134,8 @@ export class WorldState {
     this.strategicGridHeight = gridH;
 
     // Morale (per soldier)
-    this.morale = new Float32Array(capacity); fillArray(this.morale, MORALE_BASE);
+    this.morale = new Float32Array(capacity);
+    fillArray(this.morale, MORALE_BASE);
     this.nearbyDeathsThisTick = new Uint16Array(capacity);
 
     // Threat grids (per team - ENEMY threat only)
@@ -139,11 +148,14 @@ export class WorldState {
     this.threatGridHeight = threatGridH;
 
     // Archetype (per soldier)
-    this.archetype = new Uint8Array(capacity); fillArray(this.archetype, ARCHETYPE_INFANTRY);
+    this.archetype = new Uint8Array(capacity);
+    fillArray(this.archetype, ARCHETYPE_INFANTRY);
 
     // Formation (per soldier)
-    this.formationId = new Int32Array(capacity); fillArray(this.formationId, -1);
-    this.formationSlot = new Int32Array(capacity); fillArray(this.formationSlot, -1);
+    this.formationId = new Int32Array(capacity);
+    fillArray(this.formationId, -1);
+    this.formationSlot = new Int32Array(capacity);
+    fillArray(this.formationSlot, -1);
     this.formationLeader = new Int32Array(MAX_FORMATIONS_PER_TEAM * 2); // both teams
     fillArray(this.formationLeader, -1);
     this.redFormationCount = 0;
@@ -154,8 +166,10 @@ export class WorldState {
     this.blueCompanyIntellect = new Uint8Array(5);
 
     // Company (100-soldier companies, per team)
-    this.companyId = new Int16Array(capacity); fillArray(this.companyId, -1);
-    this.companySlot = new Int16Array(capacity); fillArray(this.companySlot, -1);
+    this.companyId = new Int16Array(capacity);
+    fillArray(this.companyId, -1);
+    this.companySlot = new Int16Array(capacity);
+    fillArray(this.companySlot, -1);
     this.companyIntellect = new Uint8Array(MAX_COMPANIES_PER_TEAM * 2); // per team
     this.redCompanyLeader = new Int32Array(5); // MAX_COMPANIES_PER_TEAM
     this.blueCompanyLeader = new Int32Array(5);
@@ -167,8 +181,10 @@ export class WorldState {
     this.blueCompanyCount = 0;
     this.blueCompanyIntellect = new Uint8Array(5);
 
-    this.targetId = new Int32Array(capacity); fillArray(this.targetId, -1);
-    this.actionTargetId = new Int32Array(capacity); fillArray(this.actionTargetId, -1);
+    this.targetId = new Int32Array(capacity);
+    fillArray(this.targetId, -1);
+    this.actionTargetId = new Int32Array(capacity);
+    fillArray(this.actionTargetId, -1);
 
     this.targetId.fill(-1);
     this.actionTargetId.fill(-1);
@@ -188,14 +204,16 @@ export class WorldState {
   }
 
   addSoldier(x, y, team, facing, configIndex = 0, archetypeIndex = ARCHETYPE_INFANTRY) {
-    if (this.count >= this.capacity) return -1;
+    if (this.count >= this.capacity) {
+      return -1;
+    }
     const i = this.count++;
     const c = this.configs[configIndex] || DEFAULT_CONFIG;
     this.x[i] = x;
     this.y[i] = y;
     this.vx[i] = 0;
     this.vy[i] = 0;
-    const f = facing !== undefined ? facing : (team === TEAM_RED ? 0 : Math.PI);
+    const f = facing !== undefined ? facing : team === TEAM_RED ? 0 : Math.PI;
     this.facing[i] = f;
     this.desiredFacing[i] = f;
     this.moveX[i] = 0;
@@ -227,24 +245,38 @@ export class WorldState {
   }
 
   removeAt(index) {
-    if (index < 0 || index >= this.count) return;
+    if (index < 0 || index >= this.count) {
+      return;
+    }
     const last = this.count - 1;
-    if (index !== last) this.copySoldier(last, index);
+    if (index !== last) {
+      this.copySoldier(last, index);
+    }
     this.count = last;
   }
 
   copySoldier(src, dst) {
-    this.x[dst] = this.x[src]; this.y[dst] = this.y[src];
-    this.vx[dst] = this.vx[src]; this.vy[dst] = this.vy[src];
-    this.facing[dst] = this.facing[src]; this.desiredFacing[dst] = this.desiredFacing[src];
-    this.moveX[dst] = this.moveX[src]; this.moveY[dst] = this.moveY[src];
-    this.team[dst] = this.team[src]; this.alive[dst] = this.alive[src];
-    this.hp[dst] = this.hp[src]; this.stamina[dst] = this.stamina[src];
+    this.x[dst] = this.x[src];
+    this.y[dst] = this.y[src];
+    this.vx[dst] = this.vx[src];
+    this.vy[dst] = this.vy[src];
+    this.facing[dst] = this.facing[src];
+    this.desiredFacing[dst] = this.desiredFacing[src];
+    this.moveX[dst] = this.moveX[src];
+    this.moveY[dst] = this.moveY[src];
+    this.team[dst] = this.team[src];
+    this.alive[dst] = this.alive[src];
+    this.hp[dst] = this.hp[src];
+    this.stamina[dst] = this.stamina[src];
     this.reactionTimer[dst] = this.reactionTimer[src];
-    this.targetId[dst] = this.targetId[src]; this.targetCommit[dst] = this.targetCommit[src];
-    this.actionId[dst] = this.actionId[src]; this.actionPhase[dst] = this.actionPhase[src];
-    this.actionTimer[dst] = this.actionTimer[src]; this.actionTargetId[dst] = this.actionTargetId[src];
-    this.actionDirX[dst] = this.actionDirX[src]; this.actionDirY[dst] = this.actionDirY[src];
+    this.targetId[dst] = this.targetId[src];
+    this.targetCommit[dst] = this.targetCommit[src];
+    this.actionId[dst] = this.actionId[src];
+    this.actionPhase[dst] = this.actionPhase[src];
+    this.actionTimer[dst] = this.actionTimer[src];
+    this.actionTargetId[dst] = this.actionTargetId[src];
+    this.actionDirX[dst] = this.actionDirX[src];
+    this.actionDirY[dst] = this.actionDirY[src];
     this.actionDidHit[dst] = this.actionDidHit[src];
     this.hitFlash[dst] = this.hitFlash[src];
     this.morale[dst] = this.morale[src];
@@ -271,19 +303,31 @@ export class WorldState {
     this.redCompanyCount = 0;
     this.blueCompanyCount = 0;
     // formationLeader is a combined array for both teams
-    for (let i = 0; i < this.formationLeader.length; i++) this.formationLeader[i] = -1;
-    for (let i = 0; i < this.redCompanyLeader.length; i++) this.redCompanyLeader[i] = -1;
-    for (let i = 0; i < this.blueCompanyLeader.length; i++) this.blueCompanyLeader[i] = -1;
-    for (let i = 0; i < this.redCompanyIntellect.length; i++) this.redCompanyIntellect[i] = 0;
-    for (let i = 0; i < this.blueCompanyIntellect.length; i++) this.blueCompanyIntellect[i] = 0;
+    for (let i = 0; i < this.formationLeader.length; i++) {
+      this.formationLeader[i] = -1;
+    }
+    for (let i = 0; i < this.redCompanyLeader.length; i++) {
+      this.redCompanyLeader[i] = -1;
+    }
+    for (let i = 0; i < this.blueCompanyLeader.length; i++) {
+      this.blueCompanyLeader[i] = -1;
+    }
+    for (let i = 0; i < this.redCompanyIntellect.length; i++) {
+      this.redCompanyIntellect[i] = 0;
+    }
+    for (let i = 0; i < this.blueCompanyIntellect.length; i++) {
+      this.blueCompanyIntellect[i] = 0;
+    }
   }
 
   snapshotDeployment() {
     const n = this.count;
     const snap = {
       count: n,
-      x: this.x.slice(0, n), y: this.y.slice(0, n),
-      facing: this.facing.slice(0, n), team: this.team.slice(0, n),
+      x: this.x.slice(0, n),
+      y: this.y.slice(0, n),
+      facing: this.facing.slice(0, n),
+      team: this.team.slice(0, n),
       cfg: this.cfg.slice(0, n),
       archetype: this.archetype.slice(0, n),
     };
@@ -292,7 +336,9 @@ export class WorldState {
 
   restoreDeployment() {
     const snap = this._deploymentSnapshot;
-    if (!snap) return false;
+    if (!snap) {
+      return false;
+    }
     this.count = 0;
     this.time = 0;
     this.tick = 0;
@@ -301,7 +347,14 @@ export class WorldState {
     this.killsBlue = 0;
     this.phase = PHASE_DEPLOYMENT;
     for (let i = 0; i < snap.count; i++) {
-      this.addSoldier(snap.x[i], snap.y[i], snap.team[i], snap.facing[i], snap.cfg[i], snap.archetype[i]);
+      this.addSoldier(
+        snap.x[i],
+        snap.y[i],
+        snap.team[i],
+        snap.facing[i],
+        snap.cfg[i],
+        snap.archetype[i]
+      );
     }
     this.time = 0;
     this.tick = 0;
@@ -329,7 +382,9 @@ export class WorldState {
       }
       // Sort by distance to enemy centroid (front-most first)
       const enemyTeam = team === TEAM_RED ? TEAM_BLUE : TEAM_RED;
-      let enemyCx = 0, enemyCy = 0, enemyCount = 0;
+      let enemyCx = 0,
+        enemyCy = 0,
+        enemyCount = 0;
       for (let i = 0; i < this.count; i++) {
         if (this.alive[i] && this.team[i] === enemyTeam) {
           enemyCx += this.x[i];
@@ -344,34 +399,36 @@ export class WorldState {
         enemyCx = team === TEAM_RED ? 100 : -100;
         enemyCy = 0;
       }
-      
+
       // Sort by distance to enemy centroid (closest first = front-most)
       const sortedIds = ids.slice().sort((a, b) => {
         const da = (this.x[a] - enemyCx) ** 2 + (this.y[a] - enemyCy) ** 2;
         const db = (this.x[b] - enemyCx) ** 2 + (this.y[b] - enemyCy) ** 2;
         return da - db;
       });
-      
+
       const leaderArr = team === TEAM_RED ? this.redCompanyLeader : this.blueCompanyLeader;
       const intellectArr = team === TEAM_RED ? this.redCompanyIntellect : this.blueCompanyIntellect;
       const countRef = team === TEAM_RED ? 'redCompanyCount' : 'blueCompanyCount';
       let fid = 0;
-      
+
       for (let i = 0; i < sortedIds.length; i += COMPANY_SIZE) {
         const squad = sortedIds.slice(i, i + COMPANY_SIZE);
-        if (squad.length < 20) break; // Minimum viable company
-        
+        if (squad.length < 20) {
+          break;
+        } // Minimum viable company
+
         squad.forEach((id, si) => {
           this.companyId[id] = fid;
           this.companySlot[id] = si;
         });
-        
+
         const leader = squad[0]; // Front-most = leader
         leaderArr[fid] = leader;
-        
+
         // Random intellect per company (0-255)
         intellectArr[fid] = Math.floor(Math.random() * 256);
-        
+
         fid++;
       }
       this[countRef] = fid;
@@ -379,16 +436,35 @@ export class WorldState {
   }
 
   stats() {
-    let redAlive = 0, blueAlive = 0, redTotal = 0, blueTotal = 0;
+    let redAlive = 0,
+      blueAlive = 0,
+      redTotal = 0,
+      blueTotal = 0;
     for (let i = 0; i < this.count; i++) {
       const isRed = this.team[i] === TEAM_RED;
-      if (isRed) redTotal++; else blueTotal++;
-      if (this.alive[i]) { if (isRed) redAlive++; else blueAlive++; }
+      if (isRed) {
+        redTotal++;
+      } else {
+        blueTotal++;
+      }
+      if (this.alive[i]) {
+        if (isRed) {
+          redAlive++;
+        } else {
+          blueAlive++;
+        }
+      }
     }
     return {
-      redAlive, blueAlive, redTotal, blueTotal,
-      redKills: this.killsRed, blueKills: this.killsBlue,
-      time: this.time, winner: this.winner, phase: this.phase,
+      redAlive,
+      blueAlive,
+      redTotal,
+      blueTotal,
+      redKills: this.killsRed,
+      blueKills: this.killsBlue,
+      time: this.time,
+      winner: this.winner,
+      phase: this.phase,
     };
   }
 }

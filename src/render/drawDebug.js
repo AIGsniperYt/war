@@ -1,13 +1,13 @@
 /**
  * Debug overlay rendering (FOV cones, target lines).
- * 
+ *
  * @module render/drawDebug
  */
 import { TEAM_RED } from '../sim/constants.js';
 
 /**
  * Draw debug overlays for all soldiers (FOV cones, target lines).
- * 
+ *
  * @param {CanvasRenderingContext2D} ctx
  * @param {Camera} camera
  * @param {WorldState} state
@@ -17,10 +17,14 @@ import { TEAM_RED } from '../sim/constants.js';
  */
 export function drawDebug(ctx, camera, state, w, h, z) {
   for (let i = 0; i < state.count; i++) {
-    if (!state.alive[i]) continue;
+    if (!state.alive[i]) {
+      continue;
+    }
     const sx = (state.x[i] - camera.x) * z + w / 2;
     const sy = (state.y[i] - camera.y) * z + h / 2;
-    if (sx < -200 || sy < -200 || sx > w + 200 || sy > h + 200) continue;
+    if (sx < -200 || sy < -200 || sx > w + 200 || sy > h + 200) {
+      continue;
+    }
     const cfg = state.configOf(i);
     const facing = state.facing[i];
     const range = cfg.perceptionRange * z;

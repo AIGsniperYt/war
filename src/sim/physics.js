@@ -1,6 +1,6 @@
 /**
  * Physics Module - Movement integration, soft collision, and compression.
- * 
+ *
  * RESPONSIBILITIES:
  * - Velocity integration: acceleration toward desired velocity
  * - Facing rotation: smooth rotation toward desired facing
@@ -8,32 +8,37 @@
  * - Compression resistance: normal-only resistance preserves tangential sliding
  * - Accumulated position corrections (reduces iteration-order dependence)
  * - Position integration with speed clamping
- * 
+ *
  * ARCHITECTURE:
  * - updatePhysics() called once per fixed step per soldier
  * - SoA (Structure of Arrays) for cache-friendly access
  * - Scratch arrays reused per tick (avoid allocations)
  * - Deterministic: no RNG, exact-overlap separation uses deterministic pair hash
- * 
+ *
  * COLLISION MODEL:
  * - Circular footprints (SOLDIER_RADIUS = 6)
  * - Soft separation: damped repulsion + compression resistance
  * - Normal-only resistance preserves tangential sliding
  * - Pairwise corrections accumulated, then applied (order independence)
  * - Correction clamping prevents explosion in dense piles
- * 
+ *
  * SEPARATION PHASES:
  * 1. Overlap (d < diameter): repulsion + normal damping + compression resistance
  * 2. Near (diameter < d < diameter + softExtra): gentle nudge apart
- * 
+ *
  * COMPRESSION RESISTANCE:
  * - Overlap ratio determines compression (0-1)
  * - Normal resistance: exponential decay of normal velocity component
  * - Preserves tangential velocity (allows sliding)
- * 
+ *
  * @module sim/physics
  */
-import { ACTION_PHASE_ACTIVE, ACTION_PHASE_WINDUP, SOLDIER_DIAMETER, SOLDIER_RADIUS } from './constants.js';
+import {
+  ACTION_PHASE_ACTIVE,
+  ACTION_PHASE_WINDUP,
+  SOLDIER_DIAMETER,
+  SOLDIER_RADIUS,
+} from './constants.js';
 import { clamp, rotateTowards } from '../util/math.js';
 
 // Scratch arrays for position corrections (reused per tick)
@@ -43,11 +48,13 @@ let _corrN = null;
 
 /**
  * Ensure scratch arrays have sufficient capacity.
- * 
+ *
  * @param {number} capacity - Required capacity
  */
 function ensureScratch(capacity) {
-  if (_corrX && _corrX.length >= capacity) return;
+  if (_corrX && _corrX.length >= capacity) {
+    return;
+  }
   _corrX = new Float32Array(capacity);
   _corrY = new Float32Array(capacity);
   _corrN = new Uint16Array(capacity);
@@ -55,7 +62,7 @@ function ensureScratch(capacity) {
 
 /**
  * Main physics update - called once per fixed step per soldier.
- * 
+ *
  * FLOW PER SOLDIER:
  * 1. Velocity integration toward desired move direction
  *    - Face toward desiredFacing (rotateTowards with turnSpeed limit)
@@ -72,7 +79,7 @@ function ensureScratch(capacity) {
  *    - Clamp total correction to prevent explosions
  * 4. Velocity clamping (max speed * 2.2)
  * 5. Position integration
- * 
+ *
  * @param {WorldState} state
  * @param {SpatialHash} spatial
  * @param {number} dt - Fixed timestep
@@ -83,7 +90,9 @@ export function updatePhysics(state, spatial, dt) {
 
   // 1. Velocity integration toward desired move direction
   for (let i = 0; i < count; i++) {
-    if (!state.alive[i]) continue;
+    if (!state.alive[i]) {
+      continue;
+    }
     const cfg = state.configOf(i);
 
     // Face toward desiredFacing (smooth rotation with turnSpeed limit)
@@ -93,13 +102,19 @@ export function updatePhysics(state, spatial, dt) {
     let mx = state.moveX[i];
     let my = state.moveY[i];
     const ml = Math.sqrt(mx * mx + my * my);
-    if (ml > 1) { mx /= ml; my /= ml; }
+    if (ml > 1) {
+      mx /= ml;
+      my /= ml;
+    }
 
     // Action phase reduces movement
     const phase = state.actionPhase[i];
     let moveScale = 1;
-    if (phase === ACTION_PHASE_WINDUP) moveScale = 0.25;
-    else if (phase === ACTION_PHASE_ACTIVE) moveScale = 0.15;
+    if (phase === ACTION_PHASE_WINDUP) {
+      moveScale = 0.25;
+    } else if (phase === ACTION_PHASE_ACTIVE) {
+      moveScale = 0.15;
+    }
 
     const desiredVx = mx * cfg.speed * moveScale;
     const desiredVy = my * cfg.speed * moveScale;
@@ -133,21 +148,28 @@ export function updatePhysics(state, spatial, dt) {
   _corrN.fill(0, 0, count);
 
   for (let i = 0; i < count; i++) {
-    if (!state.alive[i]) continue;
+    if (!state.alive[i]) {
+      continue;
+    }
     neighbors.length = 0;
     spatial.queryRadius(state.x[i], state.y[i], maxDist, neighbors);
     for (let k = 0; k < neighbors.length; k++) {
       const j = neighbors[k];
-      if (j <= i || !state.alive[j]) continue; // Process each pair once (i < j)
+      if (j <= i || !state.alive[j]) {
+        continue;
+      } // Process each pair once (i < j)
       let dx = state.x[j] - state.x[i];
       let dy = state.y[j] - state.y[i];
       let d2 = dx * dx + dy * dy;
-      if (d2 > maxDist * maxDist) continue;
+      if (d2 > maxDist * maxDist) {
+        continue;
+      }
       if (d2 < 1e-6) {
         // Exact overlap: deterministic separation using pair hash
         const h = (((i + 1) * 73856093) ^ ((j + 1) * 19349663)) >>> 0;
         const a = (h / 4294967296) * Math.PI * 2;
-        dx = Math.cos(a) * 0.1; dy = Math.sin(a) * 0.1;
+        dx = Math.cos(a) * 0.1;
+        dy = Math.sin(a) * 0.1;
         d2 = dx * dx + dy * dy;
       }
       const d = Math.sqrt(d2);
@@ -160,8 +182,12 @@ export function updatePhysics(state, spatial, dt) {
         const compress = clamp(overlap / sepDist, 0, 1);
         // Non-linear push: stronger when less compressed
         const push = overlap * 0.35 * (0.35 + 0.65 * (1 - compress * 0.5));
-        _corrX[i] -= nx * push; _corrY[i] -= ny * push; _corrN[i]++;
-        _corrX[j] += nx * push; _corrY[j] += ny * push; _corrN[j]++;
+        _corrX[i] -= nx * push;
+        _corrY[i] -= ny * push;
+        _corrN[i]++;
+        _corrX[j] += nx * push;
+        _corrY[j] += ny * push;
+        _corrN[j]++;
 
         // Dampen relative velocity along normal only (preserve tangential sliding)
         const rvx = state.vx[j] - state.vx[i];
@@ -200,7 +226,9 @@ export function updatePhysics(state, spatial, dt) {
 
   // 3. Apply accumulated position corrections (reduces iteration-order dependence)
   for (let i = 0; i < count; i++) {
-    if (!state.alive[i]) continue;
+    if (!state.alive[i]) {
+      continue;
+    }
     const n = _corrN[i];
     if (n > 0) {
       // Clamp total correction to avoid explosions in very dense piles
@@ -221,10 +249,16 @@ export function updatePhysics(state, spatial, dt) {
 
   // 4. Velocity clamping and position integration
   for (let i = 0; i < count; i++) {
-    if (!state.alive[i]) continue;
+    if (!state.alive[i]) {
+      continue;
+    }
     const sp = Math.sqrt(state.vx[i] * state.vx[i] + state.vy[i] * state.vy[i]);
     const maxSp = state.configOf(i).speed * 2.2;
-    if (sp > maxSp) { const s = maxSp / sp; state.vx[i] *= s; state.vy[i] *= s; }
+    if (sp > maxSp) {
+      const s = maxSp / sp;
+      state.vx[i] *= s;
+      state.vy[i] *= s;
+    }
     state.x[i] += state.vx[i] * dt;
     state.y[i] += state.vy[i] * dt;
   }
