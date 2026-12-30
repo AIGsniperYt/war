@@ -137,9 +137,7 @@ test.describe('WAR UI regressions', () => {
     await expect(page.locator('#tab-controls .help')).toBeInViewport();
   });
 
-  test('unchanged statistics and performance markup are not rebuilt every frame', async ({
-    page,
-  }) => {
+  test('unchanged UI markup is not rebuilt every frame', async ({ page }) => {
     await page.evaluate(() => {
       const counts = { stats: 0, perf: 0 };
       const observers: MutationObserver[] = [];
