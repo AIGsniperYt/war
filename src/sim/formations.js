@@ -16,11 +16,7 @@ import { MAX_FORMATIONS_PER_TEAM, TEAM_RED, TEAM_BLUE } from './constants.js';
  * @returns {number} Leader-array index, or -1 for an invalid team/formation.
  */
 export function formationLeaderIndex(team, formationId) {
-  if (
-    !Number.isInteger(formationId) ||
-    formationId < 0 ||
-    formationId >= MAX_FORMATIONS_PER_TEAM
-  ) {
+  if (!Number.isInteger(formationId) || formationId < 0 || formationId >= MAX_FORMATIONS_PER_TEAM) {
     return -1;
   }
   if (team === TEAM_RED) return formationId;
@@ -43,11 +39,7 @@ export function reassignFormationLeader(state, team, formationId) {
 
   let replacement = -1;
   for (let i = 0; i < state.count; i++) {
-    if (
-      state.alive[i] &&
-      state.team[i] === team &&
-      state.formationId[i] === formationId
-    ) {
+    if (state.alive[i] && state.team[i] === team && state.formationId[i] === formationId) {
       replacement = i;
       break;
     }
