@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stage 0 complete. Stage 1A coordinate mapping is implemented on PR #6; final CI verification is pending.  
+**Status:** Stage 0 and Stage 1A complete. Stage 1A passed the full GitHub Actions CI suite on commit `599f4cab0c403b37356ca3bdbaedf3dc41b2c0bb` (30 December 2026).  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -265,4 +265,4 @@ Do not rewrite all project documentation in this audit. Once Stage 1 establishes
 
 **Stage 0 is complete.** The current architecture and code gaps are documented, the CI baseline is identified, and the implementation order is defined.
 
-**Stage 1A has been implemented on this same PR.** Its final CI verification is pending. Once verified, proceed to Stage 1B (formation correctness). No company/intellect/commander feature should be merged before Stage 1's movement and formation foundations meet their exit criteria.
+**Stage 1A has been implemented and verified on this same PR.** The full CI suite passed on commit `599f4cab0c403b37356ca3bdbaedf3dc41b2c0bb`: source typecheck, lint, Node tests (including headless performance benchmarks), and browser tests. Proceed to Stage 1B (formation correctness) next. No company/intellect/commander feature should be merged before Stage 1's movement and formation foundations meet their exit criteria.
