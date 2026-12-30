@@ -74,6 +74,11 @@ export const ARCHETYPES = [
   },
 ];
 
+export const FORMATION_SLOT_RADIUS = 14;
+export const FORMATION_BIAS_WEIGHT = 0.4;
+export const FORMATION_MAX_DIST = 60;
+export const MAX_FORMATIONS_PER_TEAM = 600; // MAX_SOLDIERS / 10
+
 export const PHASE_DEPLOYMENT = 'deployment';
 export const PHASE_RUNNING = 'running';
 export const PHASE_ENDED = 'ended';

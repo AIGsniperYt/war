@@ -9,6 +9,7 @@ import {
   MORALE_NEARBY_RADIUS,
   THREAT_CELL_SIZE,
   ARCHETYPE_INFANTRY,
+  MAX_FORMATIONS_PER_TEAM,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
 
@@ -73,6 +74,16 @@ export class WorldState {
     this.archetype = new Uint8Array(capacity);
     this.archetype.fill(ARCHETYPE_INFANTRY);
 
+    // Formation (per soldier)
+    this.formationId = new Int32Array(capacity);
+    this.formationId.fill(-1);
+    this.formationSlot = new Int32Array(capacity);
+    this.formationSlot.fill(-1);
+    this.formationLeader = new Int32Array(MAX_FORMATIONS_PER_TEAM * 2); // both teams
+    this.formationLeader.fill(-1);
+    this.redFormationCount = 0;
+    this.blueFormationCount = 0;
+
     this.targetId.fill(-1);
     this.actionTargetId.fill(-1);
 
@@ -121,6 +132,8 @@ export class WorldState {
     this.morale[i] = MORALE_BASE;
     this.nearbyDeathsThisTick[i] = 0;
     this.archetype[i] = archetypeIndex;
+    this.formationId[i] = -1;
+    this.formationSlot[i] = -1;
     this.cfg[i] = configIndex;
     return i;
   }
@@ -159,6 +172,8 @@ export class WorldState {
     this.morale[dst] = this.morale[src];
     this.nearbyDeathsThisTick[dst] = this.nearbyDeathsThisTick[src];
     this.archetype[dst] = this.archetype[src];
+    this.formationId[dst] = this.formationId[src];
+    this.formationSlot[dst] = this.formationSlot[src];
     this.cfg[dst] = this.cfg[src];
   }
 

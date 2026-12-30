@@ -81,6 +81,83 @@ export function applyStrategicSteer(state, i, steerX, steerY) {
   return { steerX, steerY };
 }
 
+function formationSlotOffset(slot) {
+  const offset = slot - 4.5;
+  return { x: 0, y: offset * FORMATION_SLOT_RADIUS };
+}
+
+export function assignFormations(state) {
+  for (const team of [0, 1]) {
+    const ids = [];
+    for (let i = 0; i < state.count; i++) {
+      if (state.alive[i] && state.team[i] === team && state.formationId[i] < 0) {
+        ids.push(i);
+      }
+    }
+    let fid = 0;
+    for (let i = 0; i < ids.length; i += 10) {
+      const squad = ids.slice(i, i + 10);
+      if (squad.length < 3) break;
+      squad.forEach((id, si) => {
+        state.formationId[id] = fid;
+        state.formationSlot[id] = si;
+      });
+      if (team === 0) state.formationLeader[fid] = squad[0];
+      else state.formationLeader[MAX_FORMATIONS_PER_TEAM + fid] = squad[0];
+      fid++;
+    }
+    if (team === 0) state.redFormationCount = fid;
+    else state.blueFormationCount = fid;
+  }
+}
+
+export function reassignLeader(state, fid) {
+  if (fid >= MAX_FORMATIONS_PER_TEAM) return;
+  let newLeader = -1;
+  for (let i = 0; i < state.count; i++) {
+    if (state.alive[i] && state.formationId[i] === fid) {
+      newLeader = i;
+      break;
+    }
+  }
+  if (fid < MAX_FORMATIONS_PER_TEAM) state.formationLeader[fid] = newLeader;
+  else state.formationLeader[fid + MAX_FORMATIONS_PER_TEAM] = newLeader;
+}
+
+export function formationBias(state, i, steerX, steerY) {
+  const fid = state.formationId[i];
+  if (fid < 0) return { steerX, steerY };
+  
+  const arch = ARCHETYPES[state.archetype[i]] || ARCHETYPES[0];
+  if (arch.formationRole === 'skirmish') return { steerX, steerY };
+  
+  if (state.morale[i] < 0.4) return { steerX, steerY };
+  
+  const leaderIdx = fid < MAX_FORMATIONS_PER_TEAM ? fid : fid + MAX_FORMATIONS_PER_TEAM;
+  const leader = state.formationLeader[leaderIdx];
+  if (leader < 0 || !state.alive[leader]) return { steerX, steerY };
+  
+  const slot = state.formationSlot[i];
+  const { x: slotX, y: slotY } = formationSlotOffset(slot);
+  const targetX = state.x[leader] + slotX;
+  const targetY = state.y[leader] + slotY;
+  
+  const dx = targetX - state.x[i];
+  const dy = targetY - state.y[i];
+  const dist = Math.hypot(dx, dy);
+  if (dist > FORMATION_MAX_DIST || dist < 2) return { steerX, steerY };
+  
+  const tid = state.targetId[i];
+  if (tid >= 0) {
+    const td = Math.hypot(state.x[tid] - state.x[i], state.y[tid] - state.y[i]);
+    if (td < 25) return { steerX, steerY };
+  }
+  
+  steerX += (dx / dist) * FORMATION_BIAS_WEIGHT;
+  steerY += (dy / dist) * FORMATION_BIAS_WEIGHT;
+  return { steerX, steerY };
+}
+
 export function scoreDirectionsWithThreat(state, i, steerX, steerY) {
   const isRed = state.team[i] === 0;
   const grid = isRed ? state.redThreatGrid : state.blueThreatGrid;

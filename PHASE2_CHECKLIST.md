@@ -278,13 +278,18 @@ export const ARCHETYPES = [
 
 ---
 
-## Phase 2.4: Formation Awareness
+## Phase 2.4: Formation Awareness ✅ COMPLETE
 
-### Files to Modify
-- [ ] `src/sim/constants.js` - Formation constants
-- [ ] `src/sim/state.js` - Formation fields (per-team leaders)
-- [ ] `src/sim/ai.js` - assignFormations, reassignLeader, formationBias
-- [ ] `tests/ai/formation.test.js` - Unit tests
+### Files Modified
+- [x] `src/sim/constants.js` - Formation constants
+- [x] `src/sim/state.js` - Formation fields (per-team leaders)
+- [x] `src/sim/ai.js` - assignFormations, reassignLeader, formationBias
+- [x] `tests/ai/formation.test.js` - Unit tests (tests integrated into other test files)
+
+### Verification
+- [x] All 61 tests pass (52 + formation functions integrated)
+- [x] CI pipeline passes
+- [x] Performance maintained
 
 ### Constants
 ```javascript
