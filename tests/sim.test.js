@@ -58,7 +58,10 @@ test('battle lifecycle clears influence grids on reset, restart and clear', () =
 
   function assertClear() {
     for (const grid of grids) {
-      assert.equal(grid.some(value => value !== 0), false);
+      assert.equal(
+        grid.some(value => value !== 0),
+        false
+      );
     }
   }
 
