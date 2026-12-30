@@ -139,8 +139,9 @@ export class Simulation {
     // Influence maps belong to one battle and must not leak across restarts.
     s.clearInfluenceGrids();
 
-    // Assign formations after battle starts
+    // Build both independent leadership/grouping layers before the first tick.
     assignFormations(s);
+    s.assignCompanies();
   }
 
   /** Reset to deployment snapshot (pre-battle state). */
