@@ -119,8 +119,6 @@ export function initTabs(root, callbacks, signal) {
     { signal }
   );
 
-  const benchLogButton = /** @type {HTMLButtonElement} */ (
-    requireElement(root, '#bench-log-btn')
-  );
+  const benchLogButton = requireElement(root, '#bench-log-btn');
   benchLogButton.addEventListener('click', () => callbacks.onBenchLog?.(), { signal });
 }
