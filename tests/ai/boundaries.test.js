@@ -19,7 +19,6 @@ import {
   ACTION_BLOCK,
   ACTION_BARGE,
   ACTION_KICK,
-  MAX_FORMATIONS_PER_TEAM,
   ARCHETYPES,
 } from '../../src/sim/constants.js';
 import {
