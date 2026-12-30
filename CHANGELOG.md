@@ -2,6 +2,81 @@
 
 ---
 
+## 2026-12-30
+
+### M4 — Company/Leader System & AI Polish
+
+- **Company/Leader System** — Soldiers organized into 100-unit companies (5 per side max). Front-most soldiers become leaders. Leaders reassigned on death (lowest-ID alive becomes new leader). Leader intellect (0-255) drives behavior tier: Low (charge), Mid (advance), High (tactical/flank).
+- **Formation Bias** — Units in formations steer toward their slot behind the leader (weight 0.4). Gated by morale ≥0.4, not in melee, distance 2-60. Skirmishers exempt.
+- **Strategic Casualty Value** — Deaths add value to own team's strategic grid, encouraging advance toward enemy casualties.
+- **Leader Death Morale Hit** — Nearby allies take -0.15 morale when leader dies.
+- **Leader Visuals** — Gold crown ring + dashed command radius (debug mode).
+
+### Phase 2.4 — Formation Awareness ✅
+
+- 10-soldier squads grouped into 100-unit companies (5 per side max)
+- Per-team leader arrays, leader reassignment on death (lowest ID alive)
+- Formation slot bias (0.4 weight) gated by morale ≥0.4, not in melee, distance 2-60
+- Skirmishers exempt from formation bias
+- Formation slots fixed after deploy (no mid-fight re-slotting)
+
+### Phase 2.5 — Archetypes ✅
+
+- **Infantry** — Balanced: all 4 actions, range 16
+- **Heavy** — Tanky (200 HP), no KICK, range 12, higher HP
+- **Skirmisher** — Fast (55 speed), no BLOCK/BARGE, range 28, KICK/STRIKE only
+
+### Phase 2.3 — Threat Map ✅
+
+- Per-team enemy threat grids (64-unit cells, 20%/sec decay, half-life ~3.5s)
+- Sector rasterization on WINDUP/ACTIVE entry
+- 16-direction threat avoidance (weight 0.4), bounds clamped
+
+### Phase 2.2 — Morale / Suppression ✅
+
+- Per-soldier morale (1.0 base, 0.2 floor)
+- Nearby deaths: -0.5/sec, recovery +0.3/sec when safe
+- Applied to outputs (steer/speed/targetCommit), not thresholds
+
+### Phase 2.1 — Strategic Goals ✅
+
+- Per-team strategic grids (200-unit cells, 2%/sec decay, half-life ~35s)
+- Capture points + casualties add value
+- Gradient steering (weight 0.3) when no target/allies
+
+### Phase 2.1 — Strategic Goals (2026-12-30)
+
+- Per-team strategic grids (200-unit cells), 2%/sec decay (half-life 34.7s)
+- Capture points add value to own team; casualties add value to own team
+- Strategic gradient steering (weight 0.3) when no target/allies
+
+### Morale / Suppression (2026-12-30)
+
+- Per-soldier morale (1.0 base, 0.2 floor), nearby deaths tracked per tick
+- Penalty: 0.5 morale/sec per nearby death; Recovery: 0.3/sec when safe
+- Applied to outputs (steer/speed/targetCommit), not thresholds
+
+### Threat Map (2026-12-30)
+
+- Per-team enemy threat grids (64-unit cells), 20%/sec decay (half-life ~3.5s)
+- Sector rasterization on WINDUP/ACTIVE entry
+- 16-direction threat avoidance (weight 0.4), bounds clamped
+
+### Phase 2.5 — Archetypes (2026-12-30)
+
+- **Infantry**: Balanced, all 4 actions, range 16
+- **Heavy**: 200 HP, no KICK, range 12, +HP
+- **Skirmisher**: 55 speed, no BLOCK/BARGE, range 28, KICK/STRIKE only
+
+### Phase 2.4 — Formation Awareness (2026-12-30)
+
+- 10-soldier squads → 100-unit companies (5 per side)
+- Per-team leader arrays, leader reassignment on death
+- Slot bias (weight 0.4) gated by morale/melee/distance
+- Skirmishers exempt, fixed slots post-deploy
+
+---
+
 ## 2026-11-25
 
 ### M0 — Deployment playground scaffold (`index.html`, `styles.css`, `src/main.js`, `src/sim/*`, `src/render/*`, `src/ui/*`)
