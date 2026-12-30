@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stage 0 and Stage 1 are complete. Stage 2 company assignment is implemented on this branch; final CI verification is pending.  
+**Status:** Stage 0, Stage 1 and Stage 2 company assignment are complete and verified on this branch. Full CI passed on final head `8b79980f9706059069b769d765e270ea38fd82a7` in run [#52856828223](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856828223).  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -356,7 +356,7 @@ flowchart TD
 
 **Regression coverage:** `tests/ai/companyAssignment.test.js` covers the roadmap's army sizes (1, 10, 99, 100, 101, 200, 450 and 500), additional sub-20 remainders, unequal armies, team-local IDs, partial-company slots, leading-edge selection, stable tie-breaking, no-enemy fallback, deterministic membership/intellect, dead/invalid slots, copied soldier data, battle startup/reset, and a single team occupying all 6,000 soldier slots.
 
-**Verification:** pending the Stage 2 full CI run on the final PR head.
+**Verification:** GitHub Actions run [#52856828223](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856828223) passed on final PR head `8b79980f9706059069b769d765e270ea38fd82a7`: blocking TypeScript `checkJs`, ESLint, 156 Node tests (156 passed, 0 failed), headless benchmarks, Prettier, and Playwright browser tests. Benchmark results were 100v100 **2.092 ms/step**, 200v200 **4.607 ms/step**, and 500v500 **8.945 ms/step**. No benchmark thresholds were changed.
 
 ## 8. Quality gate for every later stage
 
@@ -390,4 +390,4 @@ These items remain separate from Stage 2 assignment and should be handled delibe
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stage 1 implementation and foundation hardening are complete and verified.** Stage 2 — deterministic company assignment, initial leader selection, per-soldier intellect assignment and capacity/remainder handling — is implemented on this PR. Its quality gate is pending CI verification. Stage 3 leader lifecycle and later command, movement and visualisation stages remain out of scope.
+**Stage 1 implementation and foundation hardening are complete and verified. Stage 2 deterministic company assignment is also complete and verified.** Stage 2 now assigns all living soldiers on valid teams to team-local companies of up to 100, selects initial leaders from each company's leading edge, assigns deterministic per-soldier intellect and rebuilds the same assignments on an identical deployment. Stage 3 leader lifecycle (including replacement and stable references through swap-removal), followed by command AI, company movement and visualisation, remains out of scope.
