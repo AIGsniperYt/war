@@ -23,13 +23,11 @@ test.describe('WAR Gameplay', () => {
     
     // Click to place a red soldier
     await canvas.click({ position: { x: 100, y: 100 } });
-    
-    // Wait a moment for the simulation to update
-    await page.waitForTimeout(100);
-    
-    // Check that the soldier was placed
-    const stats = await page.evaluate(() => window.world?.stats?.());
-    expect(stats.redTotal).toBeGreaterThan(0);
+
+    // Wait for the visible world-state update rather than using a fixed sleep.
+    await expect
+      .poll(() => page.evaluate(() => window.world?.stats?.().redTotal ?? 0))
+      .toBeGreaterThan(0);
   });
 
   test('can switch to battles tab and load preset', async ({ page }) => {
@@ -39,18 +37,30 @@ test.describe('WAR Gameplay', () => {
     
     // Click a preset
     await page.click('[data-preset="skirmish-100"]');
-    await page.waitForTimeout(500);
-    
-    // Verify soldiers were placed
-    const stats = await page.evaluate(() => window.world?.stats?.());
-    expect(stats.redTotal + stats.blueTotal).toBeGreaterThan(0);
+
+    // Verify the preset has updated observable world state.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const stats = window.world?.stats?.();
+          return (stats?.redTotal ?? 0) + (stats?.blueTotal ?? 0);
+        })
+      )
+      .toBeGreaterThan(0);
   });
 
   test('can start battle and pause', async ({ page }) => {
     // Load a small preset first
     await page.click('[data-tab="battles"]');
     await page.click('[data-preset="skirmish-100"]');
-    await page.waitForTimeout(500);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const stats = window.world?.stats?.();
+          return (stats?.redTotal ?? 0) + (stats?.blueTotal ?? 0);
+        })
+      )
+      .toBeGreaterThan(0);
 
     // Return to Controls so the Start button is visible.
     await page.click('[data-tab="controls"]');
@@ -75,15 +85,17 @@ test.describe('WAR Gameplay', () => {
     // Place a soldier and reuse the same canvas position when selecting it.
     const soldierPosition = { x: 200, y: 200 };
     await page.click('#battlefield', { position: soldierPosition });
-    await page.waitForTimeout(100);
-    
+    await expect
+      .poll(() => page.evaluate(() => window.world?.stats?.().redTotal ?? 0))
+      .toBeGreaterThan(0);
+
     // Start battle
     const startBtn = page.locator('#start-btn');
     if (await startBtn.isVisible()) {
       await page.click('#start-btn');
-      await page.waitForTimeout(500);
+      await expect(page.locator('#banner')).toContainText('Battle running');
     }
-    
+
     // Read the soldier's current screen position so movement cannot make
     // this UI test click an obsolete deployment coordinate.
     const currentUnitPosition = await page.evaluate(() => {
