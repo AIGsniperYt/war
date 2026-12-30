@@ -259,11 +259,47 @@ flowchart TD
 
 ### Stage 1C — Movement fallback
 
-- Make a valid strategic/company objective produce movement when no local target or nearby ally exists.
-- Preserve damping and separation without forcing a soldier to stop solely because it has no local neighbour.
-- Test movement direction and non-zero displacement over multiple simulation ticks, including sparse deployments and the 500v500 preset.
+**Status: implemented and verified on PR #6.**
 
-**Stage 1 exit criteria:** grid conversion is symmetric and bounded; threat avoidance is behaviourally tested; both teams use their own formation leaders; no-target/no-ally soldiers can make progress toward a valid objective; existing CI remains green.
+- [x] Give isolated soldiers a deterministic objective when they have no current target, no nearby allies, and no non-zero strategic-grid direction.
+- [x] Use the central capture point as the fallback objective; preserve an existing strategic-grid gradient when one is available.
+- [x] Stop adding centre-directed steering inside the 50-unit arrival radius, preventing idle drift at the objective.
+- [x] Keep local enemy avoidance active inside and outside the arrival radius; do not scale away genuine avoidance steering.
+- [x] Prevent the threat scorer's tie-break direction from creating movement when the combined steering vector is zero.
+- [x] Leave physics acceleration, damping, collision and separation integration unchanged.
+- [x] Add multi-tick movement tests for sparse opposing soldiers, objective arrival, close-enemy avoidance, and strategic gradients.
+- [x] Optimise the fallback checks with squared magnitudes and a precomputed squared arrival radius; do not relax benchmark thresholds.
+
+**Stage 1C implementation record (PR #6)**
+
+- In `computeSteering()`, a soldier without a target or a nearby ally first receives the existing strategic-grid steering. If the grid has no local gradient, it receives a deterministic steering vector toward the central capture objective at world coordinate `(0, 0)`.
+- The fallback is limited to that no-target/no-nearby-ally case. Existing strategic-grid gradients remain authoritative, including gradients that point away from the centre.
+- The centre-directed term is not added within `STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS = 50`. Momentum continuity is also suppressed inside that arrival radius so a soldier without any local influence settles instead of orbiting the objective.
+- Enemy avoidance remains a separate steering influence. Inside the arrival radius, a real close-range avoidance vector can still produce movement; the arrival rule does not blanket-scale it to zero.
+- If the resulting steering vector is zero, movement magnitude is zero even though the threat scorer has a deterministic tie-break direction. This prevents unexplained drifting.
+- The existing directional-blocking test was corrected to advance the combat state machine directly. It is intended to test blocking, so it no longer lets the complete AI/physics loop change the controlled attack geometry.
+- Added `tests/ai/movementFallback.test.js` covering isolated movement over multiple ticks, no drift at the objective, avoidance outside and inside the arrival radius, and preservation of a populated strategic-grid gradient.
+
+```mermaid
+flowchart TD
+    A[No target and no nearby allies] --> B[Read strategic-grid gradient]
+    B --> C{Non-zero gradient?}
+    C -->|Yes| D[Use existing strategic objective]
+    C -->|No| E[Measure distance to central capture point]
+    E --> F{Outside 50-unit arrival radius?}
+    F -->|Yes| G[Steer toward world origin]
+    F -->|No| H[Do not add centre steering or momentum]
+    D --> I[Apply local avoidance and threat scoring]
+    G --> I
+    H --> I
+    I --> J{Final steering vector non-zero?}
+    J -->|Yes| K[Move using selected direction]
+    J -->|No| L[Set movement to zero]
+```
+
+**Verification:** GitHub Actions run [#52833744786](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52833744786) passed for commit `8cd2640dcd687731b523e86b59b86213830351ef`. All three CI jobs passed: blocking source typecheck; lint, complete Node tests, headless benchmarks and formatting; and Playwright browser tests.
+
+**Stage 1 exit criteria:** all met. Grid conversion is symmetric and bounded; threat avoidance is behaviourally tested; both teams use their own formation leaders; isolated soldiers move toward a valid objective; objective arrival and local avoidance are tested; full CI is green.
 
 ## 8. Quality gate for every later stage
 
@@ -294,4 +330,8 @@ Do not rewrite all project documentation in this audit. Once Stage 1 establishes
 
 **Stage 1A has been implemented and verified on this same PR.** The full CI suite passed on commit `599f4cab0c403b37356ca3bdbaedf3dc41b2c0bb`: source typecheck, lint, Node tests (including headless performance benchmarks), and browser tests.
 
-**Stage 1B is now implemented and verified on this same PR.** The complete CI suite passed on commit `63f4cbc1b5aaf1cc58a2aa01c46e8df74a688db7`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests. Proceed to Stage 1C (movement fallback) next. No company/intellect/commander feature should be merged before the remaining Stage 1 movement foundation meets its exit criteria.
+**Stage 1B is implemented and verified on this same PR.** The complete CI suite passed on commit `63f4cbc1b5aaf1cc58a2aa01c46e8df74a688db7`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
+
+**Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
+
+**Stage 1 is complete.** The next milestone is Stage 2 — deterministic company assignment and capacity/remainder handling. Company intellect, command behaviour, company rendering, and other commander features remain out of scope until their planned stages.
