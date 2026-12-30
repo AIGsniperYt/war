@@ -85,10 +85,35 @@ test.describe('WAR Gameplay', () => {
       await page.waitForTimeout(500);
     }
     
-    // Click the same canvas position where the soldier was placed.
-    await page.click('#battlefield', { position: soldierPosition });
+    // Read the soldier's current screen position so movement cannot make
+    // this UI test click an obsolete deployment coordinate.
+    const currentUnitPosition = await page.evaluate(() => {
+      const canvas = document.querySelector('#battlefield');
+      const world = window.world;
+      if (!canvas || !world) {
+        throw new Error('Battlefield or test world is unavailable');
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      let unitId = -1;
+      for (let i = 0; i < world.count; i++) {
+        if (world.alive[i]) {
+          unitId = i;
+          break;
+        }
+      }
+      if (unitId < 0) {
+        throw new Error('No living unit is available for the inspector test');
+      }
+
+      return {
+        x: world.x[unitId] + rect.width / 2,
+        y: world.y[unitId] + rect.height / 2,
+      };
+    });
+    await page.click('#battlefield', { position: currentUnitPosition });
     await page.waitForTimeout(100);
-    
+
     // Inspector should be visible
     const inspector = page.locator('#inspector');
     await expect(inspector).toBeVisible();

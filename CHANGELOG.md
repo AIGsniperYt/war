@@ -10,7 +10,7 @@
 - TypeScript `checkJs` is enabled for source JavaScript, with `strict: true` and `noImplicitAny: false`.
 - Documentation now distinguishes the 126 Node.js tests from the separate five-test Playwright browser suite and records the current dependency-audit findings (3 critical, 7 moderate, all development dependencies).
 - The first full-source `checkJs` run exposed 162 existing type diagnostics; the CI workflow runs the remaining quality checks even when typechecking fails.
-- Corrected two Playwright test setup errors: switch back to Controls before using the Start button, and select the inspector test unit at its actual placement coordinates.
+- Corrected Playwright setup: switch back to Controls before using Start, and select the inspector test unit using its current screen position rather than a stale deployment coordinate.
 
 
 ### M4 — Company/Leader System & AI Polish
