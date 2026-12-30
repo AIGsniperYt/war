@@ -58,6 +58,7 @@ export const STRATEGIC_DECAY_PER_SEC = 0.02; // 2%/sec exponential decay (half-l
 export const STRATEGIC_CAPTURE_PER_SEC = 1.0; // Value per second on capture point
 export const STRATEGIC_CASUALTY_PER_SEC = 0.5; // Value per death nearby
 export const STRATEGIC_STEER_WEIGHT = 0.3; // Steering blend weight (vs separation 1.0)
+export const STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS = 50; // Slow near the central capture objective
 
 // ============================================================================
 // MORALE / SUPPRESSION
