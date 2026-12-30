@@ -225,7 +225,7 @@ flowchart TD
 
 ### Stage 1B — Formation correctness
 
-<badge>Implemented on PR #6</badge>
+**Status: implemented on PR #6.**
 
 - [x] Resolve the leader index using both team and local formation ID.
 - [x] Replace the ambiguous `reassignLeader(state, fid)` contract with `reassignLeader(state, team, fid)`.
@@ -241,6 +241,21 @@ flowchart TD
 - Updated `formationBias()` to use the soldier's team plus its local formation ID. It now rejects invalid, dead, cross-team, or mismatched formation leaders instead of steering towards another team's leader.
 - Updated combat death handling to use the same shared index/reassignment helpers. A replacement must be alive and belong to the same team and formation; an empty formation stores leader `-1`. Formation membership and slot numbers are not reshuffled on leader death.
 - Added regression coverage for partial remainders, blue follower steering, team-local reassignment, and real combat deaths of red and blue leaders.
+
+```mermaid
+flowchart TD
+    A[Assign formations] --> B[Build team-local formation IDs]
+    B --> C[Resolve leader index using team and formation ID]
+    C --> D[Store initial leader]
+    E[Formation leader dies] --> F[Resolve the same team and formation]
+    F --> G{Living members remain?}
+    G -->|Yes| H[Assign first living member]
+    G -->|No| I[Set leader index to -1]
+    H --> J[Keep all existing member IDs and slots]
+    I --> J
+```
+
+**Verification:** GitHub Actions run [#52830353322](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52830353322) passed for commit `63f4cbc1b5aaf1cc58a2aa01c46e8df74a688db7`. All three CI jobs passed: source typecheck, lint plus the complete Node suite/headless benchmarks/format check, and Playwright browser tests.
 
 ### Stage 1C — Movement fallback
 
@@ -279,4 +294,4 @@ Do not rewrite all project documentation in this audit. Once Stage 1 establishes
 
 **Stage 1A has been implemented and verified on this same PR.** The full CI suite passed on commit `599f4cab0c403b37356ca3bdbaedf3dc41b2c0bb`: source typecheck, lint, Node tests (including headless performance benchmarks), and browser tests.
 
-**Stage 1B implementation is now present on this same PR.** Its code and regression tests are committed; CI verification for the updated branch is the remaining quality-gate item. No company/intellect/commander feature should be merged before Stage 1's movement and formation foundations meet their exit criteria.
+**Stage 1B is now implemented and verified on this same PR.** The complete CI suite passed on commit `63f4cbc1b5aaf1cc58a2aa01c46e8df74a688db7`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests. Proceed to Stage 1C (movement fallback) next. No company/intellect/commander feature should be merged before the remaining Stage 1 movement foundation meets its exit criteria.
