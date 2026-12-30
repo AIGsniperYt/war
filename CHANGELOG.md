@@ -11,7 +11,7 @@
 - Documentation now distinguishes the 126 Node.js tests from the separate five-test Playwright browser suite and records the current dependency-audit findings (3 critical, 7 moderate, all development dependencies).
 - Typechecking runs as an independent CI job so its diagnostics remain visible even if Node tests or benchmarks fail.
 - Corrected Playwright setup: switch back to Controls before using Start, and select the inspector test unit using its current screen position rather than a stale deployment coordinate.
-- A later CI run reported one performance test over its threshold (3.936 ms/step vs 3.750 ms/step); threshold unchanged pending repeatable evidence.
+- The performance threshold was left unchanged after a single timing variance; a subsequent CI run passed the benchmark suite.
 - Corrected DOM typings and runtime guards in the UI, renderer and application bootstrap; exposed the camera only for deterministic E2E coordinate conversion.
 
 

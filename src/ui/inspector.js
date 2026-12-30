@@ -99,8 +99,8 @@ export function buildInspector(inspector, id, state, uiState, callbacks) {
       }
       uiState.inspect[inspectKey] = target.checked;
       if (inspectKey === 'details') {
-        const details = inspector.querySelector<HTMLElement>('#insp-details');
-        if (details) {
+        const details = inspector.querySelector('#insp-details');
+        if (details instanceof HTMLElement) {
           details.style.display = target.checked ? 'block' : 'none';
         }
       }
@@ -127,7 +127,7 @@ export function updateInspector(inspector, id, state) {
   const speed = Math.hypot(state.vx[id], state.vy[id]);
   const teamName = state.team[id] === TEAM_RED ? 'Red' : 'Blue';
   const set = (sel, txt) => {
-    const el = inspector.querySelector<HTMLElement>(sel);
+    const el = inspector.querySelector(sel);
     if (el) {
       el.textContent = txt;
     }
@@ -157,12 +157,12 @@ export function updateInspector(inspector, id, state) {
   set('#insp-atarget', state.actionTargetId[id] >= 0 ? `#${state.actionTargetId[id]}` : 'none');
   set('#insp-flash', `${fmt(state.hitFlash[id], 2)}`);
 
-  const hpBar = inspector.querySelector<HTMLElement>('#insp-hp-bar');
-  const staBar = inspector.querySelector<HTMLElement>('#insp-sta-bar');
-  if (hpBar) {
+  const hpBar = inspector.querySelector('#insp-hp-bar');
+  const staBar = inspector.querySelector('#insp-sta-bar');
+  if (hpBar instanceof HTMLElement) {
     hpBar.style.width = `${hpPct * 100}%`;
   }
-  if (staBar) {
+  if (staBar instanceof HTMLElement) {
     staBar.style.width = `${staPct * 100}%`;
   }
 }

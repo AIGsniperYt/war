@@ -2,6 +2,9 @@
  * @typedef {Object} WorldState
  * @property {string} phase
  * @property {number} count
+ * @property {Float32Array} x
+ * @property {Float32Array} y
+ * @property {Uint8Array} alive
  * @property {Function} addSoldier
  * @property {Function} removeAt
  */

@@ -7,19 +7,17 @@
 /**
  * Return a required HTML element from a parent node.
  *
- * @template {HTMLElement} T
  * @param {ParentNode} parent
  * @param {string} selector
- * @returns {T}
+ * @returns {HTMLElement}
  */
 function requireElement(parent, selector) {
   const element = parent.querySelector(selector);
   if (!(element instanceof HTMLElement)) {
     throw new Error(`Required UI element not found: ${selector}`);
   }
-  return /** @type {T} */ (element);
+  return element;
 }
-
 /**
  * Initialize tab switching.
  *
@@ -29,9 +27,9 @@ function requireElement(parent, selector) {
  * @param {Function} callbacks.onBenchLog - Called when benchmark log clicked
  */
 export function initTabs(root, callbacks) {
-  const tabs = requireElement<HTMLDivElement>(root, '#tabs');
-  const tabControls = requireElement<HTMLDivElement>(root, '#tab-controls');
-  const tabBattles = requireElement<HTMLDivElement>(root, '#tab-battles');
+  const tabs = requireElement(root, '#tabs');
+  const tabControls = requireElement(root, '#tab-controls');
+  const tabBattles = requireElement(root, '#tab-battles');
 
   tabs.addEventListener('click', e => {
     const target = e.target;
@@ -39,7 +37,7 @@ export function initTabs(root, callbacks) {
       return;
     }
     const btn = target.closest('button[data-tab]');
-    if (!(btn instanceof HTMLButtonElement)) {
+    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.tab) {
       return;
     }
     const tab = btn.dataset.tab;
@@ -54,12 +52,13 @@ export function initTabs(root, callbacks) {
       return;
     }
     const btn = target.closest('button[data-preset]');
-    if (!(btn instanceof HTMLButtonElement)) {
+    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.preset) {
       return;
     }
     callbacks.onLoadPreset?.(btn.dataset.preset);
   });
 
-  const benchLogBtn = requireElement<HTMLButtonElement>(root, '#bench-log-btn');
+  /** @type {HTMLButtonElement} */
+  const benchLogBtn = requireElement(root, '#bench-log-btn');
   benchLogBtn.addEventListener('click', () => callbacks.onBenchLog?.());
 }
