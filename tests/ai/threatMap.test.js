@@ -107,7 +107,8 @@ test('threat.direction: threat ahead is penalised in the negative world quadrant
   );
 
   assert.ok(threatIndex >= 0, 'forward threat sample should be represented');
-  blueThreatGrid[threatIndex] = 10.0;
+  // Red soldiers read the red grid because it stores blue-team threats.
+  redThreatGrid[threatIndex] = 10.0;
 
   const state = {
     team: { 0: TEAM_RED },
