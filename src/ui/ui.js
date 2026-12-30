@@ -243,7 +243,7 @@ export function createUI(root, callbacks) {
       inspector.style.display = 'none';
       if (lastInspectorId !== -1) { inspector.innerHTML = ''; lastInspectorId = -1; }
     } else {
-      if (lastInspectorId !== selectedId) buildInspector(selectedId, simState);
+      if (lastInspectorId !== selectedId) buildInspector(inspector, selectedId, simState, state, { onClearSelection: callbacks.onClearSelection });
       updateInspector(inspector, selectedId, simState);
     }
   }
