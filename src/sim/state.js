@@ -5,6 +5,8 @@ import {
   PHASE_DEPLOYMENT,
   TEAM_RED,
   STRATEGIC_CELL_SIZE,
+  MORALE_BASE,
+  MORALE_NEARBY_RADIUS,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
 
@@ -51,6 +53,11 @@ export class WorldState {
     this.strategicGridWidth = gridW;
     this.strategicGridHeight = gridH;
 
+    // Morale (per soldier)
+    this.morale = new Float32Array(capacity);
+    this.morale.fill(MORALE_BASE);
+    this.nearbyDeathsThisTick = new Uint16Array(capacity);
+
     this.targetId.fill(-1);
     this.actionTargetId.fill(-1);
 
@@ -96,6 +103,8 @@ export class WorldState {
     this.actionDirY[i] = Math.sin(f);
     this.actionDidHit[i] = 0;
     this.hitFlash[i] = 0;
+    this.morale[i] = MORALE_BASE;
+    this.nearbyDeathsThisTick[i] = 0;
     this.cfg[i] = configIndex;
     return i;
   }
@@ -131,6 +140,8 @@ export class WorldState {
     this.actionDirY[dst] = this.actionDirY[src];
     this.actionDidHit[dst] = this.actionDidHit[src];
     this.hitFlash[dst] = this.hitFlash[src];
+    this.morale[dst] = this.morale[src];
+    this.nearbyDeathsThisTick[dst] = this.nearbyDeathsThisTick[src];
     this.cfg[dst] = this.cfg[src];
   }
 

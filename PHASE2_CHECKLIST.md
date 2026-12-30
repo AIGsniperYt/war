@@ -84,15 +84,23 @@ function applyStrategicSteer(state, i, steerX, steerY) {
 
 ---
 
-## Phase 2.2: Morale / Suppression
+## Phase 2.2: Morale / Suppression ✅ COMPLETE
 
-### Files to Modify
-- [ ] `src/sim/constants.js` - Add morale constants
-- [ ] `src/sim/state.js` - Add morale + nearbyDeathsThisTick
-- [ ] `src/sim/combat.js` - Increment nearbyDeathsThisTick on death
-- [ ] `src/sim/sim.js` - Dedicated morale update pass
-- [ ] `src/sim/ai.js` - applyMorale on reaction tick
-- [ ] `tests/ai/morale.test.js` - Unit tests
+### Files Modified
+- [x] `src/sim/constants.js` - Add morale constants
+- [x] `src/sim/state.js` - Add morale + nearbyDeathsThisTick
+- [x] `src/sim/combat.js` - Increment nearbyDeathsThisTick on death
+- [x] `src/sim/sim.js` - Dedicated morale update pass
+- [x] `src/sim/ai.js` - applyMorale on reaction tick
+- [x] `tests/ai/morale.test.js` - Unit tests (7 tests)
+
+### Verification
+- [x] All 46 tests pass (39 + 7 new morale)
+- [x] CI pipeline passes
+- [x] Performance improved:
+  - 100v100: 1.67ms/step (was 1.85)
+  - 200v200: 4.44ms/step (was 4.90)
+  - 500v500: 9.58ms/step (was 10.22)
 
 ### Constants
 ```javascript

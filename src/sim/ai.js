@@ -9,6 +9,8 @@ import {
   TEAM_RED,
   STRATEGIC_CELL_SIZE,
   STRATEGIC_STEER_WEIGHT,
+  MORALE_BASE,
+  MORALE_MIN,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
@@ -414,6 +416,14 @@ export function updateAI(state, spatial, dt) {
       const nad = nearestAllyDist + 1e-6;
       steerX += (nearestAllyDx / nad) * 0.7;
       steerY += (nearestAllyDy / nad) * 0.7;
+    }
+
+    // Apply morale on reaction tick (scales outputs, not thresholds)
+    if (decide) {
+      const m = state.morale[i];
+      steerX *= m;
+      steerY *= m;
+      state.targetCommit[i] *= m;
     }
 
     // Evaluate resulting steering vector against 16 candidate directions

@@ -9,6 +9,7 @@ import {
   ACTION_PHASE_WINDUP,
   ACTION_STRIKE,
   TEAM_RED,
+  MORALE_NEARBY_RADIUS,
 } from './constants.js';
 import { getAction } from './actions.js';
 import { angleDiff, distSq, normalize } from '../util/math.js';
@@ -96,6 +97,11 @@ function applyHit(state, attacker, target, action) {
     state.hp[target] -= action.damage;
     state.hitFlash[target] = 1;
     if (state.hp[target] <= 0 && state.alive[target]) {
+      const victimTeam = state.team[target];
+      const victimX = state.x[target];
+      const victimY = state.y[target];
+      const radiusSq = MORALE_NEARBY_RADIUS * MORALE_NEARBY_RADIUS;
+
       state.alive[target] = 0;
       state.hp[target] = 0;
       state.vx[target] = 0;
@@ -105,6 +111,16 @@ function applyHit(state, attacker, target, action) {
       state.targetId[target] = -1;
       if (state.team[attacker] === TEAM_RED) state.killsRed++;
       else state.killsBlue++;
+
+      // Increment nearby deaths for allies of the victim
+      for (let i = 0; i < state.count; i++) {
+        if (!state.alive[i] || state.team[i] !== victimTeam) continue;
+        const dx = state.x[i] - victimX;
+        const dy = state.y[i] - victimY;
+        if (dx * dx + dy * dy <= radiusSq) {
+          state.nearbyDeathsThisTick[i]++;
+        }
+      }
     }
   }
 

@@ -29,6 +29,12 @@ export const STRATEGIC_CAPTURE_PER_SEC = 1.0;
 export const STRATEGIC_CASUALTY_PER_SEC = 0.5;
 export const STRATEGIC_STEER_WEIGHT = 0.3;
 
+export const MORALE_BASE = 1.0;
+export const MORALE_MIN = 0.2;
+export const MORALE_CASUALTY_RATE_PER_SEC = 0.5;
+export const MORALE_RECOVERY_RATE_PER_SEC = 0.3;
+export const MORALE_NEARBY_RADIUS = 40;
+
 export const PHASE_DEPLOYMENT = 'deployment';
 export const PHASE_RUNNING = 'running';
 export const PHASE_ENDED = 'ended';
