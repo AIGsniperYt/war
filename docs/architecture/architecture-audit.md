@@ -5,7 +5,7 @@
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
 
-This document records the current architecture, verifies the proposed company/leader feature against the code, separates confirmed defects from design decisions, and defines the conditions for entering Stage 1.
+This document records the architecture baseline, verifies the proposed company/leader feature against the code, separates confirmed defects from design decisions, and records the conditions for completing Stage 1 and entering Stage 2.
 
 ## 1. Executive summary
 
@@ -15,7 +15,7 @@ The original audit found several movement-foundation defects: inconsistent strat
 
 The company fields and assignment method are present, but they are not part of the battle lifecycle or AI. There is no active company commander behaviour, company leader vision, company leader death handling, or company leader rendering. The code therefore does **not** currently implement the company/leader system described in some project documentation.
 
-**Recommendation:** fix and test the movement/grid/formation foundations before connecting the company layer. Then integrate companies as a higher-level command layer above the existing 10-soldier formation layer. A company command should give members a shared intent/objective; it should not make every member blindly chase the leader's exact position or remove each soldier's individual perception and local movement.
+**Recommendation:** retain the verified movement/grid/formation foundations while integrating companies as a higher-level command layer above the existing 10-soldier formation layer. A company command should give members a shared intent/objective; it should not make every member blindly chase the leader's exact position or remove each soldier's individual perception and local movement.
 
 ## 2. Current architecture and execution flow
 
@@ -51,7 +51,7 @@ flowchart TD
     K --> L{Winner?}
     L -->|No| F
     L -->|Yes| M[Battle ended]
-    M --> N[Reset to deployment]
+    M --> N[Reset to deployment and clear influence grids]
 ```
 
 Important lifecycle observation: `Simulation.startBattle()` calls `assignFormations(state)`, but does **not** call `WorldState.assignCompanies()`. The company assignment method is therefore not currently part of a real battle.
@@ -153,11 +153,9 @@ Severity is based on impact on the requested movement/company feature, not on ge
 | F-18 | **High** | Formation slots became stale when a leader died and a follower was promoted. | **Resolved in Stage 1 hardening:** the replacement becomes slot 0 and remaining living members are reindexed in stable state-array order; `formationBias()` excludes the leader from follower steering. Red and blue combat-death tests verify the new anchor and subsequent follower steering. |
 | F-19 | **Medium** | Objective-arrival coverage did not exercise incoming momentum. | **Resolved in Stage 1 hardening:** `movementFallback.test.js` starts an isolated soldier just outside the arrival radius with incoming velocity and checks that it settles inside the radius with decaying residual momentum. |
 
-### 4.1 Important distinction about the grids
+### 4.1 Historical coordinate-mapping defects
 
-The threat-grid issue is a world-coverage/origin problem: both threat writing and threat sampling currently use unshifted coordinates, so negative coordinates are simply outside the grid.
-
-The strategic-grid issue is a producer/consumer mismatch: strategic writes add a grid-centre offset, while strategic reads do not. These need a single documented world-to-grid conversion policy and tests in all four coordinate quadrants.
+Before Stage 1A, threat-grid writes and samples used unshifted coordinates, omitting negative world positions. Strategic writes and reads also used different coordinate origins. Stage 1A resolved both defects with a shared centred conversion policy and tests across all four coordinate quadrants.
 
 ## 5. Test and CI baseline
 
@@ -200,7 +198,7 @@ flowchart TD
 
 ## 7. Stage 1 implementation and verification record
 
-Stage 1A–1C were implemented in sequence on this branch. The records below describe the resulting behaviour and its regression coverage; the final hardening status is recorded after those implementation notes.
+Stage 1A–1C were implemented in sequence on this branch. The records below describe the resulting behaviour and its regression coverage; the foundation-hardening status is recorded after those implementation notes.
 
 ### Stage 1A — Coordinate mapping
 
@@ -283,7 +281,7 @@ flowchart TD
 - Enemy avoidance remains a separate steering influence. Inside the arrival radius, a real close-range avoidance vector can still produce movement; the arrival rule does not blanket-scale it to zero.
 - If the resulting steering vector is zero, movement magnitude is zero even though the threat scorer has a deterministic tie-break direction. This prevents unexplained drifting.
 - The existing directional-blocking test was corrected to advance the combat state machine directly. It is intended to test blocking, so it no longer lets the complete AI/physics loop change the controlled attack geometry.
-- Added `tests/ai/movementFallback.test.js` covering isolated movement over multiple ticks, no drift at the objective, avoidance outside and inside the arrival radius, and preservation of a populated strategic-grid gradient.
+- Added `tests/ai/movementFallback.test.js` covering isolated movement over multiple ticks, no drift at the objective, settling after approach with incoming momentum, avoidance outside and inside the arrival radius, and preservation of a populated strategic-grid gradient.
 
 ```mermaid
 flowchart TD
@@ -336,15 +334,14 @@ A feature is not complete merely because code compiles or a test passes. Each st
 7. **Regression/performance:** run Node tests, browser tests, and relevant benchmarks at representative army sizes.
 8. **Diff review:** inspect the complete branch diff for unrelated changes, stale comments, dead code, and test gaps.
 
-## 9. Documentation corrections to make after the implementation baseline is stable
+## 9. Remaining project documentation cleanup
 
-Do not rewrite all project documentation in this audit. Once Stage 1 establishes the true behaviour:
+These items are separate from Stage 1 foundation hardening and should be handled deliberately rather than expanding this change:
 
 - Update README status so it distinguishes working formations from the not-yet-integrated company command system.
 - Correct stale CI/typecheck statements against the latest workflow results.
 - Reconcile `docs/todo.md` and `PHASE2_CHECKLIST.md`; use one canonical roadmap/status source.
 - Fix duplicated file entries in the README project tree.
-- Rename test descriptions that claim a scale they do not actually instantiate.
 
 ## 10. Stage 0 exit decision
 
