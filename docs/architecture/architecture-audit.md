@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stage 0 and Stage 1A–1C are implemented on this branch. Stage 1 foundation hardening is in progress; final CI verification for the hardening changes is pending.  
+**Status:** Stage 0, Stage 1A–1C, and Stage 1 foundation hardening are complete on this branch. Full CI passed on commit `7aff8de88114a93d8367edd70c1ff7426d6d5f07` in run [#52851392117](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52851392117).  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -311,14 +311,14 @@ flowchart TD
 - [x] Remove duplicate typed-array allocations from the `WorldState` constructor.
 - [x] Correct the 50v50 strategic integration test name.
 - [x] Correct the formation-death flowchart and lifecycle comments.
-- [ ] Confirm formatting, all CI jobs, and a final PR-diff review on the latest hardening head.
+- [x] Confirm formatting, all CI jobs, and a final PR-diff review on the latest hardening head.
 
 The three hardening implementation commits are:
 - `b305082` — battle reset and formation leader promotion.
 - `5fdc4d4` — duplicate state allocation removal.
 - `0559568` — influence-grid lifecycle assertion cleanup.
 
-The latest CI attempt before this documentation update passed typecheck, lint, all 145 Node tests, benchmarks, and browser tests. Its only failure was Prettier on `tests/sim.test.js`; the formatting correction is now committed separately. A fresh full CI run is required before closing this checklist.
+GitHub Actions run [#52851392117](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52851392117) passed on commit `7aff8de88114a93d8367edd70c1ff7426d6d5f07`: blocking TypeScript `checkJs`, ESLint, the complete Node test suite, headless performance benchmarks, Prettier formatting, and Playwright browser tests. The Prettier failure found during this review was fixed to match the formatter's exact output. Benchmark thresholds were not changed; the subsequent benchmark run passed.
 
 ## 8. Quality gate for every later stage
 
@@ -352,4 +352,4 @@ These items are separate from Stage 1 foundation hardening and should be handled
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stage 1 implementation is complete.** Stage 2 — deterministic company assignment and capacity/remainder handling — remains blocked until the Stage 1 hardening checklist is fully verified on the latest PR head. Company intellect, command behaviour, company rendering, and other commander features remain out of scope.
+**Stage 1 implementation and foundation hardening are complete and verified.** The next planned milestone is Stage 2 — deterministic company assignment and capacity/remainder handling — which has not been started on this PR. Company intellect, command behaviour, company rendering, and other commander features remain out of scope until their planned stages.
