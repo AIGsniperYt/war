@@ -7,6 +7,7 @@ import {
   ACTION_KICK,
   ACTION_BLOCK,
   TEAM_RED,
+  TEAM_BLUE,
   STRATEGIC_CELL_SIZE,
   STRATEGIC_STEER_WEIGHT,
   MORALE_BASE,
@@ -14,6 +15,10 @@ import {
   THREAT_CELL_SIZE,
   THREAT_AVOID_WEIGHT,
   ARCHETYPES,
+  FORMATION_SLOT_RADIUS,
+  FORMATION_BIAS_WEIGHT,
+  FORMATION_MAX_DIST,
+  MAX_FORMATIONS_PER_TEAM,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
@@ -81,7 +86,7 @@ export function applyStrategicSteer(state, i, steerX, steerY) {
   return { steerX, steerY };
 }
 
-function formationSlotOffset(slot) {
+export function formationSlotOffset(slot) {
   const offset = slot - 4.5;
   return { x: 0, y: offset * FORMATION_SLOT_RADIUS };
 }
@@ -260,6 +265,11 @@ export function chooseAction(state, i, targetId, targetDist, targetAngDiff, neig
 export function updateAI(state, spatial, dt) {
   const count = state.count;
   const neighbors = [];
+
+  // Assign formations once per battle (after deployment)
+  if (state.redFormationCount === 0 && state.blueFormationCount === 0) {
+    assignFormations(state);
+  }
 
   for (let i = 0; i < count; i++) {
     if (!state.alive[i]) continue;
@@ -528,6 +538,11 @@ export function updateAI(state, spatial, dt) {
       steerY *= m;
       state.targetCommit[i] *= m;
     }
+
+    // Apply formation bias (gated by morale, melee, distance)
+    const { steerX: fx, steerY: fy } = formationBias(state, i, steerX, steerY);
+    steerX = fx;
+    steerY = fy;
 
     // Evaluate resulting steering vector against 16 candidate directions (with threat avoidance)
     const { bestDirX, bestDirY } = scoreDirectionsWithThreat(state, i, steerX, steerY);

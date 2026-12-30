@@ -9,12 +9,16 @@ import {
   ACTION_PHASE_WINDUP,
   ACTION_STRIKE,
   TEAM_RED,
+  TEAM_BLUE,
   MORALE_NEARBY_RADIUS,
   THREAT_CELL_SIZE,
   THREAT_STRIKE,
   THREAT_BARGE,
   THREAT_KICK,
   THREAT_BLOCK,
+  MAX_FORMATIONS_PER_TEAM,
+  STRATEGIC_CASUALTY_PER_SEC,
+  STRATEGIC_CELL_SIZE,
 } from './constants.js';
 import { getAction } from './actions.js';
 import { angleDiff, distSq, normalize } from '../util/math.js';
@@ -164,6 +168,37 @@ function applyHit(state, attacker, target, action) {
         const dy = state.y[i] - victimY;
         if (dx * dx + dy * dy <= radiusSq) {
           state.nearbyDeathsThisTick[i]++;
+        }
+      }
+
+      // If victim was a formation leader, reassign leadership
+      const victimFid = state.formationId[target];
+      if (victimFid >= 0) {
+        const teamOffset = victimTeam === TEAM_RED ? 0 : MAX_FORMATIONS_PER_TEAM;
+        const leaderIdx = victimFid + teamOffset;
+        if (state.formationLeader[leaderIdx] === target) {
+          // Find lowest-ID alive member of this formation
+          let newLeader = -1;
+          for (let i = 0; i < state.count; i++) {
+            if (state.alive[i] && state.team[i] === victimTeam && state.formationId[i] === victimFid) {
+              newLeader = i;
+              break;
+            }
+          }
+          state.formationLeader[leaderIdx] = newLeader;
+        }
+      }
+
+      // Add casualty value to own team's strategic grid
+      const casualtyValue = STRATEGIC_CASUALTY_PER_SEC * (1/60); // per-tick value (assuming FIXED_DT)
+      const gx = Math.floor(victimX / STRATEGIC_CELL_SIZE) + Math.floor(state.strategicGridWidth / 2);
+      const gy = Math.floor(victimY / STRATEGIC_CELL_SIZE) + Math.floor(state.strategicGridHeight / 2);
+      if (gx >= 0 && gx < state.strategicGridWidth && gy >= 0 && gy < state.strategicGridHeight) {
+        const idx = gy * state.strategicGridWidth + gx;
+        if (victimTeam === TEAM_RED) {
+          state.redStrategicGrid[idx] += casualtyValue;
+        } else {
+          state.blueStrategicGrid[idx] += casualtyValue;
         }
       }
     }

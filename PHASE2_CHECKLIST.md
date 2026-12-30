@@ -283,11 +283,12 @@ export const ARCHETYPES = [
 ### Files Modified
 - [x] `src/sim/constants.js` - Formation constants
 - [x] `src/sim/state.js` - Formation fields (per-team leaders)
-- [x] `src/sim/ai.js` - assignFormations, reassignLeader, formationBias
-- [x] `tests/ai/formation.test.js` - Unit tests (tests integrated into other test files)
+- [x] `src/sim/ai.js` - assignFormations, reassignLeader, formationBias, formationSlotOffset
+- [x] `src/sim/combat.js` - Leader reassignment on death, strategic casualty value
+- [x] `tests/ai/formation.test.js` - Unit tests (10 tests)
 
 ### Verification
-- [x] All 61 tests pass (52 + formation functions integrated)
+- [x] All 71 tests pass (61 + 10 new formation)
 - [x] CI pipeline passes
 - [x] Performance maintained
 
