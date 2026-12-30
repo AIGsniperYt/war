@@ -266,11 +266,7 @@ export function createUI(root, callbacks) {
     const phaseChanged = simState.phase !== lastPhase;
     const pauseChanged = paused !== lastPaused;
 
-    if (
-      now - lastStatsUpdate >= STATS_UPDATE_INTERVAL_MS ||
-      phaseChanged ||
-      pauseChanged
-    ) {
+    if (now - lastStatsUpdate >= STATS_UPDATE_INTERVAL_MS || phaseChanged || pauseChanged) {
       const stats = simState.stats();
       const statsMarkup = `
         <strong style="color:var(--red)">Red</strong> ${stats.redAlive}/${stats.redTotal} alive &nbsp;|&nbsp;
