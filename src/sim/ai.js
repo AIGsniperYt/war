@@ -29,6 +29,7 @@ import {
   TEAM_BLUE,
   STRATEGIC_CELL_SIZE,
   STRATEGIC_STEER_WEIGHT,
+  STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS,
   MORALE_BASE,
   MORALE_MIN,
   THREAT_CELL_SIZE,
@@ -558,6 +559,8 @@ function computeSteering(state, i, input) {
 
   let steerX = 0,
     steerY = 0;
+  let usesCenterObjectiveFallback = false;
+  let centerObjectiveDistance = Infinity;
   const curSpeed = Math.hypot(state.vx[i], state.vy[i]);
   const curDirX = curSpeed > 1e-6 ? state.vx[i] / curSpeed : Math.cos(state.facing[i]);
   const curDirY = curSpeed > 1e-6 ? state.vy[i] / curSpeed : Math.sin(state.facing[i]);
@@ -584,6 +587,18 @@ function computeSteering(state, i, input) {
     const { steerX: sx, steerY: sy } = applyStrategicSteer(state, i, steerX, steerY);
     steerX = sx;
     steerY = sy;
+
+    // A flat strategic grid gives an isolated soldier no direction. In that
+    // case, use the central capture point as a deterministic fallback.
+    if (Math.hypot(steerX, steerY) < 1e-6) {
+      usesCenterObjectiveFallback = true;
+      centerObjectiveDistance = Math.hypot(state.x[i], state.y[i]);
+      if (centerObjectiveDistance > STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS) {
+        const invDistance = 1 / centerObjectiveDistance;
+        steerX -= state.x[i] * invDistance * STRATEGIC_STEER_WEIGHT;
+        steerY -= state.y[i] * invDistance * STRATEGIC_STEER_WEIGHT;
+      }
+    }
   }
 
   if (curSpeed > 1) {
@@ -675,8 +690,20 @@ function computeSteering(state, i, input) {
     else moveMag = 0.1;
     if (bestDirX !== 0 || bestDirY !== 0) state.desiredFacing[i] = Math.atan2(bestDirY, bestDirX);
   } else {
-    moveMag = 0;
-    state.desiredFacing[i] = state.facing[i] + dt * 0.8;
+    const steeringMagnitude = Math.hypot(steerX, steerY);
+    if (steeringMagnitude < 1e-6) {
+      // Do not let the threat scorer's tie-break direction create movement
+      // when there is no actual steering objective or local influence.
+      moveMag = 0;
+    } else if (usesCenterObjectiveFallback) {
+      // Ease into the central objective instead of orbiting or overshooting it.
+      moveMag = clamp(centerObjectiveDistance / STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS, 0, 1);
+    }
+    if (moveMag > 0 && (bestDirX !== 0 || bestDirY !== 0)) {
+      state.desiredFacing[i] = Math.atan2(bestDirY, bestDirX);
+    } else {
+      state.desiredFacing[i] = state.facing[i];
+    }
   }
 
   state.moveX[i] = bestDirX * moveMag;
