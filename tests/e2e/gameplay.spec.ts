@@ -1,0 +1,92 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('WAR Gameplay', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('http://localhost:5173');
+    // Wait for the game to load
+    await page.waitForSelector('#battlefield');
+    await page.waitForSelector('#ui');
+  });
+
+  test('loads and shows deployment UI', async ({ page }) => {
+    // Check that the UI panel is visible
+    await expect(page.locator('.panel')).toBeVisible();
+    await expect(page.locator('.title')).toHaveText('WAR SANDBOX');
+    
+    // Check tabs
+    await expect(page.locator('[data-tab="controls"]')).toBeVisible();
+    await expect(page.locator('[data-tab="battles"]')).toBeVisible();
+  });
+
+  test('can place soldiers in deployment phase', async ({ page }) => {
+    const canvas = page.locator('#battlefield');
+    
+    // Click to place a red soldier
+    await canvas.click({ position: { x: 100, y: 100 } });
+    
+    // Wait a moment for the simulation to update
+    await page.waitForTimeout(100);
+    
+    // Check that the soldier was placed
+    const stats = await page.evaluate(() => window.world?.stats?.());
+    expect(stats.redTotal).toBeGreaterThan(0);
+  });
+
+  test('can switch to battles tab and load preset', async ({ page }) => {
+    // Click Battles tab
+    await page.click('[data-tab="battles"]');
+    await expect(page.locator('#tab-battles')).toBeVisible();
+    
+    // Click a preset
+    await page.click('[data-preset="skirmish-100"]');
+    await page.waitForTimeout(500);
+    
+    // Verify soldiers were placed
+    const stats = await page.evaluate(() => window.world?.stats?.());
+    expect(stats.redTotal + stats.blueTotal).toBeGreaterThan(0);
+  });
+
+  test('can start battle and pause', async ({ page }) => {
+    // Load a small preset first
+    await page.click('[data-tab="battles"]');
+    await page.click('[data-preset="skirmish-100"]');
+    await page.waitForTimeout(500);
+    
+    // Start battle
+    await page.click('#start-btn');
+    await page.waitForTimeout(100);
+    
+    // Check battle is running
+    await expect(page.locator('#banner')).toContainText('Battle running');
+    
+    // Pause
+    await page.click('#pause-btn');
+    await expect(page.locator('#banner')).toContainText('Paused');
+    
+    // Resume
+    await page.click('#pause-btn');
+    await expect(page.locator('#banner')).toContainText('Battle running');
+  });
+
+  test('inspector shows unit details on click', async ({ page }) => {
+    // Place a soldier
+    await page.click('#battlefield', { position: { x: 200, y: 200 } });
+    await page.waitForTimeout(100);
+    
+    // Start battle
+    const startBtn = page.locator('#start-btn');
+    if (await startBtn.isVisible()) {
+      await page.click('#start-btn');
+      await page.waitForTimeout(500);
+    }
+    
+    // Click on the soldier to inspect
+    await page.click('#battlefield', { position: { x: 100, y: 100 } });
+    await page.waitForTimeout(100);
+    
+    // Inspector should be visible
+    const inspector = page.locator('#inspector');
+    await expect(inspector).toBeVisible();
+    await expect(inspector.locator('.title')).toContainText('UNIT INSPECTOR');
+  });
+});
