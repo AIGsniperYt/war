@@ -144,23 +144,27 @@ export function createUI(root, callbacks) {
   );
 
   // Inspector checkbox handlers
-  inspector.addEventListener('change', e => {
-    const target = e.target;
-    if (!(target instanceof HTMLInputElement)) {
-      return;
-    }
-    const inspectKey = target.dataset.inspect;
-    if (!inspectKey) {
-      return;
-    }
-    state.inspect[inspectKey] = target.checked;
-    if (inspectKey === 'details') {
-      const details = inspector.querySelector('#insp-details');
-      if (details instanceof HTMLElement) {
-        details.style.display = target.checked ? 'block' : 'none';
+  inspector.addEventListener(
+    'change',
+    e => {
+      const target = e.target;
+      if (!(target instanceof HTMLInputElement)) {
+        return;
       }
-    }
-  }, { signal });
+      const inspectKey = target.dataset.inspect;
+      if (!inspectKey) {
+        return;
+      }
+      state.inspect[inspectKey] = target.checked;
+      if (inspectKey === 'details') {
+        const details = inspector.querySelector('#insp-details');
+        if (details instanceof HTMLElement) {
+          details.style.display = target.checked ? 'block' : 'none';
+        }
+      }
+    },
+    { signal }
+  );
 
   const state = {
     team: TEAM_RED,
@@ -178,58 +182,74 @@ export function createUI(root, callbacks) {
     });
   }
 
-  teamRow.addEventListener('click', e => {
-    const target = e.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const btn = target.closest('button[data-team]');
-    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.team) {
-      return;
-    }
-    state.team = btn.dataset.team === 'blue' ? TEAM_BLUE : TEAM_RED;
-    setActive(teamRow, 'team', btn.dataset.team);
-    callbacks.onChange?.(state);
-  }, { signal });
+  teamRow.addEventListener(
+    'click',
+    e => {
+      const target = e.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const btn = target.closest('button[data-team]');
+      if (!(btn instanceof HTMLButtonElement) || !btn.dataset.team) {
+        return;
+      }
+      state.team = btn.dataset.team === 'blue' ? TEAM_BLUE : TEAM_RED;
+      setActive(teamRow, 'team', btn.dataset.team);
+      callbacks.onChange?.(state);
+    },
+    { signal }
+  );
 
-  brushRow.addEventListener('click', e => {
-    const target = e.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const btn = target.closest('button[data-brush]');
-    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.brush) {
-      return;
-    }
-    state.brush = parseInt(btn.dataset.brush, 10);
-    setActive(brushRow, 'brush', state.brush);
-    callbacks.onChange?.(state);
-  }, { signal });
+  brushRow.addEventListener(
+    'click',
+    e => {
+      const target = e.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const btn = target.closest('button[data-brush]');
+      if (!(btn instanceof HTMLButtonElement) || !btn.dataset.brush) {
+        return;
+      }
+      state.brush = parseInt(btn.dataset.brush, 10);
+      setActive(brushRow, 'brush', state.brush);
+      callbacks.onChange?.(state);
+    },
+    { signal }
+  );
 
-  modeRow.addEventListener('click', e => {
-    const target = e.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const btn = target.closest('button[data-mode]');
-    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.mode) {
-      return;
-    }
-    state.mode = btn.dataset.mode;
-    setActive(modeRow, 'mode', state.mode);
-    callbacks.onChange?.(state);
-  }, { signal });
+  modeRow.addEventListener(
+    'click',
+    e => {
+      const target = e.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const btn = target.closest('button[data-mode]');
+      if (!(btn instanceof HTMLButtonElement) || !btn.dataset.mode) {
+        return;
+      }
+      state.mode = btn.dataset.mode;
+      setActive(modeRow, 'mode', state.mode);
+      callbacks.onChange?.(state);
+    },
+    { signal }
+  );
 
   startBtn.addEventListener('click', () => callbacks.onStart?.(), { signal });
   pauseBtn.addEventListener('click', () => callbacks.onPause?.(), { signal });
   resetBtn.addEventListener('click', () => callbacks.onReset?.(), { signal });
   clearBtn.addEventListener('click', () => callbacks.onClear?.(), { signal });
-  debugBtn.addEventListener('click', () => {
-    state.debug = !state.debug;
-    debugBtn.classList.toggle('active', state.debug);
-    debugBtn.setAttribute('aria-pressed', String(state.debug));
-    callbacks.onDebug?.(state.debug);
-  }, { signal });
+  debugBtn.addEventListener(
+    'click',
+    () => {
+      state.debug = !state.debug;
+      debugBtn.classList.toggle('active', state.debug);
+      debugBtn.setAttribute('aria-pressed', String(state.debug));
+      callbacks.onDebug?.(state.debug);
+    },
+    { signal }
+  );
 
   const STATS_UPDATE_INTERVAL_MS = 100;
   let lastStatsUpdate = -Infinity;
