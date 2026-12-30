@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stage 0 and Stage 1A complete. Stage 1A passed the full GitHub Actions CI suite on commit `599f4cab0c403b37356ca3bdbaedf3dc41b2c0bb` (30 December 2026).  
+**Status:** Stage 0 and Stage 1A–1C are implemented on this branch. Stage 1 foundation hardening is in progress; final CI verification for the hardening changes is pending.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -11,7 +11,7 @@ This document records the current architecture, verifies the proposed company/le
 
 WAR already has a useful foundation: a fixed-step simulation, a structure-of-arrays world state, spatial queries, per-soldier perception and steering, local formations, collision handling, and a rendering layer that is separate from simulation logic.
 
-The observed 500v500 movement problem is not explained by one isolated parameter. The current AI has no company-level objective or commander command loop, the strategic steering path is effectively disabled in one of its key cases, and the strategic/threat grids do not consistently map the full negative-and-positive world coordinate space. The existing 10-soldier formation layer also has a team-indexing defect for blue soldiers.
+The original audit found several movement-foundation defects: inconsistent strategic/threat grid mapping, disabled movement for isolated soldiers, and incorrect blue-team formation-leader lookup. Stage 1A–1C corrected those issues. The subsequent Stage 1 hardening changes also clear influence grids at battle lifecycle boundaries, rebuild formation slots after leader promotion, and test objective arrival with incoming momentum. Company-level objectives and commander behaviour remain unimplemented by design.
 
 The company fields and assignment method are present, but they are not part of the battle lifecycle or AI. There is no active company commander behaviour, company leader vision, company leader death handling, or company leader rendering. The code therefore does **not** currently implement the company/leader system described in some project documentation.
 
@@ -39,7 +39,8 @@ The simulation is mostly data-oriented: soldier properties are held in typed arr
 flowchart TD
     A[Deployment] --> B[Simulation.startBattle]
     B --> C[Snapshot deployment and reset dynamic soldier state]
-    C --> D[assignFormations]
+    C --> C2[Clear strategic and threat influence grids]
+    C2 --> D[assignFormations]
     D --> E[Running battle]
     E --> F[SpatialHash rebuild]
     F --> G[updateAI]
@@ -129,24 +130,28 @@ For a 500v500 battle this means five company commanders per team. The existing 1
 
 Severity is based on impact on the requested movement/company feature, not on general project quality.
 
-| ID | Severity | Finding | Evidence / consequence |
+| ID | Severity | Finding | Evidence / consequence / current status |
 |---|---|---|---|
 | F-01 | **Blocker** | Company assignment is not wired into battle startup. | `WorldState.assignCompanies()` exists in `state.js`, but `Simulation.startBattle()` only invokes `assignFormations()`. |
 | F-02 | **Blocker** | Company data is not consumed by the AI. | The current AI update/steering path does not read `companyId`, `companySlot`, company leaders, or company intellect. The fields currently have no gameplay effect. |
-| F-03 | **High** | Strategic movement is disabled when a soldier has neither a target nor nearby allies. | `computeSteering()` applies strategic steering in the no-target/no-ally branch, but later sets `moveMag = 0` in that same branch. The computed direction is therefore written as zero movement. |
-| F-04 | **High** | Strategic grid writer and reader use different coordinate origins. | Strategic values are written with a centre offset in `sim.js` and `combat.js`; `applyStrategicSteer()` reads world coordinates without that offset. Soldiers can sample the wrong cells. **Stage 1A:** corrected on PR #6 using the shared centred conversion. |
-| F-05 | **High** | Threat grids do not cover negative world coordinates. | `addThreat()` and `scoreDirectionsWithThreat()` use `floor(worldCoordinate / cellSize)` without a centre offset. The two operations are internally consistent with each other, but negative world-space cells fall outside the allocated grid and are omitted. **Stage 1A:** corrected on PR #6; threat samples outside the allocated grid now incur no recorded-threat penalty but remain valid movement candidates. |
-| F-06 | **High** | Blue soldiers resolve formation leaders using the red team's indices. | `assignFormations()` numbers formation IDs locally for each team and stores blue leaders at `MAX_FORMATIONS_PER_TEAM + fid`. `formationBias()` does not add the blue team offset, so a blue soldier with formation ID 0 reads the red leader at index 0. |
-| F-07 | **High** | Formation leader reassignment helper has an ambiguous team contract. | `reassignLeader(state, fid)` receives no team argument and cannot safely distinguish red formation 0 from blue formation 0. Death handling in `combat.js` separately performs a team-aware replacement; the exported helper's contract and use should be reconciled. |
+| F-03 | **High** | Strategic movement was disabled when a soldier had neither a target nor nearby allies. | Original defect: `computeSteering()` computed a steering direction but set `moveMag = 0`. **Resolved in Stage 1C:** isolated soldiers receive a deterministic central-objective fallback when no strategic gradient exists; zero steering no longer creates arbitrary movement. |
+| F-04 | **High** | Strategic grid writer and reader used different coordinate origins. | Original defect: strategic reads and writes could address different cells. **Resolved in Stage 1A:** shared centred conversion is used for strategic reads and writes. |
+| F-05 | **High** | Threat grids did not cover negative world coordinates. | Original defect: negative-space threat writes were omitted. **Resolved in Stage 1A:** threat writes and samples use the shared centred mapping; out-of-grid candidate directions remain eligible. |
+| F-06 | **High** | Blue soldiers resolved formation leaders using the red team's indices. | Original defect: blue formation ID 0 could resolve the red team's leader 0. **Resolved in Stage 1B:** `formationLeaderIndex(team, formationId)` is shared by formation steering, reassignment and combat death handling; blue follower steering is regression-tested. |
+| F-07 | **High** | Formation leader reassignment originally had an ambiguous team contract. | Original defect: `reassignLeader(state, fid)` could not distinguish same-numbered formations on opposing teams. **Resolved in Stage 1B:** the API is team-aware (`reassignLeader(state, team, fid)`) and combat uses the same shared reassignment helper. |
 | F-08 | **High** | Company assignment drops small remainders. | `assignCompanies()` stops when the final group has fewer than 20 members. Those soldiers retain `companyId = -1`. This violates the requirement that every deployed soldier belongs to a company. |
 | F-09 | **High** | Company metadata only has room for five companies per team. | `COMPANIES_PER_SIDE` and `MAX_COMPANIES_PER_TEAM` are 5, and company leader/intellect arrays are length 5, while `MAX_SOLDIERS` is 6000 overall. Assignments beyond the fixed array capacity can produce company IDs without a corresponding leader/intellect slot. |
 | F-10 | **High** | Company intellect assignment is non-deterministic. | `assignCompanies()` uses `Math.random()`. It is not currently called by the battle loop, but integrating it unchanged would violate the README's deterministic/replay claim. |
 | F-11 | **High** | Company commander death/replacement is not implemented. | `combat.js` replaces formation leaders on death, but contains no company leader replacement or company-empty handling. |
 | F-12 | **High** | Company commanders have no special perception or rendering. | `canSee()` uses the normal per-soldier config; `drawSoldiers()` draws only team-coloured soldier triangles. There is no company leader marker or commander inspector data. |
-| F-13 | **Medium** | Existing tests do not assert the critical behaviour they appear to cover. | The threat-direction test only checks that numeric directions are returned; it does not prove the chosen direction avoids the threatened cell. The strategic tests do not test world-to-grid mapping or movement in the no-target/no-ally case. The blue formation test verifies array assignment but not the blue follower's actual leader lookup. |
-| F-14 | **Medium** | The test named for a 500v500 strategic integration scenario is actually 50v50. | Its nested loops add 50 soldiers per team. It checks finite values, not 500v500 performance or movement correctness. |
-| F-15 | **Medium** | Project documentation overstates or contradicts implementation status. | README says the company/leader system is complete and also reports eight typecheck diagnostics; the audited main commit's latest CI run is green after the typecheck-fix commit. `docs/todo.md` marks companies complete while listing leader intellect/visuals/positioning as future work. `PHASE2_CHECKLIST.md` contains unchecked tests and outdated examples despite completed headings. |
-| F-16 | **Low** | `WorldState` constructor contains duplicate typed-array initialisation blocks. | Several soldier arrays are allocated and then immediately reallocated under the same property names. This does not appear to change runtime values, but causes avoidable allocations and makes state ownership harder to audit. |
+| F-13 | **Medium** | The original tests did not assert several critical behaviours. | Original gaps: threat avoidance, grid mapping, isolated movement and blue follower leader lookup lacked behavioural assertions. **Addressed in Stage 1A–1C:** regression tests now exercise threat avoidance, coordinate reads/writes, isolated movement, objective arrival and blue follower steering. |
+| F-14 | **Medium** | A strategic integration test was labelled 500v500 despite creating 50v50. | **Resolved in Stage 1 hardening:** the test is accurately named `50v50`; 500v500 performance remains covered by the separate headless benchmark. |
+| F-15 | **Medium** | Project-wide documentation has historically overstated or contradicted implementation status. | The original audit found inconsistent README, `docs/todo.md` and `PHASE2_CHECKLIST.md` status. This audit now records Stage 1 implementation and hardening accurately; remaining project-wide roadmap reconciliation is a separate documentation task, not a Stage 1 movement blocker. |
+| F-16 | **Low** | `WorldState` constructor contained duplicate typed-array initialisation blocks. | **Resolved in Stage 1 hardening:** each soldier state array is now allocated once in the constructor. |
+
+| F-17 | **High** | Influence grids were not consistently reset between battle lifecycle transitions. | **Resolved in Stage 1 hardening:** `WorldState.clearInfluenceGrids()` is called by `startBattle()`, `restoreDeployment()` and `clearAll()`. `tests/sim.test.js` verifies all four strategic/threat grids are cleared on restart, deployment reset and clear. |
+| F-18 | **High** | Formation slots became stale when a leader died and a follower was promoted. | **Resolved in Stage 1 hardening:** the replacement becomes slot 0 and remaining living members are reindexed in stable state-array order; `formationBias()` excludes the leader from follower steering. Red and blue combat-death tests verify the new anchor and subsequent follower steering. |
+| F-19 | **Medium** | Objective-arrival coverage did not exercise incoming momentum. | **Resolved in Stage 1 hardening:** `movementFallback.test.js` starts an isolated soldier just outside the arrival radius with incoming velocity and checks that it settles inside the radius with decaying residual momentum. |
 
 ### 4.1 Important distinction about the grids
 
@@ -193,9 +198,9 @@ flowchart TD
 - Store commander references as indices only while the lifecycle guarantees those indices cannot be compacted. Otherwise introduce stable soldier IDs or rebuild all references after swap-remove.
 - Do not let rendering mutate simulation state. The renderer should only read company/leader metadata.
 
-## 7. Stage 1 entry order
+## 7. Stage 1 implementation and verification record
 
-The next stage should be split into small, testable corrections. Do not introduce company behaviour until the movement foundation is verified.
+Stage 1A–1C were implemented in sequence on this branch. The records below describe the resulting behaviour and its regression coverage; the final hardening status is recorded after those implementation notes.
 
 ### Stage 1A — Coordinate mapping
 
@@ -239,7 +244,7 @@ flowchart TD
 - Updated `assignFormations()` to reset derived formation state before assignment and build team-local formation IDs deterministically.
 - Remainder rule: every non-empty remainder of one to nine members forms a partial formation. The first member in stable state-array order is its leader; all following members receive slots in that same order. No living member is left with `formationId = -1`.
 - Updated `formationBias()` to use the soldier's team plus its local formation ID. It now rejects invalid, dead, cross-team, or mismatched formation leaders instead of steering towards another team's leader.
-- Updated combat death handling to use the same shared index/reassignment helpers. A replacement must be alive and belong to the same team and formation; an empty formation stores leader `-1`. Formation membership and slot numbers are not reshuffled on leader death.
+- Updated combat death handling to use the same shared index/reassignment helpers. A replacement must be alive and belong to the same team and formation; an empty formation stores leader `-1`. On promotion, the replacement becomes slot 0 and the remaining living members receive contiguous slots in stable state-array order. The promoted leader is excluded from follower steering.
 - Added regression coverage for partial remainders, blue follower steering, team-local reassignment, and real combat deaths of red and blue leaders.
 
 ```mermaid
@@ -251,7 +256,7 @@ flowchart TD
     F --> G{Living members remain?}
     G -->|Yes| H[Assign first living member]
     G -->|No| I[Set leader index to -1]
-    H --> J[Keep all existing member IDs and slots]
+    H --> J[Reindex living members; promoted leader is slot 0]
     I --> J
 ```
 
@@ -267,7 +272,7 @@ flowchart TD
 - [x] Keep local enemy avoidance active inside and outside the arrival radius; do not scale away genuine avoidance steering.
 - [x] Prevent the threat scorer's tie-break direction from creating movement when the combined steering vector is zero.
 - [x] Leave physics acceleration, damping, collision and separation integration unchanged.
-- [x] Add multi-tick movement tests for sparse opposing soldiers, objective arrival, close-enemy avoidance, and strategic gradients.
+- [x] Add multi-tick movement tests for sparse opposing soldiers, objective arrival, incoming-momentum settling, close-enemy avoidance, and strategic gradients.
 - [x] Optimise the fallback checks with squared magnitudes and a precomputed squared arrival radius; do not relax benchmark thresholds.
 
 **Stage 1C implementation record (PR #6)**
@@ -299,7 +304,24 @@ flowchart TD
 
 **Verification:** GitHub Actions run [#52833744786](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52833744786) passed for commit `8cd2640dcd687731b523e86b59b86213830351ef`. All three CI jobs passed: blocking source typecheck; lint, complete Node tests, headless benchmarks and formatting; and Playwright browser tests.
 
-**Stage 1 exit criteria:** all met. Grid conversion is symmetric and bounded; threat avoidance is behaviourally tested; both teams use their own formation leaders; isolated soldiers move toward a valid objective; objective arrival and local avoidance are tested; full CI is green.
+**Stage 1 implementation exit criteria:** met. Grid conversion is symmetric and bounded; threat avoidance is behaviourally tested; both teams use their own formation leaders; isolated soldiers move toward a valid objective; objective arrival and local avoidance are tested. The separate hardening closure check below records the latest full-CI result.
+
+### Stage 1 foundation hardening
+
+- [x] Clear strategic and threat influence grids on battle start, deployment restoration, and clear.
+- [x] Rebuild surviving formation slots when a formation leader is promoted; exclude the leader from follower steering.
+- [x] Test objective arrival after approaching with incoming momentum.
+- [x] Remove duplicate typed-array allocations from the `WorldState` constructor.
+- [x] Correct the 50v50 strategic integration test name.
+- [x] Correct the formation-death flowchart and lifecycle comments.
+- [ ] Confirm formatting, all CI jobs, and a final PR-diff review on the latest hardening head.
+
+The three hardening implementation commits are:
+- `b305082` — battle reset and formation leader promotion.
+- `5fdc4d4` — duplicate state allocation removal.
+- `0559568` — influence-grid lifecycle assertion cleanup.
+
+The latest CI attempt before this documentation update passed typecheck, lint, all 145 Node tests, benchmarks, and browser tests. Its only failure was Prettier on `tests/sim.test.js`; the formatting correction is now committed separately. A fresh full CI run is required before closing this checklist.
 
 ## 8. Quality gate for every later stage
 
@@ -334,4 +356,4 @@ Do not rewrite all project documentation in this audit. Once Stage 1 establishes
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stage 1 is complete.** The next milestone is Stage 2 — deterministic company assignment and capacity/remainder handling. Company intellect, command behaviour, company rendering, and other commander features remain out of scope until their planned stages.
+**Stage 1 implementation is complete.** Stage 2 — deterministic company assignment and capacity/remainder handling — remains blocked until the Stage 1 hardening checklist is fully verified on the latest PR head. Company intellect, command behaviour, company rendering, and other commander features remain out of scope.
