@@ -11,32 +11,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
-      
+
       - name: Install dependencies
         run: npm ci
-      
+
       - name: Run linter
         run: npm run lint
-      
 
-      - name: Run tests
+      - name: Run complete Node test suite
         run: npm test
-      
+
       - name: Run benchmarks
         run: npm run bench:headless
-      
-      - name: Check formatting
-        run: npx prettier --check "src/**/*.js" "tests/**/*.js" "scripts/**/*.js"
 
+      - name: Check formatting (JavaScript, TypeScript tests, and CSS)
+        run: npm run format:check
 
   typecheck:
-    name: TypeScript checkJs
+    name: TypeScript checkJs (blocking)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,14 +48,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run typecheck (temporarily non-blocking)
-        id: typecheck
-        continue-on-error: true
+      - name: Run blocking source typecheck
         run: npm run typecheck
-
-      - name: Report typecheck warning
-        if: steps.typecheck.outcome == 'failure'
-        run: echo "::warning::TypeScript diagnostics remain. Typechecking is temporarily non-blocking; restore blocking behaviour after resolving them."
 
   browser-test:
     runs-on: ubuntu-latest
@@ -65,18 +57,18 @@ jobs:
       PLAYWRIGHT_BROWSERS_PATH: 0
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
-      
+
       - name: Install dependencies
         run: npm ci
-      
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
-      
+
       - name: Run browser tests
-        run: npx playwright test tests/e2e/gameplay.spec.ts
+        run: npm run test:browser
