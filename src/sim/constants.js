@@ -23,6 +23,12 @@ export const DEFAULT_AGGRESSION = 0.5;
 export const SPATIAL_CELL_SIZE = 36;
 export const MAX_SOLDIERS = 6000;
 
+export const STRATEGIC_CELL_SIZE = 200;
+export const STRATEGIC_DECAY_PER_SEC = 0.02;
+export const STRATEGIC_CAPTURE_PER_SEC = 1.0;
+export const STRATEGIC_CASUALTY_PER_SEC = 0.5;
+export const STRATEGIC_STEER_WEIGHT = 0.3;
+
 export const PHASE_DEPLOYMENT = 'deployment';
 export const PHASE_RUNNING = 'running';
 export const PHASE_ENDED = 'ended';

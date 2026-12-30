@@ -6,6 +6,9 @@ import {
   ACTION_BARGE,
   ACTION_KICK,
   ACTION_BLOCK,
+  TEAM_RED,
+  STRATEGIC_CELL_SIZE,
+  STRATEGIC_STEER_WEIGHT,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
@@ -38,6 +41,39 @@ function normalizeAngle(a) {
   let r = a % TWO_PI;
   if (r < 0) r += TWO_PI;
   return r;
+}
+
+export function strategicGradient(grid, gx, gy, gridW, gridH) {
+  let bestVal = 0;
+  let bestX = 0;
+  let bestY = 0;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = Math.max(0, Math.min(gridW - 1, gx + dx));
+      const ny = Math.max(0, Math.min(gridH - 1, gy + dy));
+      const v = grid[ny * gridW + nx];
+      if (v > bestVal) {
+        bestVal = v;
+        bestX = dx;
+        bestY = dy;
+      }
+    }
+  }
+  if (bestVal === 0) return { dirX: 0, dirY: 0 };
+  const mag = Math.hypot(bestX, bestY) || 1;
+  return { dirX: bestX / mag, dirY: bestY / mag };
+}
+
+export function applyStrategicSteer(state, i, steerX, steerY) {
+  if (state.targetId[i] >= 0) return { steerX, steerY };
+  const team = state.team[i];
+  const grid = team === TEAM_RED ? state.redStrategicGrid : state.blueStrategicGrid;
+  const gx = Math.floor(state.x[i] / STRATEGIC_CELL_SIZE);
+  const gy = Math.floor(state.y[i] / STRATEGIC_CELL_SIZE);
+  const { dirX, dirY } = strategicGradient(grid, gx, gy, state.strategicGridWidth, state.strategicGridHeight);
+  steerX += dirX * STRATEGIC_STEER_WEIGHT;
+  steerY += dirY * STRATEGIC_STEER_WEIGHT;
+  return { steerX, steerY };
 }
 
 function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) {
@@ -309,6 +345,11 @@ export function updateAI(state, spatial, dt) {
         steerX += (allyVx / avd) * 0.45;
         steerY += (allyVy / avd) * 0.45;
       }
+    } else {
+      // No target, no allies: use strategic grid for purposeful movement
+      const { steerX: sx, steerY: sy } = applyStrategicSteer(state, i, steerX, steerY);
+      steerX = sx;
+      steerY = sy;
     }
 
     // continuity

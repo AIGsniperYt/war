@@ -4,6 +4,7 @@ import {
   MAX_SOLDIERS,
   PHASE_DEPLOYMENT,
   TEAM_RED,
+  STRATEGIC_CELL_SIZE,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
 
@@ -40,6 +41,15 @@ export class WorldState {
     this.hitFlash = new Float32Array(capacity);
 
     this.cfg = new Uint16Array(capacity);
+
+    // Strategic grids (per team)
+    const gridW = Math.ceil(20000 / STRATEGIC_CELL_SIZE) + 2; // ~200x200 for 40k map
+    const gridH = gridW;
+    const gridCells = gridW * gridH;
+    this.redStrategicGrid = new Float32Array(gridCells);
+    this.blueStrategicGrid = new Float32Array(gridCells);
+    this.strategicGridWidth = gridW;
+    this.strategicGridHeight = gridH;
 
     this.targetId.fill(-1);
     this.actionTargetId.fill(-1);

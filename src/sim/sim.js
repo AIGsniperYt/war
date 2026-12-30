@@ -7,6 +7,10 @@ import {
   PHASE_RUNNING,
   TEAM_RED,
   TEAM_BLUE,
+  STRATEGIC_DECAY_PER_SEC,
+  STRATEGIC_CAPTURE_PER_SEC,
+  STRATEGIC_CASUALTY_PER_SEC,
+  STRATEGIC_CELL_SIZE,
 } from './constants.js';
 import { SpatialHash } from './spatial.js';
 import { updateAI } from './ai.js';
@@ -92,6 +96,7 @@ export class Simulation {
     updateAI(s, this.spatial, dt);
     updateCombat(s, this.spatial, dt);
     updatePhysics(s, this.spatial, dt);
+    this.decayStrategicGrids(dt);
     for (let i = 0; i < s.count; i++) {
       if (s.hitFlash[i] > 0) s.hitFlash[i] = Math.max(0, s.hitFlash[i] - dt * 5);
     }
@@ -118,6 +123,36 @@ export class Simulation {
       s.winner = TEAM_RED;
       s.phase = PHASE_ENDED;
     }
+  }
+
+  decayStrategicGrids(dt) {
+    const s = this.state;
+    const decay = 1 - Math.pow(1 - STRATEGIC_DECAY_PER_SEC, dt);
+    const redGrid = s.redStrategicGrid;
+    const blueGrid = s.blueStrategicGrid;
+    for (let i = 0; i < redGrid.length; i++) {
+      redGrid[i] *= (1 - decay);
+      blueGrid[i] *= (1 - decay);
+    }
+    // Capture points: add value for soldiers on capture points (center of map for now)
+    const captureValue = STRATEGIC_CAPTURE_PER_SEC * dt;
+    const captureRadius = STRATEGIC_CELL_SIZE * 2;
+    const captureRadiusSq = captureRadius * captureRadius;
+    for (let i = 0; i < s.count; i++) {
+      if (!s.alive[i]) continue;
+      const dx = s.x[i];
+      const dy = s.y[i];
+      if (dx * dx + dy * dy <= captureRadiusSq) {
+        const gx = Math.floor(dx / STRATEGIC_CELL_SIZE) + Math.floor(s.strategicGridWidth / 2);
+        const gy = Math.floor(dy / STRATEGIC_CELL_SIZE) + Math.floor(s.strategicGridHeight / 2);
+        if (gx >= 0 && gx < s.strategicGridWidth && gy >= 0 && gy < s.strategicGridHeight) {
+          const idx = gy * s.strategicGridWidth + gx;
+          if (s.team[i] === 0) s.redStrategicGrid[idx] += STRATEGIC_CAPTURE_PER_SEC * dt;
+          else s.blueStrategicGrid[idx] += STRATEGIC_CAPTURE_PER_SEC * dt;
+        }
+      }
+    }
+    // Casualty value is added in combat.js when soldiers die
   }
 
   update(frameDt) {
