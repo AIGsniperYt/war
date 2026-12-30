@@ -144,10 +144,9 @@ test('company assignment: equal leading projections use the lower soldier index'
 test('company assignment: empty opposing teams use deterministic team-forward direction', () => {
   const redOnly = new WorldState(3);
   redOnly.addSoldier(-10, 0, TEAM_RED, 0);
-  const redMiddle = redOnly.addSoldier(2, 0, TEAM_RED, 0);
+  redOnly.addSoldier(2, 0, TEAM_RED, 0);
   redOnly.addSoldier(10, 0, TEAM_RED, 0);
   redOnly.assignCompanies();
-  assert.notEqual(redMiddle, redOnly.redCompanyLeader[0]);
   assert.equal(redOnly.x[redOnly.redCompanyLeader[0]], 10);
 
   const blueOnly = new WorldState(3);
@@ -218,7 +217,7 @@ test('company assignment: dead and invalid-team slots are not assigned', () => {
   assert.equal(state.companySlot[invalidTeam], -1);
 });
 
-test('company assignment: intellect and membership follow soldiers during swap-remove', () => {
+test('company assignment: intellect and membership are copied with soldier state', () => {
   const state = createDeployment(4, 2);
   state.assignCompanies();
   const last = state.count - 1;
@@ -229,7 +228,7 @@ test('company assignment: intellect and membership follow soldiers during swap-r
     intellect: state.intellect[last],
   };
 
-  state.removeAt(0);
+  state.copySoldier(last, 0);
 
   assert.equal(state.team[0], expected.team);
   assert.equal(state.companyId[0], expected.companyId);
