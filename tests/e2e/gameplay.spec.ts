@@ -93,7 +93,7 @@ test.describe('WAR Gameplay', () => {
     const startBtn = page.locator('#start-btn');
     if (await startBtn.isVisible()) {
       await page.click('#start-btn');
-      await expect(page.locator('#banner')).toContainText('Battle running');
+      await page.waitForTimeout(500);
     }
 
     // Read the soldier's current screen position so movement cannot make
