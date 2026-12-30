@@ -11,6 +11,8 @@ import {
   STRATEGIC_STEER_WEIGHT,
   MORALE_BASE,
   MORALE_MIN,
+  THREAT_CELL_SIZE,
+  THREAT_AVOID_WEIGHT,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
@@ -76,6 +78,28 @@ export function applyStrategicSteer(state, i, steerX, steerY) {
   steerX += dirX * STRATEGIC_STEER_WEIGHT;
   steerY += dirY * STRATEGIC_STEER_WEIGHT;
   return { steerX, steerY };
+}
+
+export function scoreDirectionsWithThreat(state, i, steerX, steerY) {
+  const isRed = state.team[i] === 0;
+  const grid = isRed ? state.redThreatGrid : state.blueThreatGrid;
+  const gridW = state.threatGridWidth;
+  const gridH = state.threatGridHeight;
+
+  let bestDirX = 0, bestDirY = 0, bestScore = -Infinity;
+  for (let d = 0; d < 16; d++) {
+    const dir = DIRS[d];
+    const baseScore = dir.x * steerX + dir.y * steerY;
+    const sampleX = state.x[i] + dir.x * THREAT_CELL_SIZE * 3;
+    const sampleY = state.y[i] + dir.y * THREAT_CELL_SIZE * 3;
+    const gx = Math.floor(sampleX / THREAT_CELL_SIZE);
+    const gy = Math.floor(sampleY / THREAT_CELL_SIZE);
+    if (gx < 0 || gx >= gridW || gy < 0 || gy >= gridH) continue;
+    const threat = grid[gy * gridW + gx];
+    const score = baseScore - threat * THREAT_AVOID_WEIGHT;
+    if (score > bestScore) { bestScore = score; bestDirX = dir.x; bestDirY = dir.y; }
+  }
+  return { bestDirX, bestDirY };
 }
 
 function chooseAction(state, i, targetId, targetDist, targetAngDiff, neighbors) {
@@ -426,19 +450,8 @@ export function updateAI(state, spatial, dt) {
       state.targetCommit[i] *= m;
     }
 
-    // Evaluate resulting steering vector against 16 candidate directions
-    let bestDirX = 0,
-      bestDirY = 0,
-      bestDirScore = -Infinity;
-    for (let d = 0; d < DIR_COUNT; d++) {
-      const dir = DIRS[d];
-      const score = dir.x * steerX + dir.y * steerY;
-      if (score > bestDirScore) {
-        bestDirScore = score;
-        bestDirX = dir.x;
-        bestDirY = dir.y;
-      }
-    }
+    // Evaluate resulting steering vector against 16 candidate directions (with threat avoidance)
+    const { bestDirX, bestDirY } = scoreDirectionsWithThreat(state, i, steerX, steerY);
 
     // Movement magnitude / facing
     let moveMag = 1;

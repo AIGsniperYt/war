@@ -10,11 +10,53 @@ import {
   ACTION_STRIKE,
   TEAM_RED,
   MORALE_NEARBY_RADIUS,
+  THREAT_CELL_SIZE,
+  THREAT_STRIKE,
+  THREAT_BARGE,
+  THREAT_KICK,
+  THREAT_BLOCK,
 } from './constants.js';
 import { getAction } from './actions.js';
 import { angleDiff, distSq, normalize } from '../util/math.js';
 
 const _combatNeighbors = [];
+
+function actionThreatValue(action) {
+  switch (action.id) {
+    case 1: return THREAT_STRIKE;   // STRIKE
+    case 3: return THREAT_BARGE;    // BARGE
+    case 4: return THREAT_KICK;     // KICK
+    case 2: return THREAT_BLOCK;    // BLOCK
+    default: return 0;
+  }
+}
+
+function addThreat(state, attacker, action) {
+  const isRed = state.team[attacker] === 0;
+  const grid = isRed ? state.blueThreatGrid : state.redThreatGrid;
+  const cx = Math.floor(state.x[attacker] / 64);
+  const cy = Math.floor(state.y[attacker] / 64);
+  const dir = Math.atan2(state.actionDirY[attacker], state.actionDirX[attacker]);
+  const arc = action.arc;
+  const reach = action.reach;
+  const value = actionThreatValue(action);
+
+  // Rasterize sector into grid (cx±2, cy±2)
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dy = -2; dy <= 2; dy++) {
+      const gx = cx + dx;
+      const gy = cy + dy;
+      if (gx < 0 || gy < 0 || gx >= state.threatGridWidth || gy >= state.threatGridHeight) continue;
+      const cellDir = Math.atan2(dy * 64, dx * 64);
+      if (Math.abs((dir - cellDir + Math.PI) % (2 * Math.PI) - Math.PI) <= arc / 2) {
+        const dist = Math.hypot(dx * 64, dy * 64);
+        if (dist <= reach + 64) {
+          grid[gy * state.threatGridWidth + gx] += value;
+        }
+      }
+    }
+  }
+}
 
 export function tryStartAction(state, i, actionId, targetId = -1) {
   if (state.actionPhase[i] !== ACTION_PHASE_IDLE) return false;
@@ -28,6 +70,9 @@ export function tryStartAction(state, i, actionId, targetId = -1) {
   state.actionTimer[i] = action.windup;
   state.actionTargetId[i] = targetId;
   state.actionDidHit[i] = 0;
+
+  // Add threat on windup start
+  addThreat(state, i, action);
 
   if (targetId >= 0 && targetId < state.count && state.alive[targetId]) {
     const dx = state.x[targetId] - state.x[i];
@@ -157,6 +202,8 @@ export function updateCombat(state, spatial, dt) {
         state.actionPhase[i] = ACTION_PHASE_ACTIVE;
         state.actionTimer[i] = action.active;
         state.actionDidHit[i] = 0;
+        // Add threat on active start (for sustained threat)
+        addThreat(state, i, action);
       }
     } else if (phase === ACTION_PHASE_ACTIVE) {
       // attacker follow-through for displacement actions

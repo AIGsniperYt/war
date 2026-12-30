@@ -166,15 +166,23 @@ function applyMorale(state, i, steerX, steerY, moveMag) {
 
 ---
 
-## Phase 2.3: Threat Map
+## Phase 2.3: Threat Map ✅ COMPLETE
 
-### Files to Modify
-- [ ] `src/sim/constants.js` - Threat constants
-- [ ] `src/sim/state.js` - Per-team threat grids
-- [ ] `src/sim/combat.js` - Add threat to ENEMY grid on windup/active
-- [ ] `src/sim/sim.js` - Decay threat grids
-- [ ] `src/sim/ai.js` - Direction scoring against threat
-- [ ] `tests/ai/threatMap.test.js` - Unit tests
+### Files Modified
+- [x] `src/sim/constants.js` - Threat constants
+- [x] `src/sim/state.js` - Per-team threat grids (redThreatGrid, blueThreatGrid)
+- [x] `src/sim/combat.js` - addThreat() called on WINDUP/ACTIVE entry, per-team enemy grids
+- [x] `src/sim/sim.js` - decayThreatGrids() called each step (20%/sec, half-life 3.47s)
+- [x] `src/sim/ai.js` - scoreDirectionsWithThreat() (16-dir scoring with threat penalty, bounds clamped)
+- [x] `tests/ai/threatMap.test.js` - Unit tests (5 tests)
+
+### Verification
+- [x] All 52 tests pass (46 + 6 new threat)
+- [x] CI pipeline passes
+- [x] Performance:
+  - 100v100: 1.87ms/step
+  - 200v200: 3.63ms/step
+  - 500v500: 10.04ms/step
 
 ### Constants
 ```javascript

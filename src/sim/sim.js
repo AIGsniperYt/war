@@ -15,6 +15,7 @@ import {
   MORALE_MIN,
   MORALE_CASUALTY_RATE_PER_SEC,
   MORALE_RECOVERY_RATE_PER_SEC,
+  THREAT_DECAY_PER_SEC,
 } from './constants.js';
 import { SpatialHash } from './spatial.js';
 import { updateAI } from './ai.js';
@@ -101,6 +102,7 @@ export class Simulation {
     updateCombat(s, this.spatial, dt);
     updatePhysics(s, this.spatial, dt);
     this.decayStrategicGrids(dt);
+    this.decayThreatGrids(dt);
     this.updateMorale(dt);
     for (let i = 0; i < s.count; i++) {
       if (s.hitFlash[i] > 0) s.hitFlash[i] = Math.max(0, s.hitFlash[i] - dt * 5);
@@ -158,6 +160,17 @@ export class Simulation {
       }
     }
     // Casualty value is added in combat.js when soldiers die
+  }
+
+  decayThreatGrids(dt) {
+    const s = this.state;
+    const decay = 1 - Math.pow(1 - THREAT_DECAY_PER_SEC, dt);
+    const redGrid = s.redThreatGrid;
+    const blueGrid = s.blueThreatGrid;
+    for (let i = 0; i < redGrid.length; i++) {
+      redGrid[i] *= (1 - decay);
+      blueGrid[i] *= (1 - decay);
+    }
   }
 
   updateMorale(dt) {

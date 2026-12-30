@@ -35,6 +35,14 @@ export const MORALE_CASUALTY_RATE_PER_SEC = 0.5;
 export const MORALE_RECOVERY_RATE_PER_SEC = 0.3;
 export const MORALE_NEARBY_RADIUS = 40;
 
+export const THREAT_CELL_SIZE = 64;
+export const THREAT_DECAY_PER_SEC = 0.2;
+export const THREAT_STRIKE = 1.0;
+export const THREAT_BARGE = 1.5;
+export const THREAT_KICK = 1.2;
+export const THREAT_BLOCK = 0.3;
+export const THREAT_AVOID_WEIGHT = 0.4;
+
 export const PHASE_DEPLOYMENT = 'deployment';
 export const PHASE_RUNNING = 'running';
 export const PHASE_ENDED = 'ended';

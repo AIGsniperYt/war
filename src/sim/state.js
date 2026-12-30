@@ -7,6 +7,7 @@ import {
   STRATEGIC_CELL_SIZE,
   MORALE_BASE,
   MORALE_NEARBY_RADIUS,
+  THREAT_CELL_SIZE,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
 
@@ -57,6 +58,15 @@ export class WorldState {
     this.morale = new Float32Array(capacity);
     this.morale.fill(MORALE_BASE);
     this.nearbyDeathsThisTick = new Uint16Array(capacity);
+
+    // Threat grids (per team - ENEMY threat only)
+    const threatGridW = Math.ceil(20000 / THREAT_CELL_SIZE) + 2;
+    const threatGridH = threatGridW;
+    const threatGridCells = threatGridW * threatGridH;
+    this.redThreatGrid = new Float32Array(threatGridCells);
+    this.blueThreatGrid = new Float32Array(threatGridCells);
+    this.threatGridWidth = threatGridW;
+    this.threatGridHeight = threatGridH;
 
     this.targetId.fill(-1);
     this.actionTargetId.fill(-1);
