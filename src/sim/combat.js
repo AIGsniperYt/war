@@ -49,6 +49,7 @@ import {
 } from './constants.js';
 import { getAction } from './actions.js';
 import { angleDiff, distSq, normalize } from '../util/math.js';
+import { worldToGridCoord, worldToGridIndex } from './grid.js';
 
 const _combatNeighbors = [];
 
@@ -90,8 +91,8 @@ function actionThreatValue(action) {
 function addThreat(state, attacker, action) {
   const isRed = state.team[attacker] === TEAM_RED;
   const grid = isRed ? state.blueThreatGrid : state.redThreatGrid;
-  const cx = Math.floor(state.x[attacker] / THREAT_CELL_SIZE);
-  const cy = Math.floor(state.y[attacker] / THREAT_CELL_SIZE);
+  const cx = worldToGridCoord(state.x[attacker], THREAT_CELL_SIZE, state.threatGridWidth);
+  const cy = worldToGridCoord(state.y[attacker], THREAT_CELL_SIZE, state.threatGridHeight);
   const dir = Math.atan2(state.actionDirY[attacker], state.actionDirX[attacker]);
   const arc = action.arc;
   const reach = action.reach;
@@ -326,12 +327,14 @@ function applyHit(state, attacker, target, action) {
 
       // Add casualty value to own team's strategic grid
       const casualtyValue = STRATEGIC_CASUALTY_PER_SEC * (1 / 60);
-      const gx =
-        Math.floor(victimX / STRATEGIC_CELL_SIZE) + Math.floor(state.strategicGridWidth / 2);
-      const gy =
-        Math.floor(victimY / STRATEGIC_CELL_SIZE) + Math.floor(state.strategicGridHeight / 2);
-      if (gx >= 0 && gx < state.strategicGridWidth && gy >= 0 && gy < state.strategicGridHeight) {
-        const idx = gy * state.strategicGridWidth + gx;
+      const idx = worldToGridIndex(
+        victimX,
+        victimY,
+        STRATEGIC_CELL_SIZE,
+        state.strategicGridWidth,
+        state.strategicGridHeight
+      );
+      if (idx >= 0) {
         if (victimTeam === TEAM_RED) {
           state.redStrategicGrid[idx] += casualtyValue;
         } else {
