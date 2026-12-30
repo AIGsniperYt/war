@@ -43,13 +43,13 @@ import {
   THREAT_BARGE,
   THREAT_KICK,
   THREAT_BLOCK,
-  MAX_FORMATIONS_PER_TEAM,
   STRATEGIC_CASUALTY_PER_SEC,
   STRATEGIC_CELL_SIZE,
 } from './constants.js';
 import { getAction } from './actions.js';
 import { angleDiff, distSq, normalize } from '../util/math.js';
 import { worldToGridCoord, worldToGridIndex } from './grid.js';
+import { formationLeaderIndex, reassignFormationLeader } from './formations.js';
 
 const _combatNeighbors = [];
 
@@ -304,25 +304,12 @@ function applyHit(state, attacker, target, action) {
         }
       }
 
-      // If victim was a formation leader, reassign leadership
+      // If the victim was a formation leader, replace them within
+      // the same team and formation. Empty formations resolve to leader -1.
       const victimFid = state.formationId[target];
-      if (victimFid >= 0) {
-        const teamOffset = victimTeam === TEAM_RED ? 0 : MAX_FORMATIONS_PER_TEAM;
-        const leaderIdx = victimFid + teamOffset;
-        if (state.formationLeader[leaderIdx] === target) {
-          let newLeader = -1;
-          for (let i = 0; i < state.count; i++) {
-            if (
-              state.alive[i] &&
-              state.team[i] === victimTeam &&
-              state.formationId[i] === victimFid
-            ) {
-              newLeader = i;
-              break;
-            }
-          }
-          state.formationLeader[leaderIdx] = newLeader;
-        }
+      const leaderIdx = formationLeaderIndex(victimTeam, victimFid);
+      if (leaderIdx >= 0 && state.formationLeader[leaderIdx] === target) {
+        reassignFormationLeader(state, victimTeam, victimFid);
       }
 
       // Add casualty value to own team's strategic grid
