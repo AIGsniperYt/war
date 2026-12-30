@@ -39,8 +39,8 @@ export function worldToGridCoord(value, cellSize, gridSize) {
  * @returns {number} Flat array index, or -1 when out of bounds.
  */
 export function worldToGridIndex(x, y, cellSize, gridWidth, gridHeight) {
-  const gx = Math.floor(x / cellSize) + Math.floor(gridWidth / 2);
-  const gy = Math.floor(y / cellSize) + Math.floor(gridHeight / 2);
+  const gx = worldToGridCoord(x, cellSize, gridWidth);
+  const gy = worldToGridCoord(y, cellSize, gridHeight);
   if (gx < 0 || gx >= gridWidth || gy < 0 || gy >= gridHeight) {
     return -1;
   }
