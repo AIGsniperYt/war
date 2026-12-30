@@ -176,4 +176,28 @@ test.describe('WAR UI regressions', () => {
     expect(counts?.stats).toBeLessThanOrEqual(2);
     expect(counts?.perf).toBeLessThanOrEqual(4);
   });
+
+  test('aggregate statistics are not recalculated every animation frame', async ({ page }) => {
+    const statsCalls = await page.evaluate(async () => {
+      const appWindow = window as Window & {
+        world: { stats: () => unknown };
+      };
+      const world = appWindow.world;
+      const originalStats = world.stats;
+      let calls = 0;
+
+      world.stats = function () {
+        calls += 1;
+        return originalStats.call(world);
+      };
+
+      await new Promise(resolve => window.setTimeout(resolve, 400));
+      world.stats = originalStats;
+      return calls;
+    });
+
+    expect(statsCalls).toBeGreaterThan(0);
+    expect(statsCalls).toBeLessThanOrEqual(7);
+  });
+
 });
