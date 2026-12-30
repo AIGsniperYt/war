@@ -94,7 +94,10 @@ export function initTabs(root, callbacks, signal) {
 
       event.preventDefault();
       const nextButton = tabButtons[nextIndex];
-      selectTab(nextButton.dataset.tab);
+      const nextTab = nextButton.dataset.tab;
+      if (nextTab) {
+        selectTab(nextTab);
+      }
       nextButton.focus();
     },
     { signal }
