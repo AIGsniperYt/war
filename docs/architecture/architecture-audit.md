@@ -225,10 +225,22 @@ flowchart TD
 
 ### Stage 1B — Formation correctness
 
-- Resolve the leader index using both team and local formation ID.
-- Replace or remove the ambiguous `reassignLeader(state, fid)` contract.
-- Test that red and blue followers read their own team's leader, including after leader death.
-- Decide how 1–2-member formation remainders are handled; do not leave the rule implicit.
+<badge>Implemented on PR #6</badge>
+
+- [x] Resolve the leader index using both team and local formation ID.
+- [x] Replace the ambiguous `reassignLeader(state, fid)` contract with `reassignLeader(state, team, fid)`.
+- [x] Test that red and blue followers read their own team's leader.
+- [x] Test leader death and replacement for both teams, including an empty formation.
+- [x] Define the 1–2-member remainder rule and retain every living soldier in a formation.
+
+**Stage 1B implementation record (PR #6)**
+
+- Added `src/sim/formations.js` as the shared source of truth for `formationLeaderIndex(team, formationId)` and `reassignFormationLeader(state, team, formationId)`. Red IDs occupy the first half of the leader array; blue IDs occupy the second half.
+- Updated `assignFormations()` to reset derived formation state before assignment and build team-local formation IDs deterministically.
+- Remainder rule: every non-empty remainder of one to nine members forms a partial formation. The first member in stable state-array order is its leader; all following members receive slots in that same order. No living member is left with `formationId = -1`.
+- Updated `formationBias()` to use the soldier's team plus its local formation ID. It now rejects invalid, dead, cross-team, or mismatched formation leaders instead of steering towards another team's leader.
+- Updated combat death handling to use the same shared index/reassignment helpers. A replacement must be alive and belong to the same team and formation; an empty formation stores leader `-1`. Formation membership and slot numbers are not reshuffled on leader death.
+- Added regression coverage for partial remainders, blue follower steering, team-local reassignment, and real combat deaths of red and blue leaders.
 
 ### Stage 1C — Movement fallback
 
@@ -265,4 +277,6 @@ Do not rewrite all project documentation in this audit. Once Stage 1 establishes
 
 **Stage 0 is complete.** The current architecture and code gaps are documented, the CI baseline is identified, and the implementation order is defined.
 
-**Stage 1A has been implemented and verified on this same PR.** The full CI suite passed on commit `599f4cab0c403b37356ca3bdbaedf3dc41b2c0bb`: source typecheck, lint, Node tests (including headless performance benchmarks), and browser tests. Proceed to Stage 1B (formation correctness) next. No company/intellect/commander feature should be merged before Stage 1's movement and formation foundations meet their exit criteria.
+**Stage 1A has been implemented and verified on this same PR.** The full CI suite passed on commit `599f4cab0c403b37356ca3bdbaedf3dc41b2c0bb`: source typecheck, lint, Node tests (including headless performance benchmarks), and browser tests.
+
+**Stage 1B implementation is now present on this same PR.** Its code and regression tests are committed; CI verification for the updated branch is the remaining quality-gate item. No company/intellect/commander feature should be merged before Stage 1's movement and formation foundations meet their exit criteria.
