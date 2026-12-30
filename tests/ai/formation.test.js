@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WorldState } from '../../src/sim/state.js';
 import { Simulation } from '../../src/sim/sim.js';
-import { TEAM_RED, TEAM_BLUE, ACTION_STRIKE, ACTION_PHASE_ACTIVE } from '../../src/sim/constants.js';
+import {
+  TEAM_RED,
+  TEAM_BLUE,
+  ACTION_STRIKE,
+  ACTION_PHASE_ACTIVE,
+} from '../../src/sim/constants.js';
 import { SpatialHash } from '../../src/sim/spatial.js';
 import { updateCombat } from '../../src/sim/combat.js';
 import { formationLeaderIndex } from '../../src/sim/formations.js';
@@ -68,8 +73,14 @@ test('assignFormations: creates formations for both teams', () => {
   // Leaders should be first soldier of each squad
   assert.equal(state.formationLeader[0], 0); // red squad 0
   assert.equal(state.formationLeader[1], 10); // red squad 1
-  assert.equal(state.formationLeader[formationLeaderIndex(TEAM_BLUE, 0)], 20); // blue squad 0
-  assert.equal(state.formationLeader[formationLeaderIndex(TEAM_BLUE, 1)], 30); // blue squad 1
+  assert.equal(
+    state.formationLeader[formationLeaderIndex(TEAM_BLUE, 0)],
+    20 // blue squad 0
+  );
+  assert.equal(
+    state.formationLeader[formationLeaderIndex(TEAM_BLUE, 1)],
+    30 // blue squad 1
+  );
 });
 
 test('reassignLeader: finds new leader when leader dies', () => {
@@ -240,10 +251,13 @@ test('formationBias: blue follower uses its own team leader', () => {
   const result = formationBias(state, follower, 0, 0);
 
   // The blue leader is north (+Y); the red leader is south (-Y).
-  assert.ok(result.steerY > 0, `Expected blue follower to steer toward +Y, got ${result.steerY}`);
+  assert.ok(
+    result.steerY > 0,
+    `Expected blue follower to steer toward +Y, got ${result.steerY}`
+  );
 });
 
-test('reassignLeader: team and local formation ID select the correct leader slot', () => {
+test('reassignLeader: uses team and local formation ID', () => {
   const state = new WorldState();
   for (let i = 0; i < 2; i++) state.addSoldier(-100, i * 10, TEAM_RED, 0, 0);
   for (let i = 0; i < 2; i++) state.addSoldier(100, i * 10, TEAM_BLUE, Math.PI, 0);
