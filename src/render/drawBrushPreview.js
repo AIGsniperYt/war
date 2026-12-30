@@ -1,26 +1,20 @@
 /**
- * @typedef {Object} CanvasRenderingContext2D
+ * Deployment brush preview rendering.
+ * 
+ * @module render/drawBrushPreview
  */
 
 /**
- * @typedef {Object} Camera
- * @property {number} x
- * @property {number} y
- * @property {number} zoom
- * @property {number} width
- * @property {number} height
- */
-
-/**
- * Draws brush preview during deployment
+ * Draw brush preview during deployment phase.
+ * 
  * @param {CanvasRenderingContext2D} ctx
  * @param {Camera} camera
- * @param {Object} mouseWorld
- * @param {number} brushSize
- * @param {number} team
- * @param {number} z
- * @param {number} w
- * @param {number} h
+ * @param {Object} mouseWorld - Mouse world position
+ * @param {number} brushSize - Brush size (1, 4, 9, 16)
+ * @param {number} team - Team (TEAM_RED or TEAM_BLUE)
+ * @param {number} z - Zoom
+ * @param {number} w - Canvas width
+ * @param {number} h - Canvas height
  */
 export function drawBrushPreview(ctx, camera, mouseWorld, brushSize, team, z, w, h) {
   if (!mouseWorld) return;

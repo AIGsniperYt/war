@@ -1,39 +1,14 @@
+/**
+ * Inspector overlay rendering (selection rings, stat overlays, facing/move/target lines).
+ * 
+ * @module render/drawInspector
+ */
 import { TEAM_RED } from '../sim/constants.js';
 import { getAction } from '../sim/actions.js';
 
 /**
- * @typedef {Object} WorldState
- * @property {number} count
- * @property {Float32Array} x
- * @property {Float32Array} y
- * @property {Float32Array} facing
- * @property {Float32Array} moveX
- * @property {Float32Array} moveY
- * @property {Uint8Array} team
- * @property {Uint8Array} alive
- * @property {Int32Array} targetId
- * @property {Uint8Array} actionId
- * @property {Uint8Array} actionPhase
- * @property {Float32Array} actionDirX
- * @property {Float32Array} actionDirY
- * @property {Function} configOf
- */
-
-/**
- * @typedef {Object} Camera
- * @property {number} x
- * @property {number} y
- * @property {number} zoom
- * @property {number} width
- * @property {number} height
- */
-
-/**
- * @typedef {Object} CanvasRenderingContext2D
- */
-
-/**
- * Draws inspector overlays for selected unit
+ * Draw inspector overlays for selected soldier (FOV, move, target, action).
+ * 
  * @param {CanvasRenderingContext2D} ctx
  * @param {Camera} camera
  * @param {WorldState} state
@@ -95,7 +70,7 @@ export function drawInspector(ctx, camera, state, selectedId, inspect, w, h, z) 
 
   if (inspect.action) {
     const phase = state.actionPhase[i];
-    if (phase === 1 || phase === 2 || phase === 3) {
+    if (phase === 1 || phase === 2 || phase === 3) { // WINDUP, ACTIVE, RECOVERY
       const action = getAction(state.configOf(i), state.actionId[i]);
       if (action) {
         const dir = Math.atan2(state.actionDirY[i], state.actionDirX[i]);
@@ -114,7 +89,8 @@ export function drawInspector(ctx, camera, state, selectedId, inspect, w, h, z) 
 }
 
 /**
- * Draws hover/selection rings
+ * Draw hover/selection rings.
+ * 
  * @param {CanvasRenderingContext2D} ctx
  * @param {Camera} camera
  * @param {WorldState} state
@@ -146,6 +122,8 @@ export function drawHoverSelection(ctx, camera, state, selectedId, hoverId, w, h
 }
 
 /**
+ * Draw arrow from (x1,y1) to (x2,y2).
+ * 
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} x1
  * @param {number} y1

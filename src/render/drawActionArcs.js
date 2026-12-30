@@ -1,35 +1,14 @@
+/**
+ * Action arc rendering (windup/active/recovery arcs for all soldiers).
+ * 
+ * @module render/drawActionArcs
+ */
 import { TEAM_RED } from '../sim/constants.js';
 import { getAction } from '../sim/actions.js';
 
 /**
- * @typedef {Object} WorldState
- * @property {number} count
- * @property {Float32Array} x
- * @property {Float32Array} y
- * @property {Uint8Array} team
- * @property {Uint8Array} alive
- * @property {Uint8Array} actionId
- * @property {Uint8Array} actionPhase
- * @property {Float32Array} actionDirX
- * @property {Float32Array} actionDirY
- * @property {Function} configOf
- */
-
-/**
- * @typedef {Object} Camera
- * @property {number} x
- * @property {number} y
- * @property {number} zoom
- * @property {number} width
- * @property {number} height
- */
-
-/**
- * @typedef {Object} CanvasRenderingContext2D
- */
-
-/**
- * Draws action arcs for all units
+ * Draw action arcs for all soldiers (windup/active/recovery).
+ * 
  * @param {CanvasRenderingContext2D} ctx
  * @param {Camera} camera
  * @param {WorldState} state
@@ -41,7 +20,7 @@ export function drawActionArcs(ctx, camera, state, w, h, z) {
   for (let i = 0; i < state.count; i++) {
     if (!state.alive[i]) continue;
     const phase = state.actionPhase[i];
-    if (phase !== 1 && phase !== 2 && phase !== 3) continue;
+    if (phase !== 1 && phase !== 2 && phase !== 3) continue; // WINDUP, ACTIVE, RECOVERY
     const action = getAction(state.configOf(i), state.actionId[i]);
     if (!action || action.id === 0) continue;
     const sx = (state.x[i] - camera.x) * z + w / 2;
@@ -52,23 +31,15 @@ export function drawActionArcs(ctx, camera, state, w, h, z) {
     const halfArc = action.arc * 0.5;
     const isRed = state.team[i] === TEAM_RED;
     let alpha = 0.08;
-    if (phase === 1) alpha = action.defensive ? 0.12 : 0.1;
-    if (phase === 2) alpha = action.defensive ? 0.18 : 0.22;
-    if (phase === 3) alpha = 0.05;
+    if (phase === 1) alpha = action.defensive ? 0.12 : 0.10;   // Windup
+    if (phase === 2) alpha = action.defensive ? 0.18 : 0.22;   // Active
+    if (phase === 3) alpha = 0.05;                              // Recovery
     ctx.fillStyle = action.defensive
-      ? isRed
-        ? `rgba(255,180,180,${alpha})`
-        : `rgba(160,210,255,${alpha})`
-      : isRed
-        ? `rgba(255,95,109,${alpha})`
-        : `rgba(93,169,255,${alpha})`;
+      ? (isRed ? `rgba(255,180,180,${alpha})` : `rgba(160,210,255,${alpha})`)
+      : (isRed ? `rgba(255,95,109,${alpha})` : `rgba(93,169,255,${alpha})`);
     ctx.strokeStyle = action.defensive
-      ? isRed
-        ? `rgba(255,200,200,${alpha + 0.08})`
-        : `rgba(180,220,255,${alpha + 0.08})`
-      : isRed
-        ? `rgba(255,120,130,${alpha + 0.1})`
-        : `rgba(120,180,255,${alpha + 0.1})`;
+      ? (isRed ? `rgba(255,200,200,${alpha + 0.08})` : `rgba(180,220,255,${alpha + 0.08})`)
+      : (isRed ? `rgba(255,120,130,${alpha + 0.1})` : `rgba(120,180,255,${alpha + 0.1})`);
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(sx, sy);

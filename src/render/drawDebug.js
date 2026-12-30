@@ -1,38 +1,19 @@
+/**
+ * Debug overlay rendering (FOV cones, target lines).
+ * 
+ * @module render/drawDebug
+ */
 import { TEAM_RED } from '../sim/constants.js';
 
 /**
- * @typedef {Object} WorldState
- * @property {number} count
- * @property {Float32Array} x
- * @property {Float32Array} y
- * @property {Float32Array} facing
- * @property {Uint8Array} team
- * @property {Uint8Array} alive
- * @property {Int32Array} targetId
- * @property {Function} configOf
- */
-
-/**
- * @typedef {Object} Camera
- * @property {number} x
- * @property {number} y
- * @property {number} zoom
- * @property {number} width
- * @property {number} height
- */
-
-/**
- * @typedef {Object} CanvasRenderingContext2D
- */
-
-/**
- * Draws debug overlays (FOV cones, target lines)
+ * Draw debug overlays for all soldiers (FOV cones, target lines).
+ * 
  * @param {CanvasRenderingContext2D} ctx
  * @param {Camera} camera
  * @param {WorldState} state
- * @param {number} w
- * @param {number} h
- * @param {number} z
+ * @param {number} w - Canvas width
+ * @param {number} h - Canvas height
+ * @param {number} z - Zoom
  */
 export function drawDebug(ctx, camera, state, w, h, z) {
   for (let i = 0; i < state.count; i++) {

@@ -1,3 +1,32 @@
+/**
+ * Simulation - Fixed-timestep orchestration for the WAR battlefield simulation.
+ * 
+ * RESPONSIBILITIES:
+ * - Fixed-timestep game loop (accumulator pattern) decoupled from render FPS
+ * - Phase management (deployment → running → ended)
+ * - Battle lifecycle: start, reset, clear
+ * - Per-tick orchestration: spatial rebuild → AI → Combat → Physics → Grid decay → Morale → Winner check
+ * - Win condition detection
+ * 
+ * ARCHITECTURE:
+ * - Simulation is stateless orchestration; all mutable state lives in WorldState
+ * - Fixed timestep (FIXED_DT = 1/60s) ensures determinism
+ * - Accumulator pattern handles variable render frame times
+ * - Max steps per frame prevents spiral of death
+ * 
+ * TICK PIPELINE (per fixed step):
+ * 1. spatial.rebuild()           - O(N) spatial hash rebuild
+ * 2. updateAI()                  - Perception, targeting, actions, steering
+ * 3. updateCombat()              - Action state machine, damage, knockback
+ * 4. updatePhysics()             - Velocity integration, soft collision
+ * 5. decayStrategicGrids()       - Exponential decay + capture/casualty accumulation
+ * 6. decayThreatGrids()          - Exponential decay of threat maps
+ * 7. updateMorale()              - Casualty penalties + recovery
+ * 8. hitFlash decay              - Visual feedback decay
+ * 9. checkWinner()               - Alive count per team
+ * 
+ * @module sim/sim
+ */
 import {
   FIXED_DT,
   MAX_FRAME_DT,
@@ -22,32 +51,51 @@ import { updateAI } from './ai.js';
 import { updateCombat } from './combat.js';
 import { updatePhysics } from './physics.js';
 
+/**
+ * Simulation - Fixed-timestep orchestration for the WAR battlefield simulation.
+ * 
+ * All mutable state is owned by WorldState; Simulation is pure orchestration.
+ * Deterministic: identical deployment + fixed timestep = identical result.
+ */
 export class Simulation {
+  /**
+   * @param {WorldState} state - Shared simulation state (SoA typed arrays)
+   */
   constructor(state) {
     this.state = state;
     this.spatial = new SpatialHash();
-    this.accumulator = 0;
-    this.paused = false;
-    this.lastSteps = 0;
-    this.discardedTime = 0;
+    this.accumulator = 0;          // Frame time accumulator for fixed-timestep
+    this.paused = false;           // Pause flag (frozen accumulator)
+    this.lastSteps = 0;            // Steps taken in last frame (for UI)
+    this.discardedTime = 0;        // Accumulated time discarded due to max steps/frame
   }
 
+  /** Toggle pause during running battle. */
   togglePause() {
     if (this.state.phase !== PHASE_RUNNING) return false;
     this.paused = !this.paused;
     return this.paused;
   }
 
+  /** Set pause state explicitly. */
   setPaused(v) {
     this.paused = !!v;
   }
 
+  /**
+   * Start or restart a battle.
+   * - Snapshots deployment for reset capability
+   * - Resets all dynamic soldier state (HP, stamina, AI timers, etc.)
+   * - Staggers reaction timers using golden ratio for deterministic spread
+   */
   startBattle() {
     const s = this.state;
     if (s.phase === PHASE_RUNNING) return;
     if (s.phase === PHASE_ENDED) this.resetToDeployment();
-    // snapshot deployment for reset
+    
+    // Snapshot deployment for reset capability
     s.snapshotDeployment();
+    
     s.phase = PHASE_RUNNING;
     s.time = 0;
     s.tick = 0;
@@ -56,16 +104,15 @@ export class Simulation {
     s.killsBlue = 0;
     this.accumulator = 0;
     this.paused = false;
-    // reset dynamic state for soldiers
+    
+    // Reset dynamic state for all soldiers
     for (let i = 0; i < s.count; i++) {
       const cfg = s.configOf(i);
       s.alive[i] = 1;
       s.hp[i] = cfg.hp;
       s.stamina[i] = cfg.stamina;
-      s.vx[i] = 0;
-      s.vy[i] = 0;
-      s.moveX[i] = 0;
-      s.moveY[i] = 0;
+      s.vx[i] = 0; s.vy[i] = 0;
+      s.moveX[i] = 0; s.moveY[i] = 0;
       s.targetId[i] = -1;
       s.targetCommit[i] = 0;
       s.actionId[i] = 0;
@@ -74,64 +121,100 @@ export class Simulation {
       s.actionTargetId[i] = -1;
       s.actionDidHit[i] = 0;
       s.hitFlash[i] = 0;
+      // Staggered reaction timers using golden ratio for deterministic spread
       s.reactionTimer[i] = ((i * 0.6180339887498949) % 1) * cfg.reactionInterval;
       s.desiredFacing[i] = s.facing[i];
     }
   }
 
+  /** Reset to deployment snapshot (pre-battle state). */
   resetToDeployment() {
     this.state.restoreDeployment();
     this.accumulator = 0;
     this.paused = false;
   }
 
+  /** Clear all soldiers and reset to empty deployment. */
   clearAll() {
     this.state.clearAll();
     this.accumulator = 0;
     this.paused = false;
   }
 
+  /**
+   * Single fixed-timestep simulation step.
+   * 
+   * PIPELINE ORDER MATTERS:
+   * 1. Spatial rebuild (must be first - all queries depend on it)
+   * 2. AI (perception, targeting, actions, steering)
+   * 3. Combat (action state machine, damage, knockback)
+   * 4. Physics (velocity integration, soft collision)
+   * 5. Grid decay (strategic + threat maps)
+   * 6. Morale update (casualty penalties + recovery)
+   * 7. Visual decay (hit flash)
+   * 8. Winner check
+   * 
+   * @param {number} dt - Fixed timestep (FIXED_DT)
+   */
   step(dt) {
     const s = this.state;
     if (s.phase !== PHASE_RUNNING) return;
     s.time += dt;
     s.tick++;
 
+    // 1. Rebuild spatial hash for this tick
     this.spatial.rebuild(s);
+    
+    // 2-4. Core simulation systems
     updateAI(s, this.spatial, dt);
     updateCombat(s, this.spatial, dt);
     updatePhysics(s, this.spatial, dt);
+    
+    // 5-6. Grid decay (strategic + threat)
     this.decayStrategicGrids(dt);
     this.decayThreatGrids(dt);
+    
+    // 7. Morale update (casualty penalties + recovery)
     this.updateMorale(dt);
+    
+    // 8. Visual feedback decay
     for (let i = 0; i < s.count; i++) {
       if (s.hitFlash[i] > 0) s.hitFlash[i] = Math.max(0, s.hitFlash[i] - dt * 5);
     }
+    
+    // 9. Win condition check
     this.checkWinner();
   }
 
+  /** Check win condition: count alive soldiers per team. */
   checkWinner() {
     const s = this.state;
     if (s.phase !== PHASE_RUNNING) return;
-    let red = 0,
-      blue = 0;
+    let red = 0, blue = 0;
     for (let i = 0; i < s.count; i++) {
       if (!s.alive[i]) continue;
       if (s.team[i] === TEAM_RED) red++;
       else blue++;
     }
     if (red === 0 && blue === 0) {
-      s.winner = -1;
-      s.phase = PHASE_ENDED;
+      s.winner = -1; s.phase = PHASE_ENDED;
     } else if (red === 0) {
-      s.winner = TEAM_BLUE;
-      s.phase = PHASE_ENDED;
+      s.winner = TEAM_BLUE; s.phase = PHASE_ENDED;
     } else if (blue === 0) {
-      s.winner = TEAM_RED;
-      s.phase = PHASE_ENDED;
+      s.winner = TEAM_RED; s.phase = PHASE_ENDED;
     }
   }
 
+  /**
+   * Decay strategic grids and accumulate capture/casualty value.
+   * 
+   * STRATEGIC GRID: Per-team Float32Array (200-unit cells)
+   * - Exponential decay: 2%/sec (half-life ~34.7s)
+   * - Capture points: center of map adds value to own team
+   * - Casualties: nearby deaths add value to own team (added in combat.js)
+   * 
+   * @param {number} dt - Fixed timestep
+   */
   decayStrategicGrids(dt) {
     const s = this.state;
     const decay = 1 - Math.pow(1 - STRATEGIC_DECAY_PER_SEC, dt);
@@ -141,7 +224,8 @@ export class Simulation {
       redGrid[i] *= (1 - decay);
       blueGrid[i] *= (1 - decay);
     }
-    // Capture points: add value for soldiers on capture points (center of map for now)
+    
+    // Capture points: add value for soldiers on capture points (center of map)
     const captureValue = STRATEGIC_CAPTURE_PER_SEC * dt;
     const captureRadius = STRATEGIC_CELL_SIZE * 2;
     const captureRadiusSq = captureRadius * captureRadius;
@@ -162,6 +246,16 @@ export class Simulation {
     // Casualty value is added in combat.js when soldiers die
   }
 
+  /**
+   * Decay threat grids (exponential decay).
+   * 
+   * THREAT GRID: Per-team enemy-only Float32Array (64-unit cells)
+   * - Added during action windup/active in combat.js
+   * - 20%/sec decay (half-life ~3.47s)
+   * - Used by AI for threat avoidance during steering
+   * 
+   * @param {number} dt - Fixed timestep
+   */
   decayThreatGrids(dt) {
     const s = this.state;
     const decay = 1 - Math.pow(1 - THREAT_DECAY_PER_SEC, dt);
@@ -173,6 +267,19 @@ export class Simulation {
     }
   }
 
+  /**
+   * Update morale based on nearby casualties.
+   * 
+   * MORALE SYSTEM:
+   * - Per-soldier Float32Array (1.0 = steady, 0.2 = broken)
+   * - Nearby deaths tracked per tick (Uint16Array, reset each tick)
+   * - Penalty: 0.5 morale/sec per nearby death
+   * - Recovery: 0.3 morale/sec when safe
+   * - Floor: 0.2 (never fully broken)
+   * - Applied to outputs (steer, speed, targetCommit) NOT thresholds
+   * 
+   * @param {number} dt - Fixed timestep
+   */
   updateMorale(dt) {
     const s = this.state;
     const penaltyPerDeath = MORALE_CASUALTY_RATE_PER_SEC * dt;
@@ -186,6 +293,18 @@ export class Simulation {
     }
   }
 
+  /**
+   * Variable-timestep update with fixed-timestep accumulator.
+   * 
+   * ACCUMULATOR PATTERN:
+   * - Accumulates frame time (capped at MAX_FRAME_DT)
+   * - Runs fixed steps while accumulator >= FIXED_DT
+   * - Caps steps per frame to prevent spiral of death
+   * - Discards excess time if max steps reached
+   * 
+   * @param {number} frameDt - Variable frame delta time (seconds)
+   * @returns {number} Number of fixed steps executed
+   */
   update(frameDt) {
     if (this.state.phase !== PHASE_RUNNING || this.paused) {
       this.lastSteps = 0;

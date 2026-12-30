@@ -1,13 +1,16 @@
 /**
- * @typedef {Object} TabCallbacks
- * @property {Function} onLoadPreset
- * @property {Function} onBenchLog
+ * Tab switching for UI (Controls / Battles).
+ * 
+ * @module ui/tabs
  */
 
 /**
- * Initializes tab switching
- * @param {HTMLElement} root
- * @param {TabCallbacks} callbacks
+ * Initialize tab switching.
+ * 
+ * @param {HTMLElement} root - Root DOM element
+ * @param {Object} callbacks - Callback functions
+ * @param {Function} callbacks.onLoadPreset - Called when preset button clicked
+ * @param {Function} callbacks.onBenchLog - Called when benchmark log clicked
  */
 export function initTabs(root, callbacks) {
   const tabs = root.querySelector('#tabs');

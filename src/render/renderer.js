@@ -1,3 +1,48 @@
+/**
+ * Renderer - Canvas 2D rendering for WAR simulation.
+ * 
+ * RESPONSIBILITIES:
+ * - Canvas setup & resize (DPR handling)
+ * - Grid rendering
+ * - Soldier rendering (triangles, hit flash, team colors)
+ * - Debug overlays (FOV cones, target lines)
+ * - Inspector overlays (selection rings, stat overlays)
+ * - Action arc indicators (windup/active/recovery)
+ * - Deployment brush preview
+ * 
+ * ARCHITECTURE:
+ * - Single CanvasRenderingContext2D
+ * - Camera transform applied via setTransform
+ * - World-to-screen conversion via Camera
+ * - Modular draw functions (separated into draw*.js)
+ * - Z-order: Grid → Action arcs → Soldiers → Inspector → Brush preview
+ * 
+ * RENDER PIPELINE (per frame):
+ * 1. clear() - Full canvas clear with background
+ * 2. drawGrid() - Battlefield grid
+ * 3. drawActionArcs() - Windup/active/recovery arcs (all soldiers)
+ * 4. drawSoldiers() - Soldier triangles + hit flash
+ * 5. drawInspector() - Selection rings, stat overlays, facing/move/target lines
+ * 6. drawBrushPreview() - Deployment brush ghost
+ * 
+ * COORDINATE SYSTEM:
+ * - World coordinates (simulation space)
+ * - Camera: world -> screen via camera.worldToScreen()
+ * - Screen coordinates: pixels, origin top-left
+ * - Zoom: camera.zoom scales world->screen
+ * 
+ * PERFORMANCE:
+ * - Frustum culling: skip soldiers off-screen
+ * - Batched draw calls where possible
+ * - Minimal state changes
+ * 
+ * @module render/renderer
+ */
+import {
+  TEAM_RED, ACTION_PHASE_WINDUP, ACTION_PHASE_ACTIVE, ACTION_PHASE_RECOVERY,
+  ACTION_NONE
+} from '../sim/constants.js';
+import { getAction } from '../sim/actions.js';
 import { drawGrid } from './drawGrid.js';
 import { drawSoldiers } from './drawSoldiers.js';
 import { drawDebug } from './drawDebug.js';
@@ -7,34 +52,8 @@ import { drawHoverSelection } from './drawInspector.js';
 import { drawBrushPreview } from './drawBrushPreview.js';
 
 /**
- * @typedef {Object} CanvasRenderingContext2D
+ * Renderer - Canvas 2D rendering for WAR simulation.
  */
-
-/**
- * @typedef {Object} Camera
- * @property {number} x
- * @property {number} y
- * @property {number} zoom
- * @property {number} width
- * @property {number} height
- * @property {number} dpr
- * @property {Function} screenToWorld
- * @property {Function} resize
- */
-
-/**
- * @typedef {Object} WorldState
- * @property {number} count
- * @property {string} phase
- */
-
-/**
- * @typedef {Object} UIState
- * @property {number} brush
- * @property {number} team
- * @property {Object} inspect
- */
-
 export class Renderer {
   /**
    * @param {HTMLCanvasElement} canvas
@@ -47,7 +66,8 @@ export class Renderer {
   }
 
   /**
-   * Resizes the canvas to match window size
+   * Resize canvas to window size, update camera.
+   * Handles device pixel ratio (capped at 2x for performance).
    */
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -61,9 +81,7 @@ export class Renderer {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  /**
-   * Clears the canvas
-   */
+  /** Clear canvas with background color. */
   clear() {
     const { ctx } = this;
     const w = this.camera.width;
@@ -73,51 +91,52 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
   }
 
-  /**
-   * Draws the battlefield grid
-   */
+  /** Draw battlefield grid. */
   drawGrid() {
     drawGrid(this.ctx, this.camera);
   }
 
   /**
-   * Draws all soldiers and related overlays
+   * Draw all soldiers and related overlays.
+   * 
    * @param {WorldState} state
-   * @param {boolean} debug
-   * @param {number} selectedId
-   * @param {number} hoverId
-   * @param {Object} inspect
+   * @param {boolean} debug - Show debug overlays (FOV, targets)
+   * @param {number} selectedId - Selected soldier index
+   * @param {number} hoverId - Hovered soldier index
+   * @param {Object} inspect - Inspector overlay flags
    */
   drawSoldiers(state, debug, selectedId, hoverId, inspect) {
-    const { ctx, camera } = this;
-    const w = camera.width;
-    const h = camera.height;
-    const z = camera.zoom;
-
-    if (debug) drawDebug(ctx, camera, state, w, h, z);
-    drawActionArcs(ctx, camera, state, w, h, z);
-    drawSoldiers(ctx, camera, state, false, selectedId, hoverId, inspect);
-    drawInspector(ctx, camera, state, selectedId, inspect, w, h, z);
-    drawHoverSelection(ctx, camera, state, selectedId, hoverId, w, h, z);
+    drawSoldiers(this.ctx, this.camera, state, debug, selectedId, hoverId, inspect);
+    drawInspector(this.ctx, this.camera, state, selectedId, inspect, this.camera.width, this.camera.height, this.camera.zoom);
+    drawHoverSelection(this.ctx, this.camera, state, selectedId, hoverId, this.camera.width, this.camera.height, this.camera.zoom);
   }
 
   /**
-   * Draws the brush preview during deployment
-   * @param {Object} mouseWorld
-   * @param {number} brushSize
-   * @param {number} team
-   * @param {string} phase
+   * Draw action arcs for all soldiers (windup/active/recovery).
+   * 
+   * @param {WorldState} state
+   */
+  drawActionArcs(state) {
+    drawActionArcs(this.ctx, this.camera, state, this.camera.width, this.camera.height, this.camera.zoom);
+  }
+
+  /**
+   * Draw deployment brush preview.
+   * 
+   * @param {Object} mouseWorld - Mouse world position
+   * @param {number} brushSize - Brush size (1, 4, 9, 16)
+   * @param {number} team - Team (TEAM_RED or TEAM_BLUE)
+   * @param {string} phase - Battle phase
    */
   drawBrushPreview(mouseWorld, brushSize, team, phase) {
     if (!mouseWorld || phase !== 'deployment') return;
     const { ctx, camera } = this;
-    const w = camera.width;
-    const h = camera.height;
+    const w = camera.width, h = camera.height;
     const z = camera.zoom;
     const n = Math.sqrt(brushSize);
     const spacing = 16;
     const offset = (n - 1) * spacing * 0.5;
-    const isRed = team === 0;
+    const isRed = team === TEAM_RED;
     ctx.save();
     ctx.globalAlpha = 0.45;
     for (let gy = 0; gy < n; gy++) {

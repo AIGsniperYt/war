@@ -1,53 +1,43 @@
-import {
-  PHASE_DEPLOYMENT,
-  PHASE_ENDED,
-  PHASE_RUNNING,
-  TEAM_BLUE,
-  TEAM_RED,
-} from '../sim/constants.js';
+/**
+ * UI Module - DOM controls for WAR simulation.
+ * 
+ * RESPONSIBILITIES:
+ * - Build DOM structure (controls panel, tabs, inspector, banner)
+ * - Handle user interactions (team, brush, mode, start/pause/reset/clear)
+ * - Display battle statistics (alive counts, kills, time)
+ * - Display performance metrics (FPS, frame time, sim time)
+ * - Unit inspector (HP/stamina bars, state, config)
+ * - Visual overlay toggles
+ * - Battle phase state management (banner, button states)
+ * 
+ * ARCHITECTURE:
+ * - Single createUI() factory returns {state, update}
+ * - State object holds current UI values (team, brush, mode, debug, inspect)
+ * - Callbacks for simulation control (onStart, onPause, etc.)
+ * - Modular sub-components: tabs, inspector, performance panel
+ * - Event delegation for dynamic elements
+ * 
+ * UI STATE:
+ * - team: TEAM_RED or TEAM_BLUE
+ * - brush: 1, 4, 9, 16 (1x1, 2x2, 3x3, 4x4)
+ * - mode: 'place' or 'remove'
+ * - debug: boolean
+ * - inspect: {target, move, fov, action, details}
+ * 
+ * @module ui/ui
+ */
+import { PHASE_DEPLOYMENT, PHASE_ENDED, PHASE_RUNNING, TEAM_BLUE, TEAM_RED } from '../sim/constants.js';
+import { getAction } from '../sim/actions.js';
 import { initTabs } from './tabs.js';
 import { buildInspector, updateInspector } from './inspector.js';
 import { updatePerformancePanel } from './performancePanel.js';
 
 /**
- * @typedef {Object} UIState
- * @property {number} team
- * @property {number} brush
- * @property {string} mode
- * @property {boolean} debug
- * @property {Object} inspect
- */
-
-/**
- * @typedef {Object} UICallbacks
- * @property {Function} onStart
- * @property {Function} onPause
- * @property {Function} onReset
- * @property {Function} onClear
- * @property {Function} onDebug
- * @property {Function} onClearSelection
- * @property {Function} onLoadPreset
- * @property {Function} onBenchLog
- * @property {Function} onChange
- */
-
-/**
- * @typedef {Object} WorldState
- * @property {Function} stats
- * @property {string} phase
- * @property {number} count
- */
-
-/**
- * @typedef {Object} Simulation
- * @property {boolean} paused
- */
-
-/**
- * Creates the UI
- * @param {HTMLElement} root
- * @param {UICallbacks} callbacks
- * @returns {{state: UIState, update: Function}}
+ * Create the UI.
+ * 
+ * @param {HTMLElement} root - Root DOM element
+ * @param {Object} callbacks - Callback functions
+ * @returns {{state: Object, update: Function}}
  */
 export function createUI(root, callbacks) {
   root.innerHTML = `
@@ -98,8 +88,7 @@ export function createUI(root, callbacks) {
 
       <div id="tab-battles" style="display:none">
         <div class="label">Presets</div>
-        <div class="stat" style="margin-bottom:10px;">Load a preset deployment for quick testing and benchmarking.</div>
-        <div class="row"><button data-preset="frontline-500">Frontline 500v500</button></div>
+        <div class="stat" style="margin-bottom:10px;">Load a preset deployment for quick testing and benchmarking.</        <div class="row"><button data-preset="frontline-500">Frontline 500v500</button></div>
         <div class="row"><button data-preset="frontline-200">Frontline 200v200</button></div>
         <div class="row"><button data-preset="skirmish-100">Skirmish 100v100</button></div>
         <div class="label" style="margin-top:10px;">Benchmark</div>
@@ -123,11 +112,30 @@ export function createUI(root, callbacks) {
   const perfEl = root.querySelector('#perf');
   const banner = root.querySelector('#banner');
   const inspector = root.querySelector('#inspector');
+  const tabs = root.querySelector('#tabs');
+  const tabControls = root.querySelector('#tab-controls');
+  const tabBattles = root.querySelector('#tab-battles');
+  let lastInspectorId = -2;
 
-  // Initialize tabs
+  // Initialize tab switching
   initTabs(root, {
     onLoadPreset: callbacks.onLoadPreset,
     onBenchLog: callbacks.onBenchLog,
+  });
+
+  const benchLogBtn = root.querySelector('#bench-log-btn');
+  benchLogBtn.addEventListener('click', () => callbacks.onBenchLog?.());
+
+  // Inspector checkbox handlers
+  inspector.addEventListener('change', e => {
+    const t = e.target;
+    if (t && t.dataset && t.dataset.inspect) {
+      state.inspect[t.dataset.inspect] = !!t.checked;
+      if (t.dataset.inspect === 'details') {
+        const d = inspector.querySelector('#insp-details');
+        if (d) d.style.display = t.checked ? 'block' : 'none';
+      }
+    }
   });
 
   const state = {
@@ -139,9 +147,7 @@ export function createUI(root, callbacks) {
   };
 
   function setActive(row, attr, value) {
-    row
-      .querySelectorAll('button')
-      .forEach(b => b.classList.toggle('active', b.dataset[attr] === String(value)));
+    row.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset[attr] === String(value)));
   }
 
   teamRow.addEventListener('click', e => {
@@ -178,10 +184,7 @@ export function createUI(root, callbacks) {
     callbacks.onDebug?.(state.debug);
   });
 
-  function fmt(n, d = 1) {
-    return Number(n).toFixed(d);
-  }
-
+  function fmt(n, d = 1) { return Number(n).toFixed(d); }
   function phaseName(p) {
     if (p === 1) return 'windup';
     if (p === 2) return 'active';
@@ -190,7 +193,8 @@ export function createUI(root, callbacks) {
   }
 
   /**
-   * Updates the UI
+   * Update UI with current simulation state.
+   * 
    * @param {WorldState} simState
    * @param {Simulation} sim
    * @param {number} selectedId
@@ -237,24 +241,12 @@ export function createUI(root, callbacks) {
 
     if (selectedId < 0 || selectedId >= simState.count) {
       inspector.style.display = 'none';
-      if (lastInspectorId !== -1) {
-        inspector.innerHTML = '';
-        lastInspectorId = -1;
-      }
+      if (lastInspectorId !== -1) { inspector.innerHTML = ''; lastInspectorId = -1; }
     } else {
-      if (lastInspectorId !== selectedId)
-        buildInspector(
-          inspector,
-          selectedId,
-          simState,
-          { inspect: state.inspect },
-          { onClearSelection: callbacks.onClearSelection }
-        );
+      if (lastInspectorId !== selectedId) buildInspector(selectedId, simState);
       updateInspector(inspector, selectedId, simState);
     }
   }
 
   return { state, update };
 }
-
-let lastInspectorId = -2;

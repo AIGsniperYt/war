@@ -1,3 +1,42 @@
+/**
+ * WorldState - Structure of Arrays (SoA) soldier state container.
+ * 
+ * RESPONSIBILITIES:
+ * - Owns all mutable simulation state (SoA typed arrays)
+ * - Capacity-capped with swap-remove for deployment edits
+ * - Deployment snapshots for reset capability
+ * - Soldier config lookup (supports multiple archetypes)
+ * - Battle statistics (kills, time, winner)
+ * 
+ * ARCHITECTURE:
+ * - SoA (Structure of Arrays) for cache-friendly access patterns
+ * - Typed arrays: Float32Array (positions, velocities, HP, stamina, etc.)
+ * - Typed arrays: Uint8Array (team, alive, actionPhase)
+ * - Typed arrays: Int32Array (targetId, actionTargetId, formationId)
+ * - Typed arrays: Uint16Array (config index, nearbyDeathsThisTick)
+ * - Capacity-capped with swap-remove for O(1) removal
+ * 
+ * MEMORY LAYOUT:
+ * - Positions: x, y (Float32Array)
+ * - Velocities: vx, vy (Float32Array)
+ * - Facing: facing, desiredFacing (Float32Array)
+ * - Movement intent: moveX, moveY (Float32Array)
+ * - Team/Status: team, alive (Uint8Array)
+ * - Health/Stamina: hp, stamina (Float32Array)
+ * - AI state: reactionTimer, targetId, targetCommit
+ * - Action state: actionId, actionPhase, actionTimer, actionTargetId, actionDirX/Y, actionDidHit
+ * - Visual: hitFlash
+ * - Formation: formationId, formationSlot
+ * - Archetype: archetype (Uint8Array)
+ * - Morale: morale, nearbyDeathsThisTick
+ * 
+ * DEPLOYMENT SNAPSHOTS:
+ * - snapshotDeployment(): copies current positions/teams/facings to snapshot
+ * - restoreDeployment(): clears and re-adds from snapshot
+ * - Enables reset-to-deployment without full recreation
+ * 
+ * @module sim/state
+ */
 import {
   ACTION_NONE,
   ACTION_PHASE_IDLE,
@@ -13,11 +52,18 @@ import {
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
 
+/**
+ * WorldState - SoA container for all soldier simulation state.
+ */
 export class WorldState {
+  /**
+   * @param {number} capacity - Maximum soldier capacity (default: MAX_SOLDIERS)
+   */
   constructor(capacity = MAX_SOLDIERS) {
     this.capacity = capacity;
     this.count = 0;
 
+    // Position & velocity
     this.x = new Float32Array(capacity);
     this.y = new Float32Array(capacity);
     this.vx = new Float32Array(capacity);
@@ -27,15 +73,18 @@ export class WorldState {
     this.moveX = new Float32Array(capacity);
     this.moveY = new Float32Array(capacity);
 
+    // Team & status
     this.team = new Uint8Array(capacity);
     this.alive = new Uint8Array(capacity);
     this.hp = new Float32Array(capacity);
     this.stamina = new Float32Array(capacity);
 
+    // AI state
     this.reactionTimer = new Float32Array(capacity);
     this.targetId = new Int32Array(capacity);
     this.targetCommit = new Float32Array(capacity);
 
+    // Action state machine
     this.actionId = new Uint8Array(capacity);
     this.actionPhase = new Uint8Array(capacity);
     this.actionTimer = new Float32Array(capacity);
@@ -45,7 +94,11 @@ export class WorldState {
     this.actionDidHit = new Uint8Array(capacity);
     this.hitFlash = new Float32Array(capacity);
 
+    // Config index (for archetype lookup)
     this.cfg = new Uint16Array(capacity);
+
+    this.targetId.fill(-1);
+    this.actionTargetId.fill(-1);
 
     // Strategic grids (per team)
     const gridW = Math.ceil(20000 / STRATEGIC_CELL_SIZE) + 2; // ~200x200 for 40k map
@@ -97,10 +150,26 @@ export class WorldState {
     this._deploymentSnapshot = null;
   }
 
+  /**
+   * Get soldier config (supports multiple archetypes via config index).
+   * @param {number} i - Soldier index
+   * @returns {Object} Soldier config
+   */
   configOf(i) {
     return this.configs[this.cfg[i]] || DEFAULT_CONFIG;
   }
 
+  /**
+   * Add a soldier to the world.
+   * 
+   * @param {number} x - World X
+   * @param {number} y - World Y
+   * @param {number} team - Team (TEAM_RED or TEAM_BLUE)
+   * @param {number} facing - Facing angle (radians)
+   * @param {number} configIndex - Config index (default: 0)
+   * @param {number} archetypeIndex - Archetype index (default: ARCHETYPE_INFANTRY)
+   * @returns {number} Soldier index, or -1 if capacity reached
+   */
   addSoldier(x, y, team, facing, configIndex = 0, archetypeIndex = ARCHETYPE_INFANTRY) {
     if (this.count >= this.capacity) return -1;
     const i = this.count++;
@@ -109,7 +178,7 @@ export class WorldState {
     this.y[i] = y;
     this.vx[i] = 0;
     this.vy[i] = 0;
-    const f = facing !== undefined ? facing : team === TEAM_RED ? 0 : Math.PI;
+    const f = facing !== undefined ? facing : (team === TEAM_RED ? 0 : Math.PI);
     this.facing[i] = f;
     this.desiredFacing[i] = f;
     this.moveX[i] = 0;
@@ -132,12 +201,17 @@ export class WorldState {
     this.morale[i] = MORALE_BASE;
     this.nearbyDeathsThisTick[i] = 0;
     this.archetype[i] = archetypeIndex;
+    this.cfg[i] = configIndex;
     this.formationId[i] = -1;
     this.formationSlot[i] = -1;
-    this.cfg[i] = configIndex;
     return i;
   }
 
+  /**
+   * Remove soldier at index (swap-remove for O(1)).
+   * 
+   * @param {number} index - Soldier index to remove
+   */
   removeAt(index) {
     if (index < 0 || index >= this.count) return;
     const last = this.count - 1;
@@ -145,28 +219,25 @@ export class WorldState {
     this.count = last;
   }
 
+  /**
+   * Copy all soldier data from src to dst index.
+   * Used by removeAt for swap-remove.
+   * 
+   * @param {number} src - Source index
+   * @param {number} dst - Destination index
+   */
   copySoldier(src, dst) {
-    this.x[dst] = this.x[src];
-    this.y[dst] = this.y[src];
-    this.vx[dst] = this.vx[src];
-    this.vy[dst] = this.vy[src];
-    this.facing[dst] = this.facing[src];
-    this.desiredFacing[dst] = this.desiredFacing[src];
-    this.moveX[dst] = this.moveX[src];
-    this.moveY[dst] = this.moveY[src];
-    this.team[dst] = this.team[src];
-    this.alive[dst] = this.alive[src];
-    this.hp[dst] = this.hp[src];
-    this.stamina[dst] = this.stamina[src];
+    this.x[dst] = this.x[src]; this.y[dst] = this.y[src];
+    this.vx[dst] = this.vx[src]; this.vy[dst] = this.vy[src];
+    this.facing[dst] = this.facing[src]; this.desiredFacing[dst] = this.desiredFacing[src];
+    this.moveX[dst] = this.moveX[src]; this.moveY[dst] = this.moveY[src];
+    this.team[dst] = this.team[src]; this.alive[dst] = this.alive[src];
+    this.hp[dst] = this.hp[src]; this.stamina[dst] = this.stamina[src];
     this.reactionTimer[dst] = this.reactionTimer[src];
-    this.targetId[dst] = this.targetId[src];
-    this.targetCommit[dst] = this.targetCommit[src];
-    this.actionId[dst] = this.actionId[src];
-    this.actionPhase[dst] = this.actionPhase[src];
-    this.actionTimer[dst] = this.actionTimer[src];
-    this.actionTargetId[dst] = this.actionTargetId[src];
-    this.actionDirX[dst] = this.actionDirX[src];
-    this.actionDirY[dst] = this.actionDirY[src];
+    this.targetId[dst] = this.targetId[src]; this.targetCommit[dst] = this.targetCommit[src];
+    this.actionId[dst] = this.actionId[src]; this.actionPhase[dst] = this.actionPhase[src];
+    this.actionTimer[dst] = this.actionTimer[src]; this.actionTargetId[dst] = this.actionTargetId[src];
+    this.actionDirX[dst] = this.actionDirX[src]; this.actionDirY[dst] = this.actionDirY[src];
     this.actionDidHit[dst] = this.actionDidHit[src];
     this.hitFlash[dst] = this.hitFlash[src];
     this.morale[dst] = this.morale[src];
@@ -177,6 +248,7 @@ export class WorldState {
     this.cfg[dst] = this.cfg[src];
   }
 
+  /** Clear all soldiers and reset battle state. */
   clearAll() {
     this.count = 0;
     this.time = 0;
@@ -188,19 +260,28 @@ export class WorldState {
     this._deploymentSnapshot = null;
   }
 
+  /**
+   * Snapshot current deployment for reset capability.
+   * Copies positions, teams, facings, configs, and archetypes.
+   */
   snapshotDeployment() {
     const n = this.count;
     const snap = {
       count: n,
-      x: this.x.slice(0, n),
-      y: this.y.slice(0, n),
-      facing: this.facing.slice(0, n),
-      team: this.team.slice(0, n),
+      x: this.x.slice(0, n), y: this.y.slice(0, n),
+      facing: this.facing.slice(0, n), team: this.team.slice(0, n),
       cfg: this.cfg.slice(0, n),
+      archetype: this.archetype.slice(0, n),
     };
     this._deploymentSnapshot = snap;
   }
 
+  /**
+   * Restore deployment from snapshot.
+   * Clears current state and re-adds all soldiers from snapshot.
+   * 
+   * @returns {boolean} True if restored, false if no snapshot
+   */
   restoreDeployment() {
     const snap = this._deploymentSnapshot;
     if (!snap) return false;
@@ -212,7 +293,7 @@ export class WorldState {
     this.killsBlue = 0;
     this.phase = PHASE_DEPLOYMENT;
     for (let i = 0; i < snap.count; i++) {
-      this.addSoldier(snap.x[i], snap.y[i], snap.team[i], snap.facing[i], snap.cfg[i]);
+      this.addSoldier(snap.x[i], snap.y[i], snap.team[i], snap.facing[i], snap.cfg[i], snap.archetype[i]);
     }
     this.time = 0;
     this.tick = 0;
@@ -225,30 +306,22 @@ export class WorldState {
     return true;
   }
 
+  /**
+   * Get battle statistics.
+   * 
+   * @returns {Object} Stats object
+   */
   stats() {
-    let redAlive = 0,
-      blueAlive = 0,
-      redTotal = 0,
-      blueTotal = 0;
+    let redAlive = 0, blueAlive = 0, redTotal = 0, blueTotal = 0;
     for (let i = 0; i < this.count; i++) {
       const isRed = this.team[i] === TEAM_RED;
-      if (isRed) redTotal++;
-      else blueTotal++;
-      if (this.alive[i]) {
-        if (isRed) redAlive++;
-        else blueAlive++;
-      }
+      if (isRed) redTotal++; else blueTotal++;
+      if (this.alive[i]) { if (isRed) redAlive++; else blueAlive++; }
     }
     return {
-      redAlive,
-      blueAlive,
-      redTotal,
-      blueTotal,
-      redKills: this.killsRed,
-      blueKills: this.killsBlue,
-      time: this.time,
-      winner: this.winner,
-      phase: this.phase,
+      redAlive, blueAlive, redTotal, blueTotal,
+      redKills: this.killsRed, blueKills: this.killsBlue,
+      time: this.time, winner: this.winner, phase: this.phase,
     };
   }
 }
