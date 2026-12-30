@@ -574,7 +574,10 @@ export function updateAI(state, spatial, dt) {
     if (hasTarget) {
       const toTargetN = tdist > 1e-6 ? { x: tx / tdist, y: ty / tdist } : { x: 0, y: 0 };
       const desiredDist = 16;
-      const distFactor = tdist > desiredDist ? 1 : clamp((tdist - 8) / 8, -0.5, 1);
+      // Smooth approach: full speed at >16, linear ramp to 0 at 8, gentle retreat only < 4
+      const distFactor = tdist > desiredDist ? 1 : 
+                         tdist > 8 ? clamp((tdist - 8) / 8, 0, 1) :
+                         tdist > 4 ? clamp((tdist - 4) / 4, 0, 0.5) : 0;
       steerX += toTargetN.x * 1.8 * distFactor;
       steerY += toTargetN.y * 1.8 * distFactor;
       // Facing alignment as mild movement bias
@@ -589,6 +592,10 @@ export function updateAI(state, spatial, dt) {
         steerX += (allyVx / avd) * 0.45;
         steerY += (allyVy / avd) * 0.45;
       }
+      // Blend strategic steering even when allies present (so excess units advance)
+      const { steerX: sx, steerY: sy } = applyStrategicSteer(state, i, 0, 0);
+      steerX += sx * 0.5;
+      steerY += sy * 0.5;
     } else {
       // No target, no allies: use strategic grid for purposeful movement
       const { steerX: sx, steerY: sy } = applyStrategicSteer(state, i, steerX, steerY);
