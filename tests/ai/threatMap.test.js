@@ -5,10 +5,13 @@ import { Simulation } from '../../src/sim/sim.js';
 import {
   TEAM_RED,
   TEAM_BLUE,
+  ACTION_STRIKE,
   THREAT_DECAY_PER_SEC,
   THREAT_CELL_SIZE,
 } from '../../src/sim/constants.js';
 import { scoreDirectionsWithThreat } from '../../src/sim/ai.js';
+import { tryStartAction } from '../../src/sim/combat.js';
+import { worldToGridIndex } from '../../src/sim/grid.js';
 
 const dt = 1 / 60;
 
@@ -27,47 +30,34 @@ test('threat.decay half-life', () => {
   assert.ok(Math.abs(grid[0] - 0.5) < 0.05, `Expected ~0.5, got ${grid[0]}`);
 });
 
-test('threat.perTeam: red strike adds to blue grid only', () => {
+test('threat.perTeam: red strike at negative coordinates writes to blue grid only', () => {
   const world = new WorldState();
   const sim = new Simulation(world);
 
-  // Add one red and one blue soldier
-  const redId = world.addSoldier(100, 100, 0, 0, 0);
-  const blueId = world.addSoldier(-100, -100, 1, Math.PI, 0);
+  const redId = world.addSoldier(-256, -256, TEAM_RED, 0, 0);
+  const blueId = world.addSoldier(-236, -256, TEAM_BLUE, Math.PI, 0);
 
   sim.startBattle();
 
-  // Manually add threat from red soldier
-  const isRed = world.team[redId] === 0;
-  const grid = isRed ? world.blueThreatGrid : world.redThreatGrid;
+  assert.equal(tryStartAction(world, redId, ACTION_STRIKE, blueId), true);
 
-  // Add some threat
-  const cx = Math.floor(world.x[redId] / 64);
-  const cy = Math.floor(world.y[redId] / 64);
-  if (cx >= 0 && cx < world.threatGridWidth && cy >= 0 && cy < world.threatGridHeight) {
-    grid[cy * world.threatGridWidth + cx] = 5.0;
-  }
-
-  // Verify blue grid has threat, red grid doesn't
-  const blueIdx = cy * world.threatGridWidth + cx;
-  assert.ok(world.blueThreatGrid[blueIdx] > 0, 'Blue threat grid should have threat');
-  assert.equal(
-    world.redThreatGrid[blueIdx],
-    0,
-    'Red threat grid should not have threat from red attacker'
+  const threatIndex = worldToGridIndex(
+    world.x[redId],
+    world.y[redId],
+    THREAT_CELL_SIZE,
+    world.threatGridWidth,
+    world.threatGridHeight
   );
+  assert.ok(threatIndex >= 0, 'negative world position should map inside the threat grid');
+  assert.ok(world.blueThreatGrid[threatIndex] > 0, 'enemy threat should be recorded');
+  assert.equal(world.redThreatGrid[threatIndex], 0, 'own threat grid should remain unchanged');
 });
 
-test('threat.bounds: gx/gy clamped to grid dimensions', () => {
-  // Test bounds clamping in scoreDirectionsWithThreat
-  const steerX = 1.0,
-    steerY = 0.0;
-
-  // This should not throw or produce NaN
+test('threat.bounds: out-of-grid samples remain eligible with no recorded threat', () => {
   const { bestDirX, bestDirY } = scoreDirectionsWithThreat(
     {
-      team: { [0]: 0 },
-      x: [10000], // far outside grid
+      team: { 0: TEAM_RED },
+      x: [10000],
       y: [10000],
       redThreatGrid: new Float32Array(100).fill(0),
       blueThreatGrid: new Float32Array(100).fill(0),
@@ -75,14 +65,14 @@ test('threat.bounds: gx/gy clamped to grid dimensions', () => {
       threatGridHeight: 10,
     },
     0,
-    steerX,
-    steerY
+    1,
+    0
   );
 
-  // Should return some direction without crashing
-  assert.ok(typeof bestDirX === 'number');
-  assert.ok(typeof bestDirY === 'number');
-  assert.ok(!isNaN(bestDirX) && !isNaN(bestDirY));
+  assert.ok(Number.isFinite(bestDirX));
+  assert.ok(Number.isFinite(bestDirY));
+  assert.ok(bestDirX > 0.99, 'positive-X intent should survive when samples are outside the grid');
+  assert.ok(Math.abs(bestDirY) < 1e-9);
 });
 
 test('threat.decay: half-life ~3.47s', () => {
@@ -101,34 +91,39 @@ test('threat.decay: half-life ~3.47s', () => {
   assert.ok(Math.abs(grid[0] - 0.5) < 0.05);
 });
 
-test('threat.direction: scores penalized by threat ahead', () => {
-  const gridW = 10,
-    gridH = 10;
+test('threat.direction: threat ahead is penalised in the negative world quadrant', () => {
+  const gridW = 315;
+  const gridH = 315;
   const redThreatGrid = new Float32Array(gridW * gridH).fill(0);
   const blueThreatGrid = new Float32Array(gridW * gridH).fill(0);
+  const soldierX = -512;
+  const soldierY = -512;
+  const threatIndex = worldToGridIndex(
+    soldierX + THREAT_CELL_SIZE * 3,
+    soldierY,
+    THREAT_CELL_SIZE,
+    gridW,
+    gridH
+  );
 
-  // Place high threat in front (positive X direction)
-  blueThreatGrid[5 * gridW + 6] = 10.0; // cell (6,5) - ahead of (5,5)
+  assert.ok(threatIndex >= 0, 'forward threat sample should be represented');
+  blueThreatGrid[threatIndex] = 10.0;
 
   const state = {
-    team: { [0]: 0 }, // red
-    x: [5 * 64 + 32], // center of cell (5,5)
-    y: [5 * 64 + 32],
+    team: { 0: TEAM_RED },
+    x: [soldierX],
+    y: [soldierY],
     redThreatGrid,
     blueThreatGrid,
     threatGridWidth: gridW,
     threatGridHeight: gridH,
   };
 
-  const steerX = 1.0,
-    steerY = 0.0; // want to go positive X
-  const { bestDirX, bestDirY } = scoreDirectionsWithThreat(state, 0, steerX, steerY);
+  const { bestDirX, bestDirY } = scoreDirectionsWithThreat(state, 0, 1, 0);
 
-  // Should avoid positive X (threat ahead), prefer other directions
-  // At minimum, should not crash and return valid direction
-  assert.ok(typeof bestDirX === 'number');
-  assert.ok(typeof bestDirY === 'number');
-  assert.ok(!isNaN(bestDirX) && !isNaN(bestDirY));
+  assert.ok(Number.isFinite(bestDirX));
+  assert.ok(Number.isFinite(bestDirY));
+  assert.ok(bestDirX < 0.99, 'the directly threatened forward direction should lose its score');
 });
 
 test('threat.archetype: ARCHETYPES array indexed by Uint8Array', () => {
