@@ -148,7 +148,6 @@ test('strategic.integration: 500v500 runs without NaN', () => {
   }
 });
 
-
 test('strategic.mapping: steering reads the matching cell in all four world quadrants', () => {
   const world = new WorldState();
   const soldierId = world.addSoldier(0, 0, TEAM_RED, 0, 0);
@@ -178,7 +177,7 @@ test('strategic.mapping: steering reads the matching cell in all four world quad
   }
 });
 
-test('strategic.writer: capture values use centred coordinates for negative and positive positions', () => {
+test('strategic.writer: capture values map both sides of origin', () => {
   const world = new WorldState();
   const sim = new Simulation(world);
   const redId = world.addSoldier(-200, 0, TEAM_RED, 0, 0);
@@ -202,19 +201,21 @@ test('strategic.writer: capture values use centred coordinates for negative and 
   );
 
   assert.ok(redIndex >= 0 && blueIndex >= 0);
-  assert.ok(world.redStrategicGrid[redIndex] > 0, 'red capture value should use the negative cell');
-  assert.ok(world.blueStrategicGrid[blueIndex] > 0, 'blue capture value should use the positive cell');
+  assert.ok(world.redStrategicGrid[redIndex] > 0, 'red capture cell should be populated');
+  assert.ok(world.blueStrategicGrid[blueIndex] > 0, 'blue capture cell should be populated');
 });
 
-
-test('strategic.writer: casualty values use centred coordinates in negative world space', () => {
+test('strategic.writer: casualty values map negative world coordinates', () => {
   const world = new WorldState();
   const sim = new Simulation(world);
   const attackerId = world.addSoldier(-500, -512, TEAM_RED, 0, 0);
   const victimId = world.addSoldier(-486, -512, TEAM_BLUE, Math.PI, 0);
 
   sim.startBattle();
-  assert.equal(tryStartAction(world, attackerId, ACTION_STRIKE, victimId), true);
+  assert.equal(
+    tryStartAction(world, attackerId, ACTION_STRIKE, victimId),
+    true
+  );
   world.hp[victimId] = 18;
 
   const spatial = { queryRadius() {} };
@@ -222,7 +223,7 @@ test('strategic.writer: casualty values use centred coordinates in negative worl
     updateCombat(world, spatial, 1 / 60);
   }
 
-  assert.equal(world.alive[victimId], 0, 'the test strike should eliminate the victim');
+  assert.equal(world.alive[victimId], 0, 'test strike should eliminate the victim');
   const casualtyIndex = worldToGridIndex(
     -486,
     -512,
@@ -234,6 +235,6 @@ test('strategic.writer: casualty values use centred coordinates in negative worl
   assert.ok(casualtyIndex >= 0);
   assert.ok(
     Math.abs(world.blueStrategicGrid[casualtyIndex] - STRATEGIC_CASUALTY_PER_SEC / 60) < 1e-6,
-    'casualty value should be recorded for the victim team at the correct negative-world cell'
+    'casualty value should use the victim team\'s negative-world cell'
   );
 });
