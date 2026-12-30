@@ -58,7 +58,6 @@ test.describe('WAR Gameplay', () => {
 
     // Start battle
     await page.click('#start-btn');
-    await page.waitForTimeout(100);
     
     // Check battle is running
     await expect(page.locator('#banner')).toContainText('Battle running');
