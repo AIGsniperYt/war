@@ -122,12 +122,7 @@ export function applyStrategicSteer(state, i, steerX, steerY) {
   // Grid cells are centred around world origin; reject positions outside coverage.
   const gx = worldToGridCoord(state.x[i], STRATEGIC_CELL_SIZE, state.strategicGridWidth);
   const gy = worldToGridCoord(state.y[i], STRATEGIC_CELL_SIZE, state.strategicGridHeight);
-  if (
-    gx < 0 ||
-    gx >= state.strategicGridWidth ||
-    gy < 0 ||
-    gy >= state.strategicGridHeight
-  ) {
+  if (gx < 0 || gx >= state.strategicGridWidth || gy < 0 || gy >= state.strategicGridHeight) {
     return { steerX, steerY };
   }
   const { dirX, dirY } = strategicGradient(
@@ -253,8 +248,7 @@ export function scoreDirectionsWithThreat(state, i, steerX, steerY) {
     const gy = worldToGridCoord(sampleY, THREAT_CELL_SIZE, gridH);
     // Outside the represented world area there is no recorded threat; keep the
     // candidate direction eligible rather than forcing a zero direction.
-    const threat =
-      gx >= 0 && gx < gridW && gy >= 0 && gy < gridH ? grid[gy * gridW + gx] : 0;
+    const threat = gx >= 0 && gx < gridW && gy >= 0 && gy < gridH ? grid[gy * gridW + gx] : 0;
     const score = baseScore - threat * THREAT_AVOID_WEIGHT;
     if (score > bestScore) {
       bestScore = score;
