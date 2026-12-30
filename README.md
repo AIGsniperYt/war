@@ -212,7 +212,7 @@ Headless bench: `npm run bench:headless`
 
 ## Status
 
-**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes, formations, company/leader system.
+**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stage 2 company assignment is implemented**: deterministic team-local companies of up to 100 soldiers, initial leading-edge leaders, and deterministic per-soldier intellect. Company-leader replacement, command AI/perception, company movement objectives and leader visualisation are not implemented yet.
 
 **Quality Status:**
 - ✅ 126 Node.js tests (unit, property-based, integration, performance) passed in the latest completed core CI run.
