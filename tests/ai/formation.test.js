@@ -73,14 +73,8 @@ test('assignFormations: creates formations for both teams', () => {
   // Leaders should be first soldier of each squad
   assert.equal(state.formationLeader[0], 0); // red squad 0
   assert.equal(state.formationLeader[1], 10); // red squad 1
-  assert.equal(
-    state.formationLeader[formationLeaderIndex(TEAM_BLUE, 0)],
-    20 // blue squad 0
-  );
-  assert.equal(
-    state.formationLeader[formationLeaderIndex(TEAM_BLUE, 1)],
-    30 // blue squad 1
-  );
+  assert.equal(state.formationLeader[formationLeaderIndex(TEAM_BLUE, 0)], 20); // blue squad 0
+  assert.equal(state.formationLeader[formationLeaderIndex(TEAM_BLUE, 1)], 30); // blue squad 1
 });
 
 test('reassignLeader: finds new leader when leader dies', () => {
@@ -251,10 +245,7 @@ test('formationBias: blue follower uses its own team leader', () => {
   const result = formationBias(state, follower, 0, 0);
 
   // The blue leader is north (+Y); the red leader is south (-Y).
-  assert.ok(
-    result.steerY > 0,
-    `Expected blue follower to steer toward +Y, got ${result.steerY}`
-  );
+  assert.ok(result.steerY > 0, `Expected blue follower to steer toward +Y, got ${result.steerY}`);
 });
 
 test('reassignLeader: uses team and local formation ID', () => {
