@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Complete as a source/documentation audit; implementation has not started.  
+**Status:** Stage 0 complete. Stage 1A coordinate mapping is implemented on PR #6; final CI verification is pending.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -134,8 +134,8 @@ Severity is based on impact on the requested movement/company feature, not on ge
 | F-01 | **Blocker** | Company assignment is not wired into battle startup. | `WorldState.assignCompanies()` exists in `state.js`, but `Simulation.startBattle()` only invokes `assignFormations()`. |
 | F-02 | **Blocker** | Company data is not consumed by the AI. | The current AI update/steering path does not read `companyId`, `companySlot`, company leaders, or company intellect. The fields currently have no gameplay effect. |
 | F-03 | **High** | Strategic movement is disabled when a soldier has neither a target nor nearby allies. | `computeSteering()` applies strategic steering in the no-target/no-ally branch, but later sets `moveMag = 0` in that same branch. The computed direction is therefore written as zero movement. |
-| F-04 | **High** | Strategic grid writer and reader use different coordinate origins. | Strategic values are written with a centre offset in `sim.js` and `combat.js`; `applyStrategicSteer()` reads world coordinates without that offset. Soldiers can sample the wrong cells. |
-| F-05 | **High** | Threat grids do not cover negative world coordinates. | `addThreat()` and `scoreDirectionsWithThreat()` use `floor(worldCoordinate / cellSize)` without a centre offset. The two operations are internally consistent with each other, but negative world-space cells fall outside the allocated grid and are omitted. |
+| F-04 | **High** | Strategic grid writer and reader use different coordinate origins. | Strategic values are written with a centre offset in `sim.js` and `combat.js`; `applyStrategicSteer()` reads world coordinates without that offset. Soldiers can sample the wrong cells. **Stage 1A:** corrected on PR #6 using the shared centred conversion. |
+| F-05 | **High** | Threat grids do not cover negative world coordinates. | `addThreat()` and `scoreDirectionsWithThreat()` use `floor(worldCoordinate / cellSize)` without a centre offset. The two operations are internally consistent with each other, but negative world-space cells fall outside the allocated grid and are omitted. **Stage 1A:** corrected on PR #6; threat samples outside the allocated grid now incur no recorded-threat penalty but remain valid movement candidates. |
 | F-06 | **High** | Blue soldiers resolve formation leaders using the red team's indices. | `assignFormations()` numbers formation IDs locally for each team and stores blue leaders at `MAX_FORMATIONS_PER_TEAM + fid`. `formationBias()` does not add the blue team offset, so a blue soldier with formation ID 0 reads the red leader at index 0. |
 | F-07 | **High** | Formation leader reassignment helper has an ambiguous team contract. | `reassignLeader(state, fid)` receives no team argument and cannot safely distinguish red formation 0 from blue formation 0. Death handling in `combat.js` separately performs a team-aware replacement; the exported helper's contract and use should be reconciled. |
 | F-08 | **High** | Company assignment drops small remainders. | `assignCompanies()` stops when the final group has fewer than 20 members. Those soldiers retain `companyId = -1`. This violates the requirement that every deployed soldier belongs to a company. |
@@ -204,6 +204,25 @@ The next stage should be split into small, testable corrections. Do not introduc
 - Add tests for negative and positive X/Y, origin, cell boundaries, and map edges.
 - Verify threat scoring chooses a genuinely safer candidate when the forward candidate has a higher threat value.
 
+**Stage 1A implementation record (PR #6)**
+
+- Added `src/sim/grid.js` with shared `worldToGridCoord()` and `worldToGridIndex()` helpers. The convention is `floor(worldCoordinate / cellSize) + floor(gridSize / 2)`; conversion does not clamp coordinates, and flat-index conversion returns `-1` outside the represented grid.
+- Updated strategic grid reads, capture writes, casualty writes, threat raster writes, and threat-direction samples to use the centred origin.
+- Kept out-of-grid threat candidates eligible with zero recorded threat. An unrepresented area must not make the steering function return a zero direction merely because every sample lies outside the grid.
+- Documented the centred origin where strategic and threat grid arrays are allocated in `WorldState`.
+- Added coverage in `tests/ai/gridCoordinates.test.js`, `tests/ai/strategic.test.js`, and `tests/ai/threatMap.test.js`: all four quadrants, exact cell boundaries, rectangular-grid limits, strategic steering reads, capture writes, casualty writes, negative-coordinate threat writes, and threat avoidance.
+- No change has been made to the separate no-target/no-ally movement-magnitude behaviour; that remains Stage 1C.
+
+```mermaid
+flowchart TD
+    A[World-space position] --> B[worldToGridCoord]
+    B --> C{Inside allocated grid?}
+    C -->|Yes| D[Calculate flat array index]
+    C -->|No| E[Return -1]
+    D --> F[Read or write the matching cell]
+    E --> G[Skip grid write/read, or treat as no recorded threat]
+```
+
 ### Stage 1B — Formation correctness
 
 - Resolve the leader index using both team and local formation ID.
@@ -246,4 +265,4 @@ Do not rewrite all project documentation in this audit. Once Stage 1 establishes
 
 **Stage 0 is complete.** The current architecture and code gaps are documented, the CI baseline is identified, and the implementation order is defined.
 
-**Proceed to Stage 1A (coordinate mapping) first.** No company/intellect/commander feature should be merged before Stage 1's movement and formation foundations meet their exit criteria.
+**Stage 1A has been implemented on this same PR.** Its final CI verification is pending. Once verified, proceed to Stage 1B (formation correctness). No company/intellect/commander feature should be merged before Stage 1's movement and formation foundations meet their exit criteria.
