@@ -59,9 +59,6 @@
  * @property {number} avgSimMs
  */
 
-/** Textual UI refresh rate; rendering and simulation remain frame-driven. */
-const UI_REFRESH_INTERVAL_MS = 100;
-
 /**
  * @returns {PerfMetrics}
  */
@@ -113,7 +110,6 @@ export function runGameLoop(
   getDebug
 ) {
   let lastTime = performance.now();
-  let lastUiUpdate = -Infinity;
   /** @type {number} */
   let animationFrameId;
 
@@ -161,10 +157,7 @@ export function runGameLoop(
     );
     renderer.drawBrushPreview(inputState.mouse.world, ui.state.brush, ui.state.team, world.phase);
 
-    if (now - lastUiUpdate >= UI_REFRESH_INTERVAL_MS) {
-      ui.update(world, sim, inputState.selectedId, perf);
-      lastUiUpdate = now;
-    }
+    ui.update(world, sim, inputState.selectedId, perf);
 
     callbacks.onFrame(dt);
     animationFrameId = requestAnimationFrame(frame);

@@ -131,9 +131,13 @@ export function createUI(root, callbacks) {
     inspect: { target: true, move: true, fov: false, action: true, details: false },
   };
 
+  const STATS_UPDATE_INTERVAL_MS = 100;
   let lastInspectorId = -2;
+  let lastStatsUpdate = -Infinity;
   let lastStatsMarkup = null;
   let lastPerfReport = null;
+  let lastPhase = null;
+  let lastPaused = null;
   let disposed = false;
 
   initTabs(
@@ -257,57 +261,69 @@ export function createUI(root, callbacks) {
       return;
     }
 
-    const stats = simState.stats();
+    const now = performance.now();
     const paused = !!sim.paused;
-    const statsMarkup = `
-      <strong style="color:var(--red)">Red</strong> ${stats.redAlive}/${stats.redTotal} alive &nbsp;|&nbsp;
-      <strong style="color:var(--blue)">Blue</strong> ${stats.blueAlive}/${stats.blueTotal} alive<br>
-      Kills: <span style="color:var(--red)">${stats.redKills}</span> - <span style="color:var(--blue)">${stats.blueKills}</span>
-      &nbsp;|&nbsp; Time: ${stats.time.toFixed(1)}s
-    `;
-    if (statsMarkup !== lastStatsMarkup) {
-      statsEl.innerHTML = statsMarkup;
-      lastStatsMarkup = statsMarkup;
+    const phaseChanged = simState.phase !== lastPhase;
+    const pauseChanged = paused !== lastPaused;
+
+    if (now - lastStatsUpdate >= STATS_UPDATE_INTERVAL_MS || phaseChanged || pauseChanged) {
+      const stats = simState.stats();
+      const statsMarkup = `
+        <strong style="color:var(--red)">Red</strong> ${stats.redAlive}/${stats.redTotal} alive &nbsp;|&nbsp;
+        <strong style="color:var(--blue)">Blue</strong> ${stats.blueAlive}/${stats.blueTotal} alive<br>
+        Kills: <span style="color:var(--red)">${stats.redKills}</span> - <span style="color:var(--blue)">${stats.blueKills}</span>
+        &nbsp;|&nbsp; Time: ${stats.time.toFixed(1)}s
+      `;
+      if (statsMarkup !== lastStatsMarkup) {
+        statsEl.innerHTML = statsMarkup;
+        lastStatsMarkup = statsMarkup;
+      }
+
+      if (stats.phase === PHASE_DEPLOYMENT) {
+        setDisplayIfChanged(banner, true);
+        setTextIfChanged(banner, 'Deployment — place both armies, then start the battle');
+        setTextIfChanged(startBtn, 'Start Battle');
+        setDisabledIfChanged(startBtn, false);
+        setDisabledIfChanged(pauseBtn, true);
+        setTextIfChanged(pauseBtn, 'Pause');
+        pauseBtn.setAttribute('aria-pressed', 'false');
+      } else if (stats.phase === PHASE_RUNNING) {
+        setDisplayIfChanged(banner, true);
+        setTextIfChanged(banner, paused ? 'Paused' : 'Battle running');
+        setTextIfChanged(startBtn, 'Running...');
+        setDisabledIfChanged(startBtn, true);
+        setDisabledIfChanged(pauseBtn, false);
+        setTextIfChanged(pauseBtn, paused ? 'Resume' : 'Pause');
+        pauseBtn.setAttribute('aria-pressed', String(paused));
+      } else {
+        let message = 'Draw';
+        if (stats.winner === TEAM_RED) {
+          message = 'Red wins';
+        }
+        if (stats.winner === TEAM_BLUE) {
+          message = 'Blue wins';
+        }
+        setDisplayIfChanged(banner, true);
+        setTextIfChanged(banner, `${message} — Reset to adjust deployment, or Start to replay`);
+        setTextIfChanged(startBtn, 'Restart Battle');
+        setDisabledIfChanged(startBtn, false);
+        setDisabledIfChanged(pauseBtn, true);
+        setTextIfChanged(pauseBtn, 'Pause');
+        pauseBtn.setAttribute('aria-pressed', 'false');
+      }
+
+      lastStatsUpdate = now;
+      lastPhase = simState.phase;
+      lastPaused = paused;
     }
 
+    // Performance metrics are reported every 500 ms by the game loop.
     if (perf && perf.lastReport !== lastPerfReport) {
       updatePerformancePanel(perfEl, simState, sim, perf);
       lastPerfReport = perf.lastReport;
     }
 
-    if (stats.phase === PHASE_DEPLOYMENT) {
-      setDisplayIfChanged(banner, true);
-      setTextIfChanged(banner, 'Deployment — place both armies, then start the battle');
-      setTextIfChanged(startBtn, 'Start Battle');
-      setDisabledIfChanged(startBtn, false);
-      setDisabledIfChanged(pauseBtn, true);
-      setTextIfChanged(pauseBtn, 'Pause');
-      pauseBtn.setAttribute('aria-pressed', 'false');
-    } else if (stats.phase === PHASE_RUNNING) {
-      setDisplayIfChanged(banner, true);
-      setTextIfChanged(banner, paused ? 'Paused' : 'Battle running');
-      setTextIfChanged(startBtn, 'Running...');
-      setDisabledIfChanged(startBtn, true);
-      setDisabledIfChanged(pauseBtn, false);
-      setTextIfChanged(pauseBtn, paused ? 'Resume' : 'Pause');
-      pauseBtn.setAttribute('aria-pressed', String(paused));
-    } else {
-      let message = 'Draw';
-      if (stats.winner === TEAM_RED) {
-        message = 'Red wins';
-      }
-      if (stats.winner === TEAM_BLUE) {
-        message = 'Blue wins';
-      }
-      setDisplayIfChanged(banner, true);
-      setTextIfChanged(banner, `${message} — Reset to adjust deployment, or Start to replay`);
-      setTextIfChanged(startBtn, 'Restart Battle');
-      setDisabledIfChanged(startBtn, false);
-      setDisabledIfChanged(pauseBtn, true);
-      setTextIfChanged(pauseBtn, 'Pause');
-      pauseBtn.setAttribute('aria-pressed', 'false');
-    }
-
+    // Keep the unit inspector responsive at the animation-frame rate.
     if (selectedId < 0 || selectedId >= simState.count) {
       setDisplayIfChanged(inspector, false);
       if (lastInspectorId !== -1) {
