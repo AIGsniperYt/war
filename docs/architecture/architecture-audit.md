@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stage 0, Stage 1 and Stage 2 company assignment are complete and verified on this branch. Full CI passed on final head `8b79980f9706059069b769d765e270ea38fd82a7` in run [#52856828223](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856828223).  
+**Status:** Stage 0, Stage 1 and Stage 2 company assignment are complete and verified on this branch. Full CI passed on final head `b67af3516ea8ef502be90ca1a6ea548ebe740eac` in run [#52856966741](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856966741).  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -356,7 +356,7 @@ flowchart TD
 
 **Regression coverage:** `tests/ai/companyAssignment.test.js` covers the roadmap's army sizes (1, 10, 99, 100, 101, 200, 450 and 500), additional sub-20 remainders, unequal armies, team-local IDs, partial-company slots, leading-edge selection, stable tie-breaking, no-enemy fallback, deterministic membership/intellect, dead/invalid slots, copied soldier data, battle startup/reset, and a single team occupying all 6,000 soldier slots.
 
-**Verification:** GitHub Actions run [#52856828223](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856828223) passed on final PR head `8b79980f9706059069b769d765e270ea38fd82a7`: blocking TypeScript `checkJs`, ESLint, 156 Node tests (156 passed, 0 failed), headless benchmarks, Prettier, and Playwright browser tests. Benchmark results were 100v100 **2.092 ms/step**, 200v200 **4.607 ms/step**, and 500v500 **8.945 ms/step**. No benchmark thresholds were changed.
+**Verification:** GitHub Actions run [#52856966741](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856966741) passed on final PR head `b67af3516ea8ef502be90ca1a6ea548ebe740eac`: blocking TypeScript `checkJs`, ESLint, 156 Node tests (156 passed, 0 failed), headless benchmarks, Prettier, and Playwright browser tests. Benchmark results were 100v100 **2.950 ms/step**, 200v200 **5.883 ms/step**, and 500v500 **13.001 ms/step**. All results remained within the existing regression thresholds; none were lowered.
 
 ## 8. Quality gate for every later stage
 
