@@ -12,6 +12,7 @@
 - Typechecking runs as an independent CI job so its diagnostics remain visible even if Node tests or benchmarks fail.
 - Corrected Playwright setup: switch back to Controls before using Start, and select the inspector test unit using its current screen position rather than a stale deployment coordinate.
 - A later CI run reported one performance test over its threshold (3.936 ms/step vs 3.750 ms/step); threshold unchanged pending repeatable evidence.
+- Corrected DOM typings and runtime guards in the UI, renderer and application bootstrap; exposed the camera only for deterministic E2E coordinate conversion.
 
 
 ### M4 — Company/Leader System & AI Polish

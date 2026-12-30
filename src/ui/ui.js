@@ -26,10 +26,26 @@
  *
  * @module ui/ui
  */
-import { PHASE_DEPLOYMENT, PHASE_RUNNING, TEAM_RED } from '../sim/constants.js';
+import { PHASE_DEPLOYMENT, PHASE_RUNNING, TEAM_RED, TEAM_BLUE } from '../sim/constants.js';
 import { initTabs } from './tabs.js';
 import { buildInspector, updateInspector } from './inspector.js';
 import { updatePerformancePanel } from './performancePanel.js';
+
+/**
+ * Return a required HTML element from a parent node.
+ *
+ * @template {HTMLElement} T
+ * @param {ParentNode} parent
+ * @param {string} selector
+ * @returns {T}
+ */
+function requireElement(parent, selector) {
+  const element = parent.querySelector(selector);
+  if (!(element instanceof HTMLElement)) {
+    throw new Error(`Required UI element not found: ${selector}`);
+  }
+  return /** @type {T} */ (element);
+}
 
 /**
  * Create the UI.
@@ -100,21 +116,21 @@ export function createUI(root, callbacks) {
     <div class="inspector" id="inspector"></div>
   `;
 
-  const teamRow = root.querySelector('#team-row');
-  const brushRow = root.querySelector('#brush-row');
-  const modeRow = root.querySelector('#mode-row');
-  const startBtn = root.querySelector('#start-btn');
-  const pauseBtn = root.querySelector('#pause-btn');
-  const resetBtn = root.querySelector('#reset-btn');
-  const clearBtn = root.querySelector('#clear-btn');
-  const debugBtn = root.querySelector('#debug-btn');
-  const statsEl = root.querySelector('#stats');
-  const perfEl = root.querySelector('#perf');
-  const banner = root.querySelector('#banner');
-  const inspector = root.querySelector('#inspector');
-  const tabs = root.querySelector('#tabs');
-  const tabControls = root.querySelector('#tab-controls');
-  const tabBattles = root.querySelector('#tab-battles');
+  const teamRow = requireElement<HTMLDivElement>(root, '#team-row');
+  const brushRow = requireElement<HTMLDivElement>(root, '#brush-row');
+  const modeRow = requireElement<HTMLDivElement>(root, '#mode-row');
+  const startBtn = requireElement<HTMLButtonElement>(root, '#start-btn');
+  const pauseBtn = requireElement<HTMLButtonElement>(root, '#pause-btn');
+  const resetBtn = requireElement<HTMLButtonElement>(root, '#reset-btn');
+  const clearBtn = requireElement<HTMLButtonElement>(root, '#clear-btn');
+  const debugBtn = requireElement<HTMLButtonElement>(root, '#debug-btn');
+  const statsEl = requireElement<HTMLDivElement>(root, '#stats');
+  const perfEl = requireElement<HTMLDivElement>(root, '#perf');
+  const banner = requireElement<HTMLDivElement>(root, '#banner');
+  const inspector = requireElement<HTMLDivElement>(root, '#inspector');
+  const tabs = requireElement<HTMLDivElement>(root, '#tabs');
+  const tabControls = requireElement<HTMLDivElement>(root, '#tab-controls');
+  const tabBattles = requireElement<HTMLDivElement>(root, '#tab-battles');
   let lastInspectorId = -2;
 
   // Initialize tab switching
@@ -123,19 +139,24 @@ export function createUI(root, callbacks) {
     onBenchLog: callbacks.onBenchLog,
   });
 
-  const benchLogBtn = root.querySelector('#bench-log-btn');
+  const benchLogBtn = requireElement<HTMLButtonElement>(root, '#bench-log-btn');
   benchLogBtn.addEventListener('click', () => callbacks.onBenchLog?.());
 
   // Inspector checkbox handlers
   inspector.addEventListener('change', e => {
-    const t = e.target;
-    if (t && t.dataset && t.dataset.inspect) {
-      state.inspect[t.dataset.inspect] = !!t.checked;
-      if (t.dataset.inspect === 'details') {
-        const d = inspector.querySelector('#insp-details');
-        if (d) {
-          d.style.display = t.checked ? 'block' : 'none';
-        }
+    const target = e.target;
+    if (!(target instanceof HTMLInputElement)) {
+      return;
+    }
+    const inspectKey = target.dataset.inspect;
+    if (!inspectKey) {
+      return;
+    }
+    state.inspect[inspectKey] = target.checked;
+    if (inspectKey === 'details') {
+      const details = inspector.querySelector<HTMLElement>('#insp-details');
+      if (details) {
+        details.style.display = target.checked ? 'block' : 'none';
       }
     }
   });
@@ -155,8 +176,12 @@ export function createUI(root, callbacks) {
   }
 
   teamRow.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-team]');
-    if (!btn) {
+    const target = e.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const btn = target.closest('button[data-team]');
+    if (!(btn instanceof HTMLButtonElement)) {
       return;
     }
     state.team = btn.dataset.team === 'blue' ? TEAM_BLUE : TEAM_RED;
@@ -165,8 +190,12 @@ export function createUI(root, callbacks) {
   });
 
   brushRow.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-brush]');
-    if (!btn) {
+    const target = e.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const btn = target.closest('button[data-brush]');
+    if (!(btn instanceof HTMLButtonElement)) {
       return;
     }
     state.brush = parseInt(btn.dataset.brush, 10);
@@ -175,8 +204,12 @@ export function createUI(root, callbacks) {
   });
 
   modeRow.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-mode]');
-    if (!btn) {
+    const target = e.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const btn = target.closest('button[data-mode]');
+    if (!(btn instanceof HTMLButtonElement)) {
       return;
     }
     state.mode = btn.dataset.mode;

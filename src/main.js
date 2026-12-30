@@ -10,16 +10,25 @@ import { loadPreset } from './brush.js';
 import { collectBenchmarkData, logBenchmark, createWarBenchAPI } from './benchmark.js';
 import { createPerfMetrics, runGameLoop, resizeRenderer } from './loop.js';
 
-const canvas = document.getElementById('battlefield');
+const canvasElement = document.getElementById('battlefield');
+if (!(canvasElement instanceof HTMLCanvasElement)) {
+  throw new Error('Expected #battlefield to be a canvas element');
+}
+const canvas = canvasElement;
+
 const uiRoot = document.getElementById('ui');
+if (!(uiRoot instanceof HTMLElement)) {
+  throw new Error('Expected #ui to be an HTML element');
+}
 
 const camera = new Camera();
 const renderer = new Renderer(canvas, camera);
 const world = new WorldState();
 const sim = new Simulation(world);
 
-// Expose world to window for Playwright tests
+// Expose state and camera for Playwright E2E tests.
 window.world = world;
+window.camera = camera;
 
 let debug = false;
 let currentScenario = 'custom';

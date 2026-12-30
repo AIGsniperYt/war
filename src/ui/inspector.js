@@ -89,14 +89,19 @@ export function buildInspector(inspector, id, state, uiState, callbacks) {
   // Attach checkbox handlers
   inspector.querySelectorAll('input[data-inspect]').forEach(input => {
     input.addEventListener('change', e => {
-      const t = e.target;
-      if (t && t.dataset && t.dataset.inspect) {
-        uiState.inspect[t.dataset.inspect] = !!t.checked;
-        if (t.dataset.inspect === 'details') {
-          const d = inspector.querySelector('#insp-details');
-          if (d) {
-            d.style.display = t.checked ? 'block' : 'none';
-          }
+      const target = e.target;
+      if (!(target instanceof HTMLInputElement)) {
+        return;
+      }
+      const inspectKey = target.dataset.inspect;
+      if (!inspectKey) {
+        return;
+      }
+      uiState.inspect[inspectKey] = target.checked;
+      if (inspectKey === 'details') {
+        const details = inspector.querySelector<HTMLElement>('#insp-details');
+        if (details) {
+          details.style.display = target.checked ? 'block' : 'none';
         }
       }
     });
@@ -122,7 +127,7 @@ export function updateInspector(inspector, id, state) {
   const speed = Math.hypot(state.vx[id], state.vy[id]);
   const teamName = state.team[id] === TEAM_RED ? 'Red' : 'Blue';
   const set = (sel, txt) => {
-    const el = inspector.querySelector(sel);
+    const el = inspector.querySelector<HTMLElement>(sel);
     if (el) {
       el.textContent = txt;
     }
@@ -152,8 +157,8 @@ export function updateInspector(inspector, id, state) {
   set('#insp-atarget', state.actionTargetId[id] >= 0 ? `#${state.actionTargetId[id]}` : 'none');
   set('#insp-flash', `${fmt(state.hitFlash[id], 2)}`);
 
-  const hpBar = inspector.querySelector('#insp-hp-bar');
-  const staBar = inspector.querySelector('#insp-sta-bar');
+  const hpBar = inspector.querySelector<HTMLElement>('#insp-hp-bar');
+  const staBar = inspector.querySelector<HTMLElement>('#insp-sta-bar');
   if (hpBar) {
     hpBar.style.width = `${hpPct * 100}%`;
   }

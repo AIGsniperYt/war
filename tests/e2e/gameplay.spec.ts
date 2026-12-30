@@ -94,22 +94,44 @@ test.describe('WAR Gameplay', () => {
         throw new Error('Battlefield or test world is unavailable');
       }
 
-      const rect = canvas.getBoundingClientRect();
-      let unitId = -1;
-      for (let i = 0; i < world.count; i++) {
-        if (world.alive[i]) {
-          unitId = i;
-          break;
-        }
-      }
-      if (unitId < 0) {
-        throw new Error('No living unit is available for the inspector test');
+      const camera = window.camera;
+      if (!camera) {
+        throw new Error('Test camera is unavailable');
       }
 
-      return {
-        x: world.x[unitId] + rect.width / 2,
-        y: world.y[unitId] + rect.height / 2,
-      };
+      const rect = canvas.getBoundingClientRect();
+      let bestPosition: { x: number; y: number } | null = null;
+      let bestDistance = Number.POSITIVE_INFINITY;
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+
+      for (let i = 0; i < world.count; i++) {
+        if (!world.alive[i]) {
+          continue;
+        }
+        const position = camera.worldToScreen(world.x[i], world.y[i]);
+        if (
+          position.x < 0 ||
+          position.y < 0 ||
+          position.x > rect.width ||
+          position.y > rect.height
+        ) {
+          continue;
+        }
+        const dx = position.x - centerX;
+        const dy = position.y - centerY;
+        const distance = dx * dx + dy * dy;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestPosition = position;
+        }
+      }
+
+      if (!bestPosition) {
+        throw new Error('No visible living unit is available for the inspector test');
+      }
+
+      return bestPosition;
     });
     await page.click('#battlefield', { position: currentUnitPosition });
     await page.waitForTimeout(100);

@@ -64,7 +64,12 @@ export class Renderer {
    */
   constructor(canvas, camera) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('Unable to create a 2D canvas context');
+    }
+    /** @type {CanvasRenderingContext2D} */
+    this.ctx = context;
     this.camera = camera;
   }
 
