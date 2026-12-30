@@ -413,12 +413,10 @@ export class WorldState {
           const dyA = this.y[a] - enemyCy;
           const dxB = this.x[b] - enemyCx;
           const dyB = this.y[b] - enemyCy;
-          const distanceDifference =
-            dxA * dxA + dyA * dyA - (dxB * dxB + dyB * dyB);
+          const distanceDifference = dxA * dxA + dyA * dyA - (dxB * dxB + dyB * dyB);
           if (distanceDifference !== 0) return distanceDifference;
         } else {
-          const projectionDifference =
-            this.x[b] * forwardX - this.x[a] * forwardX;
+          const projectionDifference = this.x[b] * forwardX - this.x[a] * forwardX;
           if (projectionDifference !== 0) return projectionDifference;
         }
         return a - b;
