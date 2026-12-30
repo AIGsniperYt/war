@@ -142,19 +142,6 @@ export class WorldState {
     this.blueCompanyLeader = new Int32Array(5);
     fillArray(this.redCompanyLeader, -1);
     fillArray(this.blueCompanyLeader, -1);
-    this.redFormationCount = 0;
-    this.blueFormationCount = 0;
-    this.redCompanyCount = 0;
-    this.blueCompanyCount = 0;
-    this.blueCompanyIntellect = new Uint8Array(5);
-
-    this.targetId = new Int32Array(capacity);
-    fillArray(this.targetId, -1);
-    this.actionTargetId = new Int32Array(capacity);
-    fillArray(this.actionTargetId, -1);
-
-    this.targetId.fill(-1);
-    this.actionTargetId.fill(-1);
 
     /** @type {'deployment'|'running'|'ended'} */
     this.phase = PHASE_DEPLOYMENT;
@@ -349,9 +336,9 @@ export class WorldState {
   }
 
   /**
-   * Assign companies and leaders at battle start.
-   * Called once when battle starts (from Simulation.startBattle).
-   * Creates companies of ~100 soldiers per team, front-most soldiers become leaders.
+   * Legacy company assignment routine; currently not part of battle startup.
+   * Stage 2 must replace its capacity, remainder, and determinism rules before
+   * this metadata is connected to the simulation lifecycle.
    */
   assignCompanies() {
     for (const team of [TEAM_RED, TEAM_BLUE]) {

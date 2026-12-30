@@ -50,7 +50,10 @@ test('battle lifecycle clears influence grids on reset, restart and clear', () =
     world.redThreatGrid,
     world.blueThreatGrid,
   ];
-  const contaminate = () => grids.forEach((grid, index) => (grid[index] = index + 1));
+  const contaminate = () =>
+    grids.forEach((grid, index) => {
+      grid[index] = index + 1;
+    });
   const assertClear = () => {
     for (const grid of grids) {
       assert.ok(grid.every(value => value === 0), 'influence grid should be empty');

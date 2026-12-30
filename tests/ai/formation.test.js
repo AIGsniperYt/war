@@ -318,7 +318,11 @@ test('combat: death replaces the correct red or blue formation leader', () => {
     assert.equal(state.formationSlot[follower], 1, 'remaining members receive compact slots');
 
     const leaderSteering = formationBias(state, successor, 0, 0);
-    assert.deepEqual(leaderSteering, { steerX: 0, steerY: 0 }, 'leader must not steer toward its own slot');
+    assert.deepEqual(
+      leaderSteering,
+      { steerX: 0, steerY: 0 },
+      'leader must not steer toward its own slot'
+    );
     const followerSteering = formationBias(state, follower, 0, 0);
     assert.ok(followerSteering.steerY < 0, 'follower should steer toward its reindexed slot');
   }
