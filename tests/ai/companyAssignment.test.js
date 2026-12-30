@@ -247,7 +247,25 @@ test('company assignment: battle startup assigns companies and deployment reset 
   assertTeamAssignments(state, TEAM_BLUE, 1);
 
   const firstLeader = state.redCompanyLeader[0];
+  const firstCompanies = Array.from(state.companyId.slice(0, state.count));
+  const firstSlots = Array.from(state.companySlot.slice(0, state.count));
   const firstIntellect = Array.from(state.intellect.slice(0, state.count));
+  const firstRedLeaders = Array.from(state.redCompanyLeader.slice(0, state.redCompanyCount));
+  const firstBlueLeaders = Array.from(state.blueCompanyLeader.slice(0, state.blueCompanyCount));
+
+  for (let step = 0; step < 10; step++) sim.step(1 / 60);
+  assert.deepEqual(Array.from(state.companyId.slice(0, state.count)), firstCompanies);
+  assert.deepEqual(Array.from(state.companySlot.slice(0, state.count)), firstSlots);
+  assert.deepEqual(Array.from(state.intellect.slice(0, state.count)), firstIntellect);
+  assert.deepEqual(
+    Array.from(state.redCompanyLeader.slice(0, state.redCompanyCount)),
+    firstRedLeaders
+  );
+  assert.deepEqual(
+    Array.from(state.blueCompanyLeader.slice(0, state.blueCompanyCount)),
+    firstBlueLeaders
+  );
+
   sim.resetToDeployment();
 
   assert.equal(state.redCompanyCount, 0);
