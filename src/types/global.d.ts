@@ -19,6 +19,7 @@ declare const spatialHash: any;
 
 // Extend Window interface for WAR_BENCH
 interface Window {
+  world: any;
   WAR_BENCH: {
     log: () => string;
     perf: any;

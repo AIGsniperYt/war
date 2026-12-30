@@ -55,9 +55,9 @@
 - [ ] Campaign layer - very later
 
 ### Quality
-- [ ] Browser testing (Playwright) in CI
+- [x] Playwright browser tests (five Chromium E2E tests) configured to run in CI on every push and pull request to `main`.
 - [ ] Mutation testing (Stryker)
-- [ ] Dependency audit (resolve 3 critical, 11 moderate vulns)
+- [ ] Review remaining npm audit findings in development dependencies (3 critical, 7 moderate); assess safe, non-breaking remediations.
 
 ## Notes / Reminders
 - Keep it explainable. If a soldier does something weird, we should be able to say why.

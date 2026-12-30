@@ -147,6 +147,7 @@ npm run ci
 2. `lint` — ESLint
 3. `test` — 126 tests (unit, property, integration, perf)
 4. `bench:headless` — performance regression check
+5. `browser-test` — five Playwright Chromium E2E tests, run on every push and pull request to `main`
 
 ## Simulation architecture
 
@@ -210,13 +211,12 @@ Headless bench: `npm run bench:headless`
 **M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes, formations, company/leader system.
 
 **Quality Status:**
-- ✅ 126 tests passing (unit, property-based, integration, E2E)
-- ✅ CI pipeline passing (lint, typecheck, test, bench)
-- ✅ Code coverage: 87.8% statements, 91.6% branches
-- ✅ Deterministic simulation (fixed 60Hz timestep, zero RNG)
-- ⚠️ 10 dependency vulnerabilities (dev-only tools)
-- ⚠️ TypeScript typechecking: disabled for JS (JSDoc only)
-- ⚠️ Browser E2E tests: configured, CI gated behind label
+- ✅ 126 Node.js tests (unit, property-based, integration, performance) passed in the latest completed core CI run.
+- ✅ Code coverage: 87.8% statements, 91.6% branches.
+- ✅ Deterministic simulation (fixed 60Hz timestep, zero RNG).
+- ✅ JavaScript source typechecking is enabled with TypeScript `checkJs` and `strict`; `noImplicitAny` is intentionally disabled.
+- ⚠️ 10 npm audit findings remain in development dependencies (3 critical, 7 moderate); the lockfile contains no production dependencies.
+- ℹ️ Five Playwright Chromium E2E tests run on every push and pull request to `main`. Check the Actions run for their current pass/fail result.
 
 See `CHANGELOG.md` for detailed history, `docs/todo.md` for planned features (terrain, commanders, morale visualizers, campaign layer).
 

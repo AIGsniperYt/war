@@ -4,6 +4,13 @@
 
 ## 2026-12-30
 
+### CI and tooling maintenance
+
+- Playwright installation and execution now share the same browser-cache path at the job level.
+- TypeScript `checkJs` is enabled for source JavaScript, with `strict: true` and `noImplicitAny: false`.
+- Documentation now distinguishes the 126 Node.js tests from the separate five-test Playwright browser suite and records the current dependency-audit findings (3 critical, 7 moderate, all development dependencies).
+
+
 ### M4 — Company/Leader System & AI Polish
 
 - **Company/Leader System** — Soldiers organized into 100-unit companies (5 per side max). Front-most soldiers become leaders. Leaders reassigned on death (lowest-ID alive becomes new leader). Leader intellect (0-255) drives behavior tier: Low (charge), Mid (advance), High (tactical/flank).
