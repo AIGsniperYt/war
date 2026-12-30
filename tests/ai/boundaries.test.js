@@ -32,6 +32,7 @@ import {
   formationSlotOffset,
 } from '../../src/sim/ai.js';
 import { angleDiff, clamp, rotateTowards } from '../../src/util/math.js';
+import { formationLeaderIndex } from '../../src/sim/formations.js';
 import { SpatialHash } from '../../src/sim/spatial.js';
 import * as fc from 'fast-check';
 
@@ -382,8 +383,8 @@ test('assignFormations: creates formations for both teams', () => {
 
   assert.equal(state.formationLeader[0], 0);
   assert.equal(state.formationLeader[1], 10);
-  assert.equal(state.formationLeader[0 + 600], 20);
-  assert.equal(state.formationLeader[1 + 600], 30);
+  assert.equal(state.formationLeader[formationLeaderIndex(TEAM_BLUE, 0)], 20);
+  assert.equal(state.formationLeader[formationLeaderIndex(TEAM_BLUE, 1)], 30);
 });
 
 test('reassignLeader: finds new leader when leader dies', () => {
@@ -398,12 +399,12 @@ test('reassignLeader: finds new leader when leader dies', () => {
   assert.equal(state.formationLeader[0], 0);
 
   state.alive[0] = 0;
-  reassignLeader(state, 0);
+  reassignLeader(state, TEAM_RED, 0);
 
   assert.equal(state.formationLeader[0], 1);
 
   state.alive[1] = 0;
-  reassignLeader(state, 0);
+  reassignLeader(state, TEAM_RED, 0);
 
   assert.equal(state.formationLeader[0], 2);
 });
@@ -457,6 +458,7 @@ test('formationBias: zero when in melee', () => {
   state.formationSlot[0] = 0;
   state.formationLeader[0] = 1;
   state.addSoldier(5, 0, 1, Math.PI, 0);
+  state.formationId[1] = 0;
   state.targetId[0] = 1;
   state.morale[0] = 1.0;
   state.team[1] = 1;
@@ -475,6 +477,7 @@ test('formationBias: zero when too far from slot', () => {
   state.formationSlot[0] = 0;
   state.formationLeader[0] = 1;
   state.addSoldier(200, 0, 0, 0, 0);
+  state.formationId[1] = 0;
   state.morale[0] = 1.0;
 
   const result = formationBias(state, 0, 0, 0);
@@ -490,6 +493,7 @@ test('formationBias: applies normalized bias toward slot', () => {
   state.formationSlot[0] = 5;
   state.formationLeader[0] = 1;
   state.addSoldier(0, 40, 0, 0, 0);
+  state.formationId[1] = 0;
   state.morale[0] = 1.0;
 
   const result = formationBias(state, 0, 0, 0);
