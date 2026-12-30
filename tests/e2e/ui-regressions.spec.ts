@@ -199,5 +199,4 @@ test.describe('WAR UI regressions', () => {
     expect(statsCalls).toBeGreaterThan(0);
     expect(statsCalls).toBeLessThanOrEqual(7);
   });
-
 });
