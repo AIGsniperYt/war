@@ -21,10 +21,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Diagnose Prettier output for simulation test
-        run: |
-          npx prettier tests/sim.test.js > /tmp/sim.test.prettier.js
-          diff -u tests/sim.test.js /tmp/sim.test.prettier.js || true
 
       - name: Run linter
         run: npm run lint
