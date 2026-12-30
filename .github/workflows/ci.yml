@@ -38,7 +38,6 @@ jobs:
 
   browser-test:
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'e2e-test')
     steps:
       - uses: actions/checkout@v4
       
@@ -53,14 +52,6 @@ jobs:
       
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
-      
-      - name: Start dev server
-        run: python3 -m http.server 5173 &
-        env:
-          PORT: 5173
-      
-      - name: Wait for server
-        run: sleep 3
       
       - name: Run browser tests
         run: npx playwright test tests/e2e/gameplay.spec.ts

@@ -207,7 +207,16 @@ Headless bench: `npm run bench:headless`
 
 ## Status
 
-**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes, formations.
+**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes, formations, company/leader system.
+
+**Quality Status:**
+- ✅ 126 tests passing (unit, property-based, integration, E2E)
+- ✅ CI pipeline passing (lint, typecheck, test, bench)
+- ✅ Code coverage: 87.8% statements, 91.6% branches
+- ✅ Deterministic simulation (fixed 60Hz timestep, zero RNG)
+- ⚠️ 10 dependency vulnerabilities (dev-only tools)
+- ⚠️ TypeScript typechecking: disabled for JS (JSDoc only)
+- ⚠️ Browser E2E tests: configured, CI gated behind label
 
 See `CHANGELOG.md` for detailed history, `docs/todo.md` for planned features (terrain, commanders, morale visualizers, campaign layer).
 

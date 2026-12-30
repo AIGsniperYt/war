@@ -18,6 +18,9 @@ const renderer = new Renderer(canvas, camera);
 const world = new WorldState();
 const sim = new Simulation(world);
 
+// Expose world to window for Playwright tests
+window.world = world;
+
 let debug = false;
 let currentScenario = 'custom';
 const perf = createPerfMetrics();

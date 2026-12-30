@@ -26,11 +26,7 @@
  *
  * @module ui/ui
  */
-import {
-  PHASE_DEPLOYMENT,
-  PHASE_RUNNING,
-  TEAM_RED,
-} from '../sim/constants.js';
+import { PHASE_DEPLOYMENT, PHASE_RUNNING, TEAM_RED } from '../sim/constants.js';
 import { initTabs } from './tabs.js';
 import { buildInspector, updateInspector } from './inspector.js';
 import { updatePerformancePanel } from './performancePanel.js';
