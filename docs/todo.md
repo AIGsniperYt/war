@@ -56,7 +56,6 @@
 
 ### Quality
 - [x] Playwright browser tests (five Chromium E2E tests) configured to run in CI on every push and pull request to `main`.
-- [ ] Resolve the 162 diagnostics from the first full-source TypeScript `checkJs` run (JSDoc/type declarations and DOM nullability).
 - [ ] Mutation testing (Stryker)
 - [ ] Review remaining npm audit findings in development dependencies (3 critical, 7 moderate); assess safe, non-breaking remediations.
 

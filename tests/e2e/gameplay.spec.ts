@@ -51,7 +51,11 @@ test.describe('WAR Gameplay', () => {
     await page.click('[data-tab="battles"]');
     await page.click('[data-preset="skirmish-100"]');
     await page.waitForTimeout(500);
-    
+
+    // Return to Controls so the Start button is visible.
+    await page.click('[data-tab="controls"]');
+    await expect(page.locator('#tab-controls')).toBeVisible();
+
     // Start battle
     await page.click('#start-btn');
     await page.waitForTimeout(100);
@@ -69,8 +73,9 @@ test.describe('WAR Gameplay', () => {
   });
 
   test('inspector shows unit details on click', async ({ page }) => {
-    // Place a soldier
-    await page.click('#battlefield', { position: { x: 200, y: 200 } });
+    // Place a soldier and reuse the same canvas position when selecting it.
+    const soldierPosition = { x: 200, y: 200 };
+    await page.click('#battlefield', { position: soldierPosition });
     await page.waitForTimeout(100);
     
     // Start battle
@@ -80,8 +85,8 @@ test.describe('WAR Gameplay', () => {
       await page.waitForTimeout(500);
     }
     
-    // Click on the soldier to inspect
-    await page.click('#battlefield', { position: { x: 100, y: 100 } });
+    // Click the same canvas position where the soldier was placed.
+    await page.click('#battlefield', { position: soldierPosition });
     await page.waitForTimeout(100);
     
     // Inspector should be visible

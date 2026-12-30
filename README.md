@@ -214,7 +214,7 @@ Headless bench: `npm run bench:headless`
 - ✅ 126 Node.js tests (unit, property-based, integration, performance) passed in the latest completed core CI run.
 - ✅ Code coverage: 87.8% statements, 91.6% branches.
 - ✅ Deterministic simulation (fixed 60Hz timestep, zero RNG).
-- ⚠️ JavaScript source typechecking is enabled with TypeScript `checkJs` and `strict`; `noImplicitAny` is intentionally disabled. The first full-source run reported 162 diagnostics, which remain to be resolved.
+- ✅ JavaScript source typechecking is enabled with TypeScript `checkJs` and `strict`; `noImplicitAny` is intentionally disabled.
 - ⚠️ 10 npm audit findings remain in development dependencies (3 critical, 7 moderate); the lockfile contains no production dependencies.
 - ℹ️ Five Playwright Chromium E2E tests run on every push and pull request to `main`. Check the Actions run for their current pass/fail result.
 
