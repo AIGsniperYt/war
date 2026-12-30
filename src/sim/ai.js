@@ -41,7 +41,7 @@ import {
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
-import { worldToGridCoord } from './grid.js';
+import { worldToGridCoord, worldToGridIndex } from './grid.js';
 
 const DIR_COUNT = 16;
 const DIRS = [];
@@ -244,11 +244,10 @@ export function scoreDirectionsWithThreat(state, i, steerX, steerY) {
     const baseScore = dir.x * steerX + dir.y * steerY;
     const sampleX = state.x[i] + dir.x * THREAT_CELL_SIZE * 3;
     const sampleY = state.y[i] + dir.y * THREAT_CELL_SIZE * 3;
-    const gx = worldToGridCoord(sampleX, THREAT_CELL_SIZE, gridW);
-    const gy = worldToGridCoord(sampleY, THREAT_CELL_SIZE, gridH);
     // Outside the represented world area there is no recorded threat; keep the
     // candidate direction eligible rather than forcing a zero direction.
-    const threat = gx >= 0 && gx < gridW && gy >= 0 && gy < gridH ? grid[gy * gridW + gx] : 0;
+    const threatIndex = worldToGridIndex(sampleX, sampleY, THREAT_CELL_SIZE, gridW, gridH);
+    const threat = threatIndex >= 0 ? grid[threatIndex] : 0;
     const score = baseScore - threat * THREAT_AVOID_WEIGHT;
     if (score > bestScore) {
       bestScore = score;
