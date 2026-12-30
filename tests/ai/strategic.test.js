@@ -232,6 +232,6 @@ test('strategic.writer: casualty values map negative world coordinates', () => {
   assert.ok(casualtyIndex >= 0);
   assert.ok(
     Math.abs(world.blueStrategicGrid[casualtyIndex] - STRATEGIC_CASUALTY_PER_SEC / 60) < 1e-6,
-    'casualty value should use the victim team\'s negative-world cell'
+    "casualty value should use the victim team's negative-world cell"
   );
 });
