@@ -174,11 +174,13 @@ export const FORMATION_MAX_DIST = 60; // Max distance for bias
 export const MAX_FORMATIONS_PER_TEAM = 600; // MAX_SOLDIERS / 10 per team
 
 // ============================================================================
-// COMPANY (100-soldier companies, 5 per side max)
+// COMPANY (100-soldier companies; five per side for a 500v500 battle)
 // ============================================================================
-export const COMPANY_SIZE = 100; // Units per company
-export const COMPANIES_PER_SIDE = 5; // Max companies per team (500 / 100)
-export const MAX_COMPANIES_PER_TEAM = 5; // Per team
+export const COMPANY_SIZE = 100; // Maximum living/deployed members per company
+export const COMPANIES_PER_SIDE = 5; // Standard 500-member side: 500 / 100
+// MAX_SOLDIERS is a global capacity, and an uneven deployment may put all of
+// it on one team. Reserve enough company leader slots for that valid case.
+export const MAX_COMPANIES_PER_TEAM = Math.ceil(MAX_SOLDIERS / COMPANY_SIZE);
 export const COMPANY_SLOT_RADIUS = 14; // Slot spacing within company line
 
 // Leader intellect tiers (0-255)
