@@ -30,6 +30,15 @@ jobs:
       - name: Run benchmarks
         run: npm run bench:headless
 
+      - name: Show canonical formatting for CSS and gameplay spec
+        run: |
+          npx prettier styles.css > /tmp/formatted-styles.css
+          npx prettier tests/e2e/gameplay.spec.ts > /tmp/formatted-gameplay.spec.ts
+          echo '--- styles.css (Prettier output) ---'
+          cat /tmp/formatted-styles.css
+          echo '--- tests/e2e/gameplay.spec.ts (Prettier output) ---'
+          cat /tmp/formatted-gameplay.spec.ts
+
       - name: Check formatting (JavaScript, TypeScript tests, and CSS)
         run: npm run format:check
 
