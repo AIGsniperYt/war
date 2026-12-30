@@ -21,12 +21,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Diagnose Stage 2 Prettier output
-        run: |
-          npx prettier src/sim/state.js > /tmp/state.prettier.js
-          diff -u src/sim/state.js /tmp/state.prettier.js || true
-          npx prettier tests/ai/companyAssignment.test.js > /tmp/companyAssignment.prettier.js
-          diff -u tests/ai/companyAssignment.test.js /tmp/companyAssignment.prettier.js || true
 
       - name: Run linter
         run: npm run lint
