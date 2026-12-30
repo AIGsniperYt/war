@@ -96,7 +96,10 @@ test('company assignment: every non-empty remainder below 20 is assigned', () =>
 
     assert.equal(state.redCompanyCount, 2);
     const groups = assertTeamAssignments(state, TEAM_RED, 2);
-    assert.deepEqual(groups.map(group => group.length), [COMPANY_SIZE, remainder]);
+    assert.deepEqual(
+      groups.map(group => group.length),
+      [COMPANY_SIZE, remainder]
+    );
   }
 });
 
@@ -106,8 +109,14 @@ test('company assignment: unequal armies remain team-local', () => {
 
   const redGroups = assertTeamAssignments(state, TEAM_RED, 3);
   const blueGroups = assertTeamAssignments(state, TEAM_BLUE, 1);
-  assert.deepEqual(redGroups.map(group => group.length), [100, 100, 57]);
-  assert.deepEqual(blueGroups.map(group => group.length), [99]);
+  assert.deepEqual(
+    redGroups.map(group => group.length),
+    [100, 100, 57]
+  );
+  assert.deepEqual(
+    blueGroups.map(group => group.length),
+    [99]
+  );
 
   for (let companyId = 0; companyId < state.redCompanyCount; companyId++) {
     assert.equal(state.team[state.redCompanyLeader[companyId]], TEAM_RED);
@@ -176,7 +185,11 @@ test('company assignment: repeated identical deployments produce identical membe
 
   const beforeRepeat = snapshot(first);
   first.assignCompanies();
-  assert.deepEqual(snapshot(first), beforeRepeat, 'rebuilding an unchanged deployment must be idempotent');
+  assert.deepEqual(
+    snapshot(first),
+    beforeRepeat,
+    'rebuilding an unchanged deployment must be idempotent'
+  );
 });
 
 test('company assignment: all 6000 soldiers fit when one team uses the full world capacity', () => {
