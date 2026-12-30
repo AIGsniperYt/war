@@ -32,9 +32,26 @@ import {
   ARCHETYPE_INFANTRY,
   MAX_FORMATIONS_PER_TEAM,
   COMPANY_SIZE,
-  MAX_COMPANIES_PER_TEAM,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
+
+/**
+ * Derive a reproducible 8-bit intellect rating from the soldier's deployment
+ * index and team. The same ordered deployment therefore receives the same
+ * ratings without consuming simulation randomness.
+ *
+ * @param {number} soldierIndex
+ * @param {number} team
+ * @returns {number} Integer in the inclusive range 0-255.
+ */
+function deterministicIntellect(soldierIndex, team) {
+  let hash = Math.imul(soldierIndex + 1, 0x9e3779b1);
+  hash ^= Math.imul(team + 1, 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
+  hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
+  hash ^= hash >>> 16;
+  return hash & 0xff;
+}
 
 /**
  * WorldState - SoA container for all soldier simulation state.
@@ -129,17 +146,18 @@ export class WorldState {
     this.blueFormationCount = 0;
     this.redCompanyCount = 0;
     this.blueCompanyCount = 0;
-    this.redCompanyIntellect = new Uint8Array(5);
-    this.blueCompanyIntellect = new Uint8Array(5);
 
-    // Company (100-soldier companies, per team)
+    // Company membership is team-local; leader arrays scale with WorldState capacity.
+    this.maxCompaniesPerTeam = Math.ceil(capacity / COMPANY_SIZE);
     this.companyId = new Int16Array(capacity);
     fillArray(this.companyId, -1);
     this.companySlot = new Int16Array(capacity);
     fillArray(this.companySlot, -1);
-    this.companyIntellect = new Uint8Array(MAX_COMPANIES_PER_TEAM * 2); // per team
-    this.redCompanyLeader = new Int32Array(5); // MAX_COMPANIES_PER_TEAM
-    this.blueCompanyLeader = new Int32Array(5);
+    // Intellect belongs to each soldier. A company's active rating is read from
+    // its designated leader in later command-AI stages; no duplicate company stat.
+    this.intellect = new Uint8Array(capacity);
+    this.redCompanyLeader = new Int32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyLeader = new Int32Array(this.maxCompaniesPerTeam);
     fillArray(this.redCompanyLeader, -1);
     fillArray(this.blueCompanyLeader, -1);
 
@@ -196,6 +214,7 @@ export class WorldState {
     this.formationSlot[i] = -1;
     this.companyId[i] = -1;
     this.companySlot[i] = -1;
+    this.intellect[i] = 0;
     return i;
   }
 
@@ -241,6 +260,7 @@ export class WorldState {
     this.formationSlot[dst] = this.formationSlot[src];
     this.companyId[dst] = this.companyId[src];
     this.companySlot[dst] = this.companySlot[src];
+    this.intellect[dst] = this.intellect[src];
     this.cfg[dst] = this.cfg[src];
   }
 
@@ -265,26 +285,11 @@ export class WorldState {
     this.phase = PHASE_DEPLOYMENT;
     this._deploymentSnapshot = null;
     this.clearInfluenceGrids();
+    this.clearCompanyAssignments();
     this.redFormationCount = 0;
     this.blueFormationCount = 0;
-    this.redCompanyCount = 0;
-    this.blueCompanyCount = 0;
     // formationLeader is a combined array for both teams
-    for (let i = 0; i < this.formationLeader.length; i++) {
-      this.formationLeader[i] = -1;
-    }
-    for (let i = 0; i < this.redCompanyLeader.length; i++) {
-      this.redCompanyLeader[i] = -1;
-    }
-    for (let i = 0; i < this.blueCompanyLeader.length; i++) {
-      this.blueCompanyLeader[i] = -1;
-    }
-    for (let i = 0; i < this.redCompanyIntellect.length; i++) {
-      this.redCompanyIntellect[i] = 0;
-    }
-    for (let i = 0; i < this.blueCompanyIntellect.length; i++) {
-      this.blueCompanyIntellect[i] = 0;
-    }
+    this.formationLeader.fill(-1);
   }
 
   snapshotDeployment() {
@@ -314,6 +319,7 @@ export class WorldState {
     this.killsBlue = 0;
     this.phase = PHASE_DEPLOYMENT;
     this.clearInfluenceGrids();
+    this.clearCompanyAssignments();
     for (let i = 0; i < snap.count; i++) {
       this.addSoldier(
         snap.x[i],
@@ -336,70 +342,145 @@ export class WorldState {
   }
 
   /**
-   * Legacy company assignment routine; currently not part of battle startup.
-   * Stage 2 must replace its capacity, remainder, and determinism rules before
-   * this metadata is connected to the simulation lifecycle.
+   * Clear all battle-local company membership, leadership, and intellect data.
+   * Deployment snapshots intentionally omit these values; the next battle
+   * rebuilds them from the restored soldier deployment.
+   */
+  clearCompanyAssignments() {
+    this.companyId.fill(-1);
+    this.companySlot.fill(-1);
+    this.intellect.fill(0);
+    this.redCompanyLeader.fill(-1);
+    this.blueCompanyLeader.fill(-1);
+    this.redCompanyCount = 0;
+    this.blueCompanyCount = 0;
+  }
+
+  /**
+   * Deterministically assign every living soldier to a team-local company of
+   * at most COMPANY_SIZE members and select one leading-edge member per company.
+   *
+   * Membership order is stable for an identical deployment: members are
+   * ordered by squared distance to the opposing team's centroid, then by
+   * soldier index. If the opposing team is empty, the team's default forward
+   * direction (red +X, blue -X) provides a deterministic fallback.
+   *
+   * The leader is the member with the greatest projection from the company
+   * centroid toward the opposing centroid. Equal projections use the lower
+   * soldier index as a stable tie-breaker.
+   *
+   * Intellect is stored per soldier and generated without random values. Later
+   * command-AI code should read the designated leader's intellect directly.
+   * This method is called once during battle startup; membership is not
+   * reshuffled as soldiers are lost during the battle.
    */
   assignCompanies() {
+    this.clearCompanyAssignments();
+
     for (const team of [TEAM_RED, TEAM_BLUE]) {
-      const ids = [];
-      for (let i = 0; i < this.count; i++) {
-        if (this.alive[i] && this.team[i] === team && this.companyId[i] < 0) {
-          ids.push(i);
-        }
-      }
-      // Sort by distance to enemy centroid (front-most first)
       const enemyTeam = team === TEAM_RED ? TEAM_BLUE : TEAM_RED;
-      let enemyCx = 0,
-        enemyCy = 0,
-        enemyCount = 0;
+      const forwardX = team === TEAM_RED ? 1 : -1;
+      const ids = [];
+      let enemyCx = 0;
+      let enemyCy = 0;
+      let enemyCount = 0;
+
       for (let i = 0; i < this.count; i++) {
-        if (this.alive[i] && this.team[i] === enemyTeam) {
+        if (!this.alive[i]) continue;
+
+        if (this.team[i] === team) {
+          ids.push(i);
+        } else if (this.team[i] === enemyTeam) {
           enemyCx += this.x[i];
           enemyCy += this.y[i];
           enemyCount++;
         }
       }
-      if (enemyCount > 0) {
+
+      if (ids.length === 0) continue;
+
+      const hasEnemyCentroid = enemyCount > 0;
+      if (hasEnemyCentroid) {
         enemyCx /= enemyCount;
         enemyCy /= enemyCount;
-      } else {
-        enemyCx = team === TEAM_RED ? 100 : -100;
-        enemyCy = 0;
       }
 
-      // Sort by distance to enemy centroid (closest first = front-most)
-      const sortedIds = ids.slice().sort((a, b) => {
-        const da = (this.x[a] - enemyCx) ** 2 + (this.y[a] - enemyCy) ** 2;
-        const db = (this.x[b] - enemyCx) ** 2 + (this.y[b] - enemyCy) ** 2;
-        return da - db;
+      // Front-most members form the first companies. Soldier index is an
+      // explicit tie-breaker so equal-distance deployments remain reproducible.
+      ids.sort((a, b) => {
+        if (hasEnemyCentroid) {
+          const dxA = this.x[a] - enemyCx;
+          const dyA = this.y[a] - enemyCy;
+          const dxB = this.x[b] - enemyCx;
+          const dyB = this.y[b] - enemyCy;
+          const distanceDifference =
+            dxA * dxA + dyA * dyA - (dxB * dxB + dyB * dyB);
+          if (distanceDifference !== 0) return distanceDifference;
+        } else {
+          const projectionDifference =
+            this.x[b] * forwardX - this.x[a] * forwardX;
+          if (projectionDifference !== 0) return projectionDifference;
+        }
+        return a - b;
       });
 
-      const leaderArr = team === TEAM_RED ? this.redCompanyLeader : this.blueCompanyLeader;
-      const intellectArr = team === TEAM_RED ? this.redCompanyIntellect : this.blueCompanyIntellect;
-      const countRef = team === TEAM_RED ? 'redCompanyCount' : 'blueCompanyCount';
-      let fid = 0;
+      const leaderArray = team === TEAM_RED ? this.redCompanyLeader : this.blueCompanyLeader;
+      const countField = team === TEAM_RED ? 'redCompanyCount' : 'blueCompanyCount';
+      let companyCount = 0;
 
-      for (let i = 0; i < sortedIds.length; i += COMPANY_SIZE) {
-        const squad = sortedIds.slice(i, i + COMPANY_SIZE);
-        if (squad.length < 20) {
-          break;
-        } // Minimum viable company
+      for (let start = 0; start < ids.length; start += COMPANY_SIZE) {
+        const members = ids.slice(start, start + COMPANY_SIZE);
+        if (companyCount >= leaderArray.length) {
+          throw new RangeError(`Company capacity exceeded for team ${team}`);
+        }
 
-        squad.forEach((id, si) => {
-          this.companyId[id] = fid;
-          this.companySlot[id] = si;
-        });
+        let companyCx = 0;
+        let companyCy = 0;
+        for (let slot = 0; slot < members.length; slot++) {
+          const soldierId = members[slot];
+          this.companyId[soldierId] = companyCount;
+          this.companySlot[soldierId] = slot;
+          this.intellect[soldierId] = deterministicIntellect(soldierId, team);
+          companyCx += this.x[soldierId];
+          companyCy += this.y[soldierId];
+        }
+        companyCx /= members.length;
+        companyCy /= members.length;
 
-        const leader = squad[0]; // Front-most = leader
-        leaderArr[fid] = leader;
+        // Point from this company's centroid toward the enemy centroid. If
+        // the centroids coincide (or no enemy exists), use the team's forward
+        // direction rather than an undefined/zero direction.
+        let directionX = hasEnemyCentroid ? enemyCx - companyCx : forwardX;
+        let directionY = hasEnemyCentroid ? enemyCy - companyCy : 0;
+        let directionLength = Math.hypot(directionX, directionY);
+        if (!(directionLength > Number.EPSILON)) {
+          directionX = forwardX;
+          directionY = 0;
+          directionLength = 1;
+        }
+        directionX /= directionLength;
+        directionY /= directionLength;
 
-        // Random intellect per company (0-255)
-        intellectArr[fid] = Math.floor(Math.random() * 256);
+        let leaderId = members[0];
+        let leadingProjection = -Infinity;
+        for (const soldierId of members) {
+          const projection =
+            (this.x[soldierId] - companyCx) * directionX +
+            (this.y[soldierId] - companyCy) * directionY;
+          if (
+            projection > leadingProjection ||
+            (projection === leadingProjection && soldierId < leaderId)
+          ) {
+            leadingProjection = projection;
+            leaderId = soldierId;
+          }
+        }
 
-        fid++;
+        leaderArray[companyCount] = leaderId;
+        companyCount++;
       }
-      this[countRef] = fid;
+
+      this[countField] = companyCount;
     }
   }
 
