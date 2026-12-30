@@ -124,8 +124,9 @@ export class WorldState {
     // Config index (for archetype lookup)
     this.cfg = new Uint16Array(capacity);
 
-    // Strategic grids (per team)
-    const gridW = Math.ceil(20000 / STRATEGIC_CELL_SIZE) + 2; // ~200x200 for 40k map
+    // Strategic grids (per team). World origin maps to floor(gridSize / 2).
+    // The extra cells preserve a small margin around the nominal 20,000-unit span.
+    const gridW = Math.ceil(20000 / STRATEGIC_CELL_SIZE) + 2;
     const gridH = gridW;
     const gridCells = gridW * gridH;
     this.redStrategicGrid = new Float32Array(gridCells);
@@ -138,7 +139,7 @@ export class WorldState {
     fillArray(this.morale, MORALE_BASE);
     this.nearbyDeathsThisTick = new Uint16Array(capacity);
 
-    // Threat grids (per team - ENEMY threat only)
+    // Threat grids (per team - ENEMY threat only), using the same centred world origin.
     const threatGridW = Math.ceil(20000 / THREAT_CELL_SIZE) + 2;
     const threatGridH = threatGridW;
     const threatGridCells = threatGridW * threatGridH;
