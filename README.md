@@ -215,11 +215,13 @@ Headless bench: `npm run bench:headless`
 **M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stage 2 company assignment is implemented**: deterministic team-local companies of up to 100 soldiers, initial leading-edge leaders, and deterministic per-soldier intellect. Company-leader replacement, command AI/perception, company movement objectives and leader visualisation are not implemented yet.
 
 **Quality Status:**
-- ✅ 126 Node.js tests (unit, property-based, integration, performance) passed in the latest completed core CI run.
-- ✅ Deterministic simulation (fixed 60Hz timestep, zero RNG).
-- ⚠️ JavaScript source typechecking is enabled with TypeScript `checkJs` and `strict`; `noImplicitAny` is intentionally disabled. Eight diagnostics remain in simulation source files, and the CI typecheck gate is blocking until they are resolved.
+- ✅ 156 Node.js tests (unit, property-based, integration, and performance) passed in the latest full CI run.
+- ✅ Deterministic simulation (fixed 60Hz timestep; no uncontrolled random values).
+- ✅ Blocking TypeScript `checkJs` source check passes. `noImplicitAny` remains intentionally disabled.
+- ✅ ESLint and Prettier formatting checks pass.
+- ✅ Playwright Chromium browser tests pass.
+- ✅ Headless performance benchmarks pass at 100v100, 200v200, and 500v500.
 - ℹ️ Run `npm audit` to check current development-dependency advisories; the lockfile contains no production dependencies.
-- ℹ️ Playwright Chromium E2E tests run on every push and pull request to `main`. Check the Actions run for their current pass/fail result.
 
 See `CHANGELOG.md` for detailed history, `docs/todo.md` for planned features (terrain, commanders, morale visualizers, campaign layer).
 
