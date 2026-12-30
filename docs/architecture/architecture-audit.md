@@ -148,7 +148,6 @@ Severity is based on impact on the requested movement/company feature, not on ge
 | F-14 | **Medium** | A strategic integration test was labelled 500v500 despite creating 50v50. | **Resolved in Stage 1 hardening:** the test is accurately named `50v50`; 500v500 performance remains covered by the separate headless benchmark. |
 | F-15 | **Medium** | Project-wide documentation has historically overstated or contradicted implementation status. | The original audit found inconsistent README, `docs/todo.md` and `PHASE2_CHECKLIST.md` status. This audit now records Stage 1 implementation and hardening accurately; remaining project-wide roadmap reconciliation is a separate documentation task, not a Stage 1 movement blocker. |
 | F-16 | **Low** | `WorldState` constructor contained duplicate typed-array initialisation blocks. | **Resolved in Stage 1 hardening:** each soldier state array is now allocated once in the constructor. |
-
 | F-17 | **High** | Influence grids were not consistently reset between battle lifecycle transitions. | **Resolved in Stage 1 hardening:** `WorldState.clearInfluenceGrids()` is called by `startBattle()`, `restoreDeployment()` and `clearAll()`. `tests/sim.test.js` verifies all four strategic/threat grids are cleared on restart, deployment reset and clear. |
 | F-18 | **High** | Formation slots became stale when a leader died and a follower was promoted. | **Resolved in Stage 1 hardening:** the replacement becomes slot 0 and remaining living members are reindexed in stable state-array order; `formationBias()` excludes the leader from follower steering. Red and blue combat-death tests verify the new anchor and subsequent follower steering. |
 | F-19 | **Medium** | Objective-arrival coverage did not exercise incoming momentum. | **Resolved in Stage 1 hardening:** `movementFallback.test.js` starts an isolated soldier just outside the arrival radius with incoming velocity and checks that it settles inside the radius with decaying residual momentum. |
@@ -159,7 +158,7 @@ Before Stage 1A, threat-grid writes and samples used unshifted coordinates, omit
 
 ## 5. Test and CI baseline
 
-- The latest GitHub Actions CI run for audited commit `b646d87180c5f4b6bc59519cbd17304e5e0d1790` completed successfully on 30 December 2026: [CI run](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52821726507).
+- The original CI baseline for audited commit `b646d87180c5f4b6bc59519cbd17304e5e0d1790` completed successfully on 30 December 2026: [baseline CI run](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52821726507).
 - This audit did not execute tests locally. The green CI result is recorded as the repository's latest remote verification, not as a test run performed during this audit.
 - Existing test suites cover many lower-level simulation behaviours, but there are no dedicated end-to-end company assignment, commander lifecycle, intellect, command-intent, or commander-rendering tests.
 - The existing deterministic regression does not call `assignCompanies()`, so it cannot detect the latent `Math.random()` issue in that method.
