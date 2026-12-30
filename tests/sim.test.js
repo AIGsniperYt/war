@@ -9,7 +9,7 @@ import {
   TEAM_RED,
   TEAM_BLUE,
 } from '../src/sim/constants.js';
-import { tryStartAction } from '../src/sim/combat.js';
+import { tryStartAction, updateCombat } from '../src/sim/combat.js';
 
 function runSim(world, steps, dt = 1 / 60) {
   const sim = new Simulation(world);
@@ -127,6 +127,12 @@ test('directional blocking reduces damage', () => {
     const defender = w.addSoldier(16, 0, TEAM_BLUE, Math.PI);
     const sim = new Simulation(w);
     sim.startBattle();
+    const combatSpatial = { queryRadius() {} };
+    const stepCombat = steps => {
+      for (let i = 0; i < steps; i++) updateCombat(w, combatSpatial, 1 / 60);
+    };
+    // This is a combat-state-machine test: advance combat without AI steering
+    // or physics so movement cannot change the controlled attack geometry.
     // Prevent AI from interfering with controlled setup
     w.reactionTimer[attacker] = 999;
     w.reactionTimer[defender] = 999;
@@ -134,11 +140,7 @@ test('directional blocking reduces damage', () => {
       w.desiredFacing[defender] = Math.PI;
       w.facing[defender] = Math.PI;
       tryStartAction(w, defender, ACTION_BLOCK, attacker);
-      for (let i = 0; i < 8; i++) {
-        w.reactionTimer[attacker] = 999;
-        w.reactionTimer[defender] = 999;
-        sim.step(1 / 60);
-      }
+      stepCombat(8);
     }
     const before = w.hp[defender];
     w.facing[attacker] = 0;
@@ -150,11 +152,7 @@ test('directional blocking reduces damage', () => {
     w.reactionTimer[attacker] = 999;
     w.reactionTimer[defender] = 999;
     tryStartAction(w, attacker, 1, defender); // strike
-    for (let i = 0; i < 60; i++) {
-      w.reactionTimer[attacker] = 999;
-      w.reactionTimer[defender] = 999;
-      sim.step(1 / 60);
-    }
+    stepCombat(60);
     return before - w.hp[defender];
   }
   const blocked = damageReceived(true);
