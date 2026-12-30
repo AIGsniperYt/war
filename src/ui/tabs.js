@@ -58,7 +58,6 @@ export function initTabs(root, callbacks) {
     callbacks.onLoadPreset?.(btn.dataset.preset);
   });
 
-  /** @type {HTMLButtonElement} */
-  const benchLogBtn = requireElement(root, '#bench-log-btn');
+  const benchLogBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#bench-log-btn'));
   benchLogBtn.addEventListener('click', () => callbacks.onBenchLog?.());
 }

@@ -117,16 +117,11 @@ export function createUI(root, callbacks) {
   const teamRow = requireElement(root, '#team-row');
   const brushRow = requireElement(root, '#brush-row');
   const modeRow = requireElement(root, '#mode-row');
-  /** @type {HTMLButtonElement} */
-  const startBtn = requireElement(root, '#start-btn');
-  /** @type {HTMLButtonElement} */
-  const pauseBtn = requireElement(root, '#pause-btn');
-  /** @type {HTMLButtonElement} */
-  const resetBtn = requireElement(root, '#reset-btn');
-  /** @type {HTMLButtonElement} */
-  const clearBtn = requireElement(root, '#clear-btn');
-  /** @type {HTMLButtonElement} */
-  const debugBtn = requireElement(root, '#debug-btn');
+  const startBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#start-btn'));
+  const pauseBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#pause-btn'));
+  const resetBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#reset-btn'));
+  const clearBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#clear-btn'));
+  const debugBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#debug-btn'));
   const statsEl = requireElement(root, '#stats');
   const perfEl = requireElement(root, '#perf');
   const banner = requireElement(root, '#banner');
@@ -142,8 +137,7 @@ export function createUI(root, callbacks) {
     onBenchLog: callbacks.onBenchLog,
   });
 
-  /** @type {HTMLButtonElement} */
-  const benchLogBtn = requireElement(root, '#bench-log-btn');
+  const benchLogBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#bench-log-btn'));
   benchLogBtn.addEventListener('click', () => callbacks.onBenchLog?.());
 
   // Inspector checkbox handlers

@@ -18,6 +18,6 @@ interface Window {
     log: Function;
     perf: any;
     world: any;
-    sim: Simulation;
+    sim: any;
   };
 }
