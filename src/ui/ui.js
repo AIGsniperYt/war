@@ -1,29 +1,6 @@
 /**
  * UI Module - DOM controls for WAR simulation.
  *
- * RESPONSIBILITIES:
- * - Build DOM structure (controls panel, tabs, inspector, banner)
- * - Handle user interactions (team, brush, mode, start/pause/reset/clear)
- * - Display battle statistics (alive counts, kills, time)
- * - Display performance metrics (FPS, frame time, sim time)
- * - Unit inspector (HP/stamina bars, state, config)
- * - Visual overlay toggles
- * - Battle phase state management (banner, button states)
- *
- * ARCHITECTURE:
- * - Single createUI() factory returns {state, update}
- * - State object holds current UI values (team, brush, mode, debug, inspect)
- * - Callbacks for simulation control (onStart, onPause, etc.)
- * - Modular sub-components: tabs, inspector, performance panel
- * - Event delegation for dynamic elements
- *
- * UI STATE:
- * - team: TEAM_RED or TEAM_BLUE
- * - brush: 1, 4, 9, 16 (1x1, 2x2, 3x3, 4x4)
- * - mode: 'place' or 'remove'
- * - debug: boolean
- * - inspect: {target, move, fov, action, details}
- *
  * @module ui/ui
  */
 import { PHASE_DEPLOYMENT, PHASE_RUNNING, TEAM_RED, TEAM_BLUE } from '../sim/constants.js';
@@ -31,13 +8,6 @@ import { initTabs } from './tabs.js';
 import { buildInspector, updateInspector } from './inspector.js';
 import { updatePerformancePanel } from './performancePanel.js';
 
-/**
- * Return a required HTML element from a parent node.
- *
- * @param {ParentNode} parent
- * @param {string} selector
- * @returns {HTMLElement}
- */
 function requireElement(parent, selector) {
   const element = parent.querySelector(selector);
   if (!(element instanceof HTMLElement)) {
@@ -45,48 +15,74 @@ function requireElement(parent, selector) {
   }
   return element;
 }
+
+function setTextIfChanged(element, value) {
+  if (element.textContent !== value) {
+    element.textContent = value;
+  }
+}
+
+function setDisplayIfChanged(element, visible) {
+  const display = visible ? 'block' : 'none';
+  if (element.style.display !== display) {
+    element.style.display = display;
+  }
+}
+
+function setDisabledIfChanged(element, disabled) {
+  if (element.disabled !== disabled) {
+    element.disabled = disabled;
+  }
+}
+
 /**
  * Create the UI.
  *
- * @param {HTMLElement} root - Root DOM element
- * @param {Object} callbacks - Callback functions
- * @returns {{state: Object, update: Function}}
+ * @param {HTMLElement} root
+ * @param {Object} callbacks
+ * @returns {{state: Object, update: Function, cleanup: Function}}
  */
 export function createUI(root, callbacks) {
+  const eventController = new AbortController();
+  const { signal } = eventController;
+  const listenerOptions = { signal };
+
   root.innerHTML = `
     <div class="panel">
       <div class="title">WAR SANDBOX</div>
-      <div class="tabs" id="tabs">
-        <button data-tab="controls" class="active">Controls</button>
-        <button data-tab="battles">Battles</button>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Main views">
+        <button id="tab-controls-trigger" data-tab="controls" class="active"
+          role="tab" aria-controls="tab-controls" aria-selected="true" tabindex="0">Controls</button>
+        <button id="tab-battles-trigger" data-tab="battles"
+          role="tab" aria-controls="tab-battles" aria-selected="false" tabindex="-1">Battles</button>
       </div>
 
-      <div id="tab-controls">
+      <section id="tab-controls" role="tabpanel" aria-labelledby="tab-controls-trigger" tabindex="0">
         <div class="label">Team</div>
         <div class="row" id="team-row">
-          <button data-team="red" class="red active">Red</button>
-          <button data-team="blue" class="blue">Blue</button>
+          <button data-team="red" class="red active" aria-pressed="true">Red</button>
+          <button data-team="blue" class="blue" aria-pressed="false">Blue</button>
         </div>
         <div class="label">Brush</div>
         <div class="row" id="brush-row">
-          <button data-brush="1" class="active">1x1</button>
-          <button data-brush="4">2x2</button>
-          <button data-brush="9">3x3</button>
-          <button data-brush="16">4x4</button>
+          <button data-brush="1" class="active" aria-pressed="true">1x1</button>
+          <button data-brush="4" aria-pressed="false">2x2</button>
+          <button data-brush="9" aria-pressed="false">3x3</button>
+          <button data-brush="16" aria-pressed="false">4x4</button>
         </div>
         <div class="label">Mode</div>
         <div class="row" id="mode-row">
-          <button data-mode="place" class="active">Place</button>
-          <button data-mode="remove">Remove</button>
+          <button data-mode="place" class="active" aria-pressed="true">Place</button>
+          <button data-mode="remove" aria-pressed="false">Remove</button>
         </div>
         <div class="row">
           <button id="start-btn" class="primary">Start Battle</button>
-          <button id="pause-btn">Pause</button>
+          <button id="pause-btn" aria-pressed="false">Pause</button>
         </div>
         <div class="row">
           <button id="reset-btn">Reset</button>
           <button id="clear-btn" class="danger">Clear</button>
-          <button id="debug-btn">Debug</button>
+          <button id="debug-btn" aria-pressed="false">Debug</button>
         </div>
         <div class="stat" id="stats"></div>
         <div class="insp-section" style="padding:10px 0 0 0; margin-top:2px;">
@@ -97,9 +93,9 @@ export function createUI(root, callbacks) {
           Deploy: LMB place/remove. Sim: LMB inspect unit.<br>
           RMB/MMB drag: pan. Wheel: zoom. Debug shows FOV, targets, and arcs.
         </div>
-      </div>
+      </section>
 
-      <div id="tab-battles" style="display:none">
+      <section id="tab-battles" role="tabpanel" aria-labelledby="tab-battles-trigger" tabindex="0" hidden>
         <div class="label">Presets</div>
         <div class="stat" style="margin-bottom:10px;">Load a preset deployment for quick testing and benchmarking.</div>
         <div class="row"><button data-preset="frontline-500">Frontline 500v500</button></div>
@@ -108,7 +104,7 @@ export function createUI(root, callbacks) {
         <div class="label" style="margin-top:10px;">Benchmark</div>
         <div class="row"><button id="bench-log-btn">Log Benchmark</button></div>
         <div class="help">Presets replace the current deployment and reset battle state. "Log Benchmark" prints a pasteable report to console (also on <code>window.WAR_BENCH.log()</code>).</div>
-      </div>
+      </section>
     </div>
     <div class="banner" id="banner"></div>
     <div class="inspector" id="inspector"></div>
@@ -126,32 +122,6 @@ export function createUI(root, callbacks) {
   const perfEl = requireElement(root, '#perf');
   const banner = requireElement(root, '#banner');
   const inspector = requireElement(root, '#inspector');
-  let lastInspectorId = -2;
-
-  // Initialize tab switching
-  initTabs(root, {
-    onLoadPreset: callbacks.onLoadPreset,
-    onBenchLog: callbacks.onBenchLog,
-  });
-
-  // Inspector checkbox handlers
-  inspector.addEventListener('change', e => {
-    const target = e.target;
-    if (!(target instanceof HTMLInputElement)) {
-      return;
-    }
-    const inspectKey = target.dataset.inspect;
-    if (!inspectKey) {
-      return;
-    }
-    state.inspect[inspectKey] = target.checked;
-    if (inspectKey === 'details') {
-      const details = inspector.querySelector('#insp-details');
-      if (details instanceof HTMLElement) {
-        details.style.display = target.checked ? 'block' : 'none';
-      }
-    }
-  });
 
   const state = {
     team: TEAM_RED,
@@ -161,131 +131,229 @@ export function createUI(root, callbacks) {
     inspect: { target: true, move: true, fov: false, action: true, details: false },
   };
 
-  function setActive(row, attr, value) {
-    row
-      .querySelectorAll('button')
-      .forEach(b => b.classList.toggle('active', b.dataset[attr] === String(value)));
+  let lastInspectorId = -2;
+  let lastStatsMarkup = null;
+  let lastPerfReport = null;
+  let disposed = false;
+
+  initTabs(
+    root,
+    {
+      onLoadPreset: callbacks.onLoadPreset,
+      onBenchLog: callbacks.onBenchLog,
+    },
+    signal
+  );
+
+  inspector.addEventListener(
+    'change',
+    event => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) {
+        return;
+      }
+      const inspectKey = target.dataset.inspect;
+      if (!inspectKey) {
+        return;
+      }
+      state.inspect[inspectKey] = target.checked;
+      if (inspectKey === 'details') {
+        const details = inspector.querySelector('#insp-details');
+        if (details instanceof HTMLElement) {
+          setDisplayIfChanged(details, target.checked);
+        }
+      }
+    },
+    listenerOptions
+  );
+
+  // Delegate the inspector close button so its listener shares the UI lifecycle.
+  inspector.addEventListener(
+    'click',
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const closeButton = target.closest('#insp-close');
+      if (closeButton instanceof HTMLButtonElement) {
+        callbacks.onClearSelection?.();
+      }
+    },
+    listenerOptions
+  );
+
+  function setActive(row, attribute, value) {
+    row.querySelectorAll('button').forEach(button => {
+      const active = button.dataset[attribute] === String(value);
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
   }
 
-  teamRow.addEventListener('click', e => {
-    const target = e.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const btn = target.closest('button[data-team]');
-    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.team) {
-      return;
-    }
-    state.team = btn.dataset.team === 'blue' ? TEAM_BLUE : TEAM_RED;
-    setActive(teamRow, 'team', btn.dataset.team);
-    callbacks.onChange?.(state);
-  });
+  teamRow.addEventListener(
+    'click',
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const button = target.closest('button[data-team]');
+      if (!(button instanceof HTMLButtonElement) || !button.dataset.team) {
+        return;
+      }
+      state.team = button.dataset.team === 'blue' ? TEAM_BLUE : TEAM_RED;
+      setActive(teamRow, 'team', button.dataset.team);
+      callbacks.onChange?.(state);
+    },
+    listenerOptions
+  );
 
-  brushRow.addEventListener('click', e => {
-    const target = e.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const btn = target.closest('button[data-brush]');
-    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.brush) {
-      return;
-    }
-    state.brush = parseInt(btn.dataset.brush, 10);
-    setActive(brushRow, 'brush', state.brush);
-    callbacks.onChange?.(state);
-  });
+  brushRow.addEventListener(
+    'click',
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const button = target.closest('button[data-brush]');
+      if (!(button instanceof HTMLButtonElement) || !button.dataset.brush) {
+        return;
+      }
+      state.brush = parseInt(button.dataset.brush, 10);
+      setActive(brushRow, 'brush', state.brush);
+      callbacks.onChange?.(state);
+    },
+    listenerOptions
+  );
 
-  modeRow.addEventListener('click', e => {
-    const target = e.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const btn = target.closest('button[data-mode]');
-    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.mode) {
-      return;
-    }
-    state.mode = btn.dataset.mode;
-    setActive(modeRow, 'mode', state.mode);
-    callbacks.onChange?.(state);
-  });
+  modeRow.addEventListener(
+    'click',
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const button = target.closest('button[data-mode]');
+      if (!(button instanceof HTMLButtonElement) || !button.dataset.mode) {
+        return;
+      }
+      state.mode = button.dataset.mode;
+      setActive(modeRow, 'mode', state.mode);
+      callbacks.onChange?.(state);
+    },
+    listenerOptions
+  );
 
-  startBtn.addEventListener('click', () => callbacks.onStart?.());
-  pauseBtn.addEventListener('click', () => callbacks.onPause?.());
-  resetBtn.addEventListener('click', () => callbacks.onReset?.());
-  clearBtn.addEventListener('click', () => callbacks.onClear?.());
-  debugBtn.addEventListener('click', () => {
-    state.debug = !state.debug;
-    debugBtn.classList.toggle('active', state.debug);
-    callbacks.onDebug?.(state.debug);
-  });
+  startBtn.addEventListener('click', () => callbacks.onStart?.(), listenerOptions);
+  pauseBtn.addEventListener('click', () => callbacks.onPause?.(), listenerOptions);
+  resetBtn.addEventListener('click', () => callbacks.onReset?.(), listenerOptions);
+  clearBtn.addEventListener('click', () => callbacks.onClear?.(), listenerOptions);
+  debugBtn.addEventListener(
+    'click',
+    () => {
+      state.debug = !state.debug;
+      debugBtn.classList.toggle('active', state.debug);
+      debugBtn.setAttribute('aria-pressed', String(state.debug));
+      callbacks.onDebug?.(state.debug);
+    },
+    listenerOptions
+  );
 
   /**
-   * Update UI with current simulation state.
+   * Update UI with current application state.
    *
    * @param {WorldState} simState
    * @param {Simulation} sim
    * @param {number} selectedId
-   * @param {Object} perf
+   * @param {Object|null} perf
    */
   function update(simState, sim, selectedId = -1, perf = null) {
-    const s = simState.stats();
-    const paused = !!sim.paused;
-    statsEl.innerHTML = `
-      <strong style="color:var(--red)">Red</strong> ${s.redAlive}/${s.redTotal} alive &nbsp;|&nbsp;
-      <strong style="color:var(--blue)">Blue</strong> ${s.blueAlive}/${s.blueTotal} alive<br>
-      Kills: <span style="color:var(--red)">${s.redKills}</span> - <span style="color:var(--blue)">${s.blueKills}</span>
-      &nbsp;|&nbsp; Time: ${s.time.toFixed(1)}s
-    `;
-    if (perf) {
-      updatePerformancePanel(perfEl, simState, sim, perf);
+    if (disposed) {
+      return;
     }
 
-    if (s.phase === PHASE_DEPLOYMENT) {
-      banner.style.display = 'block';
-      banner.textContent = 'Deployment — place both armies, then start the battle';
-      startBtn.textContent = 'Start Battle';
-      startBtn.disabled = false;
-      pauseBtn.disabled = true;
-      pauseBtn.textContent = 'Pause';
-    } else if (s.phase === PHASE_RUNNING) {
-      banner.style.display = 'block';
-      banner.textContent = paused ? 'Paused' : 'Battle running';
-      startBtn.textContent = 'Running...';
-      startBtn.disabled = true;
-      pauseBtn.disabled = false;
-      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+    const stats = simState.stats();
+    const paused = !!sim.paused;
+    const statsMarkup = `
+      <strong style="color:var(--red)">Red</strong> ${stats.redAlive}/${stats.redTotal} alive &nbsp;|&nbsp;
+      <strong style="color:var(--blue)">Blue</strong> ${stats.blueAlive}/${stats.blueTotal} alive<br>
+      Kills: <span style="color:var(--red)">${stats.redKills}</span> - <span style="color:var(--blue)">${stats.blueKills}</span>
+      &nbsp;|&nbsp; Time: ${stats.time.toFixed(1)}s
+    `;
+    if (statsMarkup !== lastStatsMarkup) {
+      statsEl.innerHTML = statsMarkup;
+      lastStatsMarkup = statsMarkup;
+    }
+
+    if (perf && perf.lastReport !== lastPerfReport) {
+      updatePerformancePanel(perfEl, simState, sim, perf);
+      lastPerfReport = perf.lastReport;
+    }
+
+    if (stats.phase === PHASE_DEPLOYMENT) {
+      setDisplayIfChanged(banner, true);
+      setTextIfChanged(banner, 'Deployment — place both armies, then start the battle');
+      setTextIfChanged(startBtn, 'Start Battle');
+      setDisabledIfChanged(startBtn, false);
+      setDisabledIfChanged(pauseBtn, true);
+      setTextIfChanged(pauseBtn, 'Pause');
+      pauseBtn.setAttribute('aria-pressed', 'false');
+    } else if (stats.phase === PHASE_RUNNING) {
+      setDisplayIfChanged(banner, true);
+      setTextIfChanged(banner, paused ? 'Paused' : 'Battle running');
+      setTextIfChanged(startBtn, 'Running...');
+      setDisabledIfChanged(startBtn, true);
+      setDisabledIfChanged(pauseBtn, false);
+      setTextIfChanged(pauseBtn, paused ? 'Resume' : 'Pause');
+      pauseBtn.setAttribute('aria-pressed', String(paused));
     } else {
-      let msg = 'Draw';
-      if (s.winner === TEAM_RED) {
-        msg = 'Red wins';
+      let message = 'Draw';
+      if (stats.winner === TEAM_RED) {
+        message = 'Red wins';
       }
-      if (s.winner === TEAM_BLUE) {
-        msg = 'Blue wins';
+      if (stats.winner === TEAM_BLUE) {
+        message = 'Blue wins';
       }
-      banner.style.display = 'block';
-      banner.textContent = `${msg} — Reset to adjust deployment, or Start to replay`;
-      startBtn.textContent = 'Restart Battle';
-      startBtn.disabled = false;
-      pauseBtn.disabled = true;
-      pauseBtn.textContent = 'Pause';
+      setDisplayIfChanged(banner, true);
+      setTextIfChanged(banner, `${message} — Reset to adjust deployment, or Start to replay`);
+      setTextIfChanged(startBtn, 'Restart Battle');
+      setDisabledIfChanged(startBtn, false);
+      setDisabledIfChanged(pauseBtn, true);
+      setTextIfChanged(pauseBtn, 'Pause');
+      pauseBtn.setAttribute('aria-pressed', 'false');
     }
 
     if (selectedId < 0 || selectedId >= simState.count) {
-      inspector.style.display = 'none';
+      setDisplayIfChanged(inspector, false);
       if (lastInspectorId !== -1) {
         inspector.innerHTML = '';
         lastInspectorId = -1;
       }
     } else {
+      setDisplayIfChanged(inspector, true);
       if (lastInspectorId !== selectedId) {
-        buildInspector(inspector, selectedId, simState, state, {
-          onClearSelection: callbacks.onClearSelection,
-        });
+        buildInspector(
+          inspector,
+          selectedId,
+          simState,
+          state,
+          { onClearSelection: callbacks.onClearSelection },
+          signal
+        );
         lastInspectorId = selectedId;
       }
       updateInspector(inspector, selectedId, simState);
     }
   }
 
-  return { state, update };
+  function cleanup() {
+    if (disposed) {
+      return;
+    }
+    disposed = true;
+    eventController.abort();
+  }
+
+  return { state, update, cleanup };
 }

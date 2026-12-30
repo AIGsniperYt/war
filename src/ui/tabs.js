@@ -1,16 +1,9 @@
 /**
- * Tab switching for UI (Controls / Battles).
+ * Tab switching for the Controls / Battles views.
  *
  * @module ui/tabs
  */
 
-/**
- * Return a required HTML element from a parent node.
- *
- * @param {ParentNode} parent
- * @param {string} selector
- * @returns {HTMLElement}
- */
 function requireElement(parent, selector) {
   const element = parent.querySelector(selector);
   if (!(element instanceof HTMLElement)) {
@@ -18,46 +11,113 @@ function requireElement(parent, selector) {
   }
   return element;
 }
+
 /**
- * Initialize tab switching.
+ * Initialize accessible tab switching.
  *
- * @param {HTMLElement} root - Root DOM element
- * @param {Object} callbacks - Callback functions
- * @param {Function} callbacks.onLoadPreset - Called when preset button clicked
- * @param {Function} callbacks.onBenchLog - Called when benchmark log clicked
+ * @param {HTMLElement} root
+ * @param {Object} callbacks
+ * @param {AbortSignal} signal
  */
-export function initTabs(root, callbacks) {
+export function initTabs(root, callbacks, signal) {
   const tabs = requireElement(root, '#tabs');
   const tabControls = requireElement(root, '#tab-controls');
   const tabBattles = requireElement(root, '#tab-battles');
+  /** @type {HTMLButtonElement[]} */
+  const tabButtons = Array.from(tabs.querySelectorAll('button[data-tab]')).filter(
+    button => button instanceof HTMLButtonElement
+  );
 
-  tabs.addEventListener('click', e => {
-    const target = e.target;
-    if (!(target instanceof Element)) {
+  function selectTab(tabName) {
+    const selectedButton = tabButtons.find(button => button.dataset.tab === tabName);
+    if (!selectedButton) {
       return;
     }
-    const btn = target.closest('button[data-tab]');
-    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.tab) {
-      return;
-    }
-    const tab = btn.dataset.tab;
-    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
-    tabControls.style.display = tab === 'controls' ? 'block' : 'none';
-    tabBattles.style.display = tab === 'battles' ? 'block' : 'none';
-  });
 
-  tabBattles.addEventListener('click', e => {
-    const target = e.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const btn = target.closest('button[data-preset]');
-    if (!(btn instanceof HTMLButtonElement) || !btn.dataset.preset) {
-      return;
-    }
-    callbacks.onLoadPreset?.(btn.dataset.preset);
-  });
+    tabButtons.forEach(button => {
+      const selected = button === selectedButton;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
 
-  const benchLogBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#bench-log-btn'));
-  benchLogBtn.addEventListener('click', () => callbacks.onBenchLog?.());
+    tabControls.hidden = tabName !== 'controls';
+    tabBattles.hidden = tabName !== 'battles';
+  }
+
+  tabs.addEventListener(
+    'click',
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const button = target.closest('button[data-tab]');
+      if (!(button instanceof HTMLButtonElement) || !button.dataset.tab) {
+        return;
+      }
+      selectTab(button.dataset.tab);
+    },
+    { signal }
+  );
+
+  tabs.addEventListener(
+    'keydown',
+    event => {
+      const target = event.target;
+      if (!(target instanceof HTMLButtonElement) || !target.dataset.tab) {
+        return;
+      }
+
+      const currentIndex = tabButtons.indexOf(target);
+      if (currentIndex < 0) {
+        return;
+      }
+
+      let nextIndex = currentIndex;
+      switch (event.key) {
+        case 'ArrowRight':
+          nextIndex = (currentIndex + 1) % tabButtons.length;
+          break;
+        case 'ArrowLeft':
+          nextIndex = (currentIndex - 1 + tabButtons.length) % tabButtons.length;
+          break;
+        case 'Home':
+          nextIndex = 0;
+          break;
+        case 'End':
+          nextIndex = tabButtons.length - 1;
+          break;
+        default:
+          return;
+      }
+
+      event.preventDefault();
+      const nextButton = tabButtons[nextIndex];
+      selectTab(nextButton.dataset.tab);
+      nextButton.focus();
+    },
+    { signal }
+  );
+
+  tabBattles.addEventListener(
+    'click',
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const button = target.closest('button[data-preset]');
+      if (!(button instanceof HTMLButtonElement) || !button.dataset.preset) {
+        return;
+      }
+      callbacks.onLoadPreset?.(button.dataset.preset);
+    },
+    { signal }
+  );
+
+  const benchLogButton = /** @type {HTMLButtonElement} */ (
+    requireElement(root, '#bench-log-btn')
+  );
+  benchLogButton.addEventListener('click', () => callbacks.onBenchLog?.(), { signal });
 }
