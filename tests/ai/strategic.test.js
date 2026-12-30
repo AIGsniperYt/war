@@ -212,10 +212,7 @@ test('strategic.writer: casualty values map negative world coordinates', () => {
   const victimId = world.addSoldier(-486, -512, TEAM_BLUE, Math.PI, 0);
 
   sim.startBattle();
-  assert.equal(
-    tryStartAction(world, attackerId, ACTION_STRIKE, victimId),
-    true
-  );
+  assert.equal(tryStartAction(world, attackerId, ACTION_STRIKE, victimId), true);
   world.hp[victimId] = 18;
 
   const spatial = { queryRadius() {} };
