@@ -111,11 +111,11 @@ test('strategic.bounds: gradient clamps to [0, gridW-1] x [0, gridH-1]', () => {
   assert.ok(Math.abs(mag - 1.0) < 0.001);
 });
 
-test('strategic.integration: 500v500 runs without NaN', () => {
+test('strategic.integration: 50v50 runs without NaN', () => {
   const world = new WorldState();
   const sim = new Simulation(world);
 
-  // Create a smaller battle for speed
+  // Create 50 soldiers per team for a lightweight integration check
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 10; c++) {
       world.addSoldier(-200 + c * 14, -60 + r * 14, TEAM_RED, 0, 0);

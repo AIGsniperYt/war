@@ -25,8 +25,11 @@ export function formationLeaderIndex(team, formationId) {
 }
 
 /**
- * Reassign a formation to the first living member of the same team and ID.
- * Membership and slots are deliberately left unchanged.
+ * Promote the first living member of a formation and rebuild its slot order.
+ *
+ * The new leader takes slot 0. Remaining living members are assigned
+ * contiguous slots in stable state-array order, so a promoted follower does
+ * not retain an offset intended for its former position.
  *
  * @param {WorldState} state
  * @param {number} team
@@ -46,5 +49,20 @@ export function reassignFormationLeader(state, team, formationId) {
   }
 
   state.formationLeader[leaderIndex] = replacement;
+  if (replacement < 0) return -1;
+
+  state.formationSlot[replacement] = 0;
+  let nextSlot = 1;
+  for (let i = 0; i < state.count; i++) {
+    if (
+      i !== replacement &&
+      state.alive[i] &&
+      state.team[i] === team &&
+      state.formationId[i] === formationId
+    ) {
+      state.formationSlot[i] = nextSlot++;
+    }
+  }
+
   return replacement;
 }

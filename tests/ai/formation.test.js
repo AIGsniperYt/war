@@ -287,11 +287,14 @@ test('combat: death replaces the correct red or blue formation leader', () => {
     );
     const victimLeader = state.addSoldier(0, 0, victimTeam, 0, 0);
     const successor = state.addSoldier(0, 20, victimTeam, 0, 0);
+    const follower = state.addSoldier(0, -10, victimTeam, 0, 0);
 
     state.formationId[victimLeader] = 0;
     state.formationSlot[victimLeader] = 0;
     state.formationId[successor] = 0;
     state.formationSlot[successor] = 1;
+    state.formationId[follower] = 0;
+    state.formationSlot[follower] = 2;
     const leaderIndex = formationLeaderIndex(victimTeam, 0);
     state.formationLeader[leaderIndex] = victimLeader;
 
@@ -309,7 +312,15 @@ test('combat: death replaces the correct red or blue formation leader', () => {
 
     assert.equal(state.alive[victimLeader], 0);
     assert.equal(state.alive[successor], 1);
+    assert.equal(state.alive[follower], 1);
     assert.equal(state.formationLeader[leaderIndex], successor);
+    assert.equal(state.formationSlot[successor], 0, 'promoted leader becomes the anchor slot');
+    assert.equal(state.formationSlot[follower], 1, 'remaining members receive compact slots');
+
+    const leaderSteering = formationBias(state, successor, 0, 0);
+    assert.deepEqual(leaderSteering, { steerX: 0, steerY: 0 }, 'leader must not steer toward its own slot');
+    const followerSteering = formationBias(state, follower, 0, 0);
+    assert.ok(followerSteering.steerY < 0, 'follower should steer toward its reindexed slot');
   }
 });
 

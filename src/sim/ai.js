@@ -227,6 +227,9 @@ export function formationBias(state, i, steerX, steerY) {
     return { steerX, steerY };
   }
 
+  // The leader is the formation's positional anchor, not its own follower.
+  if (leader === i) return { steerX, steerY };
+
   const slot = state.formationSlot[i];
   const { x: slotX, y: slotY } = formationSlotOffset(slot);
   const targetX = state.x[leader] + slotX;

@@ -90,40 +90,6 @@ export class WorldState {
     // Config index (for archetype lookup)
     this.cfg = new Uint16Array(capacity);
 
-    // Position & velocity
-    this.x = new Float32Array(capacity);
-    this.y = new Float32Array(capacity);
-    this.vx = new Float32Array(capacity);
-    this.vy = new Float32Array(capacity);
-    this.facing = new Float32Array(capacity);
-    this.desiredFacing = new Float32Array(capacity);
-    this.moveX = new Float32Array(capacity);
-    this.moveY = new Float32Array(capacity);
-
-    // Team & status
-    this.team = new Uint8Array(capacity);
-    this.alive = new Uint8Array(capacity);
-    this.hp = new Float32Array(capacity);
-    this.stamina = new Float32Array(capacity);
-
-    this.reactionTimer = new Float32Array(capacity);
-    this.targetId = new Int32Array(capacity);
-    fillArray(this.targetId, -1);
-    this.targetCommit = new Float32Array(capacity);
-
-    this.actionId = new Uint8Array(capacity);
-    this.actionPhase = new Uint8Array(capacity);
-    this.actionTimer = new Float32Array(capacity);
-    this.actionTargetId = new Int32Array(capacity);
-    fillArray(this.actionTargetId, -1);
-    this.actionDirX = new Float32Array(capacity);
-    this.actionDirY = new Float32Array(capacity);
-    this.actionDidHit = new Uint8Array(capacity);
-    this.hitFlash = new Float32Array(capacity);
-
-    // Config index (for archetype lookup)
-    this.cfg = new Uint16Array(capacity);
-
     // Strategic grids (per team). World origin maps to floor(gridSize / 2).
     // The extra cells preserve a small margin around the nominal 20,000-unit span.
     const gridW = Math.ceil(20000 / STRATEGIC_CELL_SIZE) + 2;
@@ -291,6 +257,17 @@ export class WorldState {
     this.cfg[dst] = this.cfg[src];
   }
 
+  /**
+   * Clear battle-local influence data before a new battle or deployment reset.
+   * Strategic and threat values must never leak between battles.
+   */
+  clearInfluenceGrids() {
+    this.redStrategicGrid.fill(0);
+    this.blueStrategicGrid.fill(0);
+    this.redThreatGrid.fill(0);
+    this.blueThreatGrid.fill(0);
+  }
+
   clearAll() {
     this.count = 0;
     this.time = 0;
@@ -300,6 +277,7 @@ export class WorldState {
     this.killsBlue = 0;
     this.phase = PHASE_DEPLOYMENT;
     this._deploymentSnapshot = null;
+    this.clearInfluenceGrids();
     this.redFormationCount = 0;
     this.blueFormationCount = 0;
     this.redCompanyCount = 0;
@@ -348,6 +326,7 @@ export class WorldState {
     this.killsRed = 0;
     this.killsBlue = 0;
     this.phase = PHASE_DEPLOYMENT;
+    this.clearInfluenceGrids();
     for (let i = 0; i < snap.count; i++) {
       this.addSoldier(
         snap.x[i],

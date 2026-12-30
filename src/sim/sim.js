@@ -136,6 +136,9 @@ export class Simulation {
       s.reactionTimer[i] = ((i * 0.6180339887498949) % 1) * cfg.reactionInterval;
       s.desiredFacing[i] = s.facing[i];
     }
+    // Influence maps belong to one battle and must not leak across restarts.
+    s.clearInfluenceGrids();
+
     // Assign formations after battle starts
     assignFormations(s);
   }

@@ -39,6 +39,39 @@ function snapshot(world) {
   return s;
 }
 
+test('battle lifecycle clears influence grids on reset, restart and clear', () => {
+  const world = new WorldState();
+  world.addSoldier(-100, 0, TEAM_RED, 0);
+  world.addSoldier(100, 0, TEAM_BLUE, Math.PI);
+  const sim = new Simulation(world);
+  const grids = [
+    world.redStrategicGrid,
+    world.blueStrategicGrid,
+    world.redThreatGrid,
+    world.blueThreatGrid,
+  ];
+  const contaminate = () => grids.forEach((grid, index) => (grid[index] = index + 1));
+  const assertClear = () => {
+    for (const grid of grids) {
+      assert.ok(grid.every(value => value === 0), 'influence grid should be empty');
+    }
+  };
+
+  sim.startBattle();
+  contaminate();
+  sim.resetToDeployment();
+  assertClear();
+
+  // Battle start is also a defensive boundary if deployment state was modified.
+  contaminate();
+  sim.startBattle();
+  assertClear();
+
+  contaminate();
+  sim.clearAll();
+  assertClear();
+});
+
 test('deterministic reproduction', () => {
   function scenario() {
     const w = new WorldState();

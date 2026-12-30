@@ -42,6 +42,29 @@ test('movement.fallback: soldiers at the central objective do not drift on a zer
   assert.equal(world.targetId[blueId], -1);
 });
 
+test('movement.fallback: an approaching soldier settles inside the objective radius', () => {
+  const world = new WorldState();
+  const redId = world.addSoldier(-52, 0, TEAM_RED, 0, 0);
+  world.addSoldier(2000, 1000, TEAM_BLUE, Math.PI, 0);
+  const sim = new Simulation(world);
+
+  sim.startBattle();
+  // Give the isolated soldier real incoming momentum just outside the radius.
+  world.vx[redId] = 42;
+  for (let step = 0; step < 180; step++) {
+    sim.step(1 / 60);
+  }
+
+  assert.equal(world.targetId[redId], -1);
+  assert.equal(world.moveX[redId], 0);
+  assert.equal(world.moveY[redId], 0);
+  assert.ok(
+    Math.hypot(world.x[redId], world.y[redId]) < 50,
+    'soldier should settle within the objective arrival radius'
+  );
+  assert.ok(Math.abs(world.vx[redId]) < 0.5, 'residual momentum should decay after arrival');
+});
+
 test('movement.fallback: nearby enemy avoidance remains active', () => {
   const world = new WorldState();
   // Each soldier faces away from the other, so neither acquires a target.
