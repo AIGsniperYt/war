@@ -11,7 +11,7 @@
  * ARCHITECTURE:
  * - SoA (Structure of Arrays) for cache-friendly access patterns
  * - Typed arrays: Float32Array (positions, velocities, HP, stamina, etc.)
- * - Typed arrays: Uint8Array (team, alive, actionPhase)
+ * - Typed arrays: Uint8Array (team, alive, actionPhase, intellect)
  * - Typed arrays: Int32Array (targetId, actionTargetId, formationId)
  * - Typed arrays: Uint16Array (config index, nearbyDeathsThisTick)
  * - Capacity-capped with swap-remove for O(1) removal
