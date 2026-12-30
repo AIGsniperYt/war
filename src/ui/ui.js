@@ -167,22 +167,6 @@ export function createUI(root, callbacks) {
     listenerOptions
   );
 
-  // Delegate the inspector close button so its listener shares the UI lifecycle.
-  inspector.addEventListener(
-    'click',
-    event => {
-      const target = event.target;
-      if (!(target instanceof Element)) {
-        return;
-      }
-      const closeButton = target.closest('#insp-close');
-      if (closeButton instanceof HTMLButtonElement) {
-        callbacks.onClearSelection?.();
-      }
-    },
-    listenerOptions
-  );
-
   function setActive(row, attribute, value) {
     row.querySelectorAll('button').forEach(button => {
       const active = button.dataset[attribute] === String(value);
