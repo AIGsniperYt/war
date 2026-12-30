@@ -41,6 +41,7 @@ import {
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
+import { worldToGridCoord } from './grid.js';
 
 const DIR_COUNT = 16;
 const DIRS = [];
@@ -118,8 +119,17 @@ export function applyStrategicSteer(state, i, steerX, steerY) {
   if (state.targetId[i] >= 0) return { steerX, steerY };
   const team = state.team[i];
   const grid = team === TEAM_RED ? state.redStrategicGrid : state.blueStrategicGrid;
-  const gx = Math.floor(state.x[i] / STRATEGIC_CELL_SIZE);
-  const gy = Math.floor(state.y[i] / STRATEGIC_CELL_SIZE);
+  // Grid cells are centred around world origin; reject positions outside coverage.
+  const gx = worldToGridCoord(state.x[i], STRATEGIC_CELL_SIZE, state.strategicGridWidth);
+  const gy = worldToGridCoord(state.y[i], STRATEGIC_CELL_SIZE, state.strategicGridHeight);
+  if (
+    gx < 0 ||
+    gx >= state.strategicGridWidth ||
+    gy < 0 ||
+    gy >= state.strategicGridHeight
+  ) {
+    return { steerX, steerY };
+  }
   const { dirX, dirY } = strategicGradient(
     grid,
     gx,
@@ -239,10 +249,12 @@ export function scoreDirectionsWithThreat(state, i, steerX, steerY) {
     const baseScore = dir.x * steerX + dir.y * steerY;
     const sampleX = state.x[i] + dir.x * THREAT_CELL_SIZE * 3;
     const sampleY = state.y[i] + dir.y * THREAT_CELL_SIZE * 3;
-    const gx = Math.floor(sampleX / THREAT_CELL_SIZE);
-    const gy = Math.floor(sampleY / THREAT_CELL_SIZE);
-    if (gx < 0 || gx >= gridW || gy < 0 || gy >= gridH) continue;
-    const threat = grid[gy * gridW + gx];
+    const gx = worldToGridCoord(sampleX, THREAT_CELL_SIZE, gridW);
+    const gy = worldToGridCoord(sampleY, THREAT_CELL_SIZE, gridH);
+    // Outside the represented world area there is no recorded threat; keep the
+    // candidate direction eligible rather than forcing a zero direction.
+    const threat =
+      gx >= 0 && gx < gridW && gy >= 0 && gy < gridH ? grid[gy * gridW + gx] : 0;
     const score = baseScore - threat * THREAT_AVOID_WEIGHT;
     if (score > bestScore) {
       bestScore = score;
