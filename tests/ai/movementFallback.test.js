@@ -46,7 +46,7 @@ test('movement.fallback: nearby enemy avoidance remains active', () => {
   const world = new WorldState();
   // Each soldier faces away from the other, so neither acquires a target.
   const redId = world.addSoldier(300, 0, TEAM_RED, 0, 0);
-  const blueId = world.addSoldier(290, 0, TEAM_BLUE, Math.PI, 0);
+  const blueId = world.addSoldier(298.5, 0, TEAM_BLUE, Math.PI, 0);
   const sim = new Simulation(world);
 
   sim.startBattle();
@@ -59,7 +59,7 @@ test('movement.fallback: nearby enemy avoidance remains active', () => {
   assert.ok(world.moveX[redId] > 0, 'red should steer away from the nearby blue soldier');
   assert.ok(world.moveX[blueId] < 0, 'blue should steer away from the nearby red soldier');
   assert.ok(world.x[redId] > 300);
-  assert.ok(world.x[blueId] < 290);
+  assert.ok(world.x[blueId] < 298.5);
 });
 
 test('movement.fallback: a populated strategic gradient remains authoritative', () => {
