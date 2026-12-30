@@ -56,6 +56,8 @@ const _allies = [];
 const _enemies = [];
 
 const TWO_PI = Math.PI * 2;
+const STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ =
+  STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS * STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS;
 
 function canSee(state, i, j) {
   const cfg = state.configOf(i);
@@ -591,9 +593,7 @@ function computeSteering(state, i, input) {
     // case, use the central capture point as a deterministic fallback.
     if (steerX * steerX + steerY * steerY < 1e-12) {
       centerObjectiveDistanceSq = state.x[i] * state.x[i] + state.y[i] * state.y[i];
-      const arrivalRadiusSq =
-        STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS * STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS;
-      if (centerObjectiveDistanceSq > arrivalRadiusSq) {
+      if (centerObjectiveDistanceSq > STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ) {
         const invDistance = 1 / Math.sqrt(centerObjectiveDistanceSq);
         steerX -= state.x[i] * invDistance * STRATEGIC_STEER_WEIGHT;
         steerY -= state.y[i] * invDistance * STRATEGIC_STEER_WEIGHT;
@@ -603,7 +603,7 @@ function computeSteering(state, i, input) {
 
   const insideCenterObjective =
     centerObjectiveDistanceSq >= 0 &&
-    centerObjectiveDistanceSq <= STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS * STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS;
+    centerObjectiveDistanceSq <= STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ;
   if (curSpeed > 1 && !insideCenterObjective) {
     steerX += curDirX * 0.25;
     steerY += curDirY * 0.25;
