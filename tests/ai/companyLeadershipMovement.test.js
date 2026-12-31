@@ -12,7 +12,7 @@ import {
 import { reassignCompanyLeader } from '../../src/sim/companies.js';
 import { formationLeaderIndex } from '../../src/sim/formations.js';
 import {
-  ACTION_STRIKE,
+  ACTION_BARGE,
   COMPANY_COMMAND_ADVANCE,
   LEADER_OFFSET_DIST,
   TEAM_BLUE,
@@ -22,8 +22,8 @@ import {
 function createCompanyBattle() {
   const state = new WorldState(64);
   const redIds = [];
-  for (let row = 0; row < 3; row++) {
-    for (let column = 0; column < 10; column++) {
+  for (let column = 0; column < 10; column++) {
+    for (let row = 0; row < 3; row++) {
       const y = (column - 4.5) * 10;
       redIds.push(state.addSoldier(-20 - row * 20, y, TEAM_RED, 0));
     }
@@ -49,6 +49,7 @@ test('Phase 5B: leader station is 20 units behind the live first-ten-slot vangua
   let count = 0;
   for (let i = 0; i < state.count; i++) {
     if (state.alive[i] && state.team[i] === TEAM_RED && state.companyId[i] === 0 && state.companySlot[i] < 10) {
+      if (state.formationId[i] === state.formationId[leader]) continue;
       centerX += state.x[i];
       centerY += state.y[i];
       count++;
@@ -86,7 +87,7 @@ test('Phase 5B: commander holds its station while retaining target perception an
   assert.equal(state.targetId[leader], blue, 'individual target remains available');
   assert.ok(state.moveX[leader] < 0, 'commander moves toward its station rather than chasing east');
   assert.ok(Math.cos(state.desiredFacing[leader]) > 0, 'commander continues facing the enemy');
-  assert.equal(chooseAction(state, leader, blue, 12, 0, []), ACTION_STRIKE);
+  assert.equal(chooseAction(state, leader, blue, 12, 0, []), ACTION_BARGE);
 });
 
 test('Phase 5B: company and formation leadership remain independent', () => {
@@ -109,7 +110,22 @@ test('Phase 5B: company and formation leadership remain independent', () => {
 
 test('Phase 5B: replacement commander receives a refreshed station after leader death', () => {
   const { state, spatial, leader } = createCompanyBattle();
-  const replacement = state.companyId.findIndex((companyId, index) => index < state.count && state.alive[index] && state.team[index] === TEAM_RED && companyId === 0 && index !== leader);
+  let replacement = -1;
+  let bestSlot = Infinity;
+  for (let index = 0; index < state.count; index++) {
+    if (
+      !state.alive[index] ||
+      state.team[index] !== TEAM_RED ||
+      state.companyId[index] !== 0 ||
+      index === leader
+    ) {
+      continue;
+    }
+    if (state.companySlot[index] < bestSlot) {
+      bestSlot = state.companySlot[index];
+      replacement = index;
+    }
+  }
   assert.ok(replacement >= 0);
   state.alive[leader] = 0;
   assert.equal(reassignCompanyLeader(state, TEAM_RED, 0), replacement);
@@ -120,6 +136,22 @@ test('Phase 5B: replacement commander receives a refreshed station after leader 
   assert.equal(state.redCompanyCommandLeader[0], replacement);
   assert.equal(state.redCompanyLeaderAnchorValid[0], 1);
   assert.equal(applyCompanyLeaderSteer(state, replacement, 0, 0).isLeader, true);
+});
+
+test('Phase 5B: a single formation is not mistaken for an independent vanguard', () => {
+  const state = new WorldState(12);
+  for (let i = 0; i < 5; i++) {
+    state.addSoldier(-20, i * 10 - 20, TEAM_RED, 0);
+    state.addSoldier(20, i * 10 - 20, TEAM_BLUE, Math.PI);
+  }
+  const sim = new Simulation(state);
+  sim.startBattle();
+  const spatial = new SpatialHash();
+  spatial.rebuild(state);
+  updateCompanyCommands(state, spatial, 1 / 60);
+  updateCompanyLeaderAnchors(state);
+  assert.equal(state.redCompanyLeaderAnchorValid[0], 0);
+  assert.equal(state.blueCompanyLeaderAnchorValid[0], 0);
 });
 
 test('Phase 5B: singleton companies do not create a self-following leader station', () => {
@@ -139,14 +171,14 @@ test('Phase 5B: singleton companies do not create a self-following leader statio
 
 test('Phase 5B: red and blue commander stations are mirrored and team-local', () => {
   const state = new WorldState(64);
-  for (let row = 0; row < 3; row++) {
-    for (let column = 0; column < 10; column++) {
+  for (let column = 0; column < 10; column++) {
+    for (let row = 0; row < 3; row++) {
       const y = (column - 4.5) * 10;
       state.addSoldier(-20 - row * 20, y, TEAM_RED, 0);
     }
   }
-  for (let row = 0; row < 3; row++) {
-    for (let column = 0; column < 10; column++) {
+  for (let column = 0; column < 10; column++) {
+    for (let row = 0; row < 3; row++) {
       const y = (column - 4.5) * 10;
       state.addSoldier(20 + row * 20, y, TEAM_BLUE, Math.PI);
     }
