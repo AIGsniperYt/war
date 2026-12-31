@@ -5,7 +5,7 @@ import { drawSoldiers } from '../../src/render/drawSoldiers.js';
 import { TEAM_RED } from '../../src/sim/constants.js';
 
 function createContext() {
-  const calls = { arcs: 0, fills: 0, strokes: 0 };
+  const calls = { arcs: 0, fills: 0, strokes: 0, strokeText: 0, fillText: 0 };
 
   return {
     calls,
@@ -21,6 +21,12 @@ function createContext() {
     },
     arc() {
       calls.arcs += 1;
+    },
+    strokeText() {
+      calls.strokeText += 1;
+    },
+    fillText() {
+      calls.fillText += 1;
     },
   };
 }
@@ -39,6 +45,7 @@ function createState() {
     team: [TEAM_RED],
     hitFlash: [0],
     actionPhase: [0],
+    archetype: [0], // Infantry
   };
 }
 
@@ -47,7 +54,7 @@ test('soldier-body drawing does not also draw a hover or selection ring', () => 
 
   drawSoldiers(context, createCamera(), createState(), false);
 
-  assert.equal(context.calls.fills, 1, 'the soldier body is still drawn');
+  assert.equal(context.calls.fillText, 1, 'the soldier body is still drawn');
   assert.equal(context.calls.arcs, 0, 'the body pass does not draw UI rings');
 });
 
@@ -57,7 +64,7 @@ test('Renderer draws one hover ring for one hovered soldier', () => {
 
   renderer.drawSoldiers(createState(), false, -1, 0, {});
 
-  assert.equal(context.calls.fills, 1, 'the soldier body is drawn once');
+  assert.equal(context.calls.fillText, 1, 'the soldier body is drawn once');
   assert.equal(context.calls.arcs, 1, 'the renderer owns exactly one hover ring');
-  assert.equal(context.calls.strokes, 1, 'the hover ring is stroked once');
+  assert.equal(context.calls.strokes, 2, 'the hover ring + soldier symbol are stroked');
 });

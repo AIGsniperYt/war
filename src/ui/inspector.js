@@ -133,10 +133,7 @@ export function updateInspector(inspector, id, state) {
   set('#insp-company', identity?.companyLabel ?? 'Unassigned');
   set('#insp-company-role', identity?.roleLabel ?? '—');
   set('#insp-company-leader', identity?.leaderLabel ?? '—');
-  set(
-    '#insp-company-leader-icon',
-    identity?.leaderLabel?.startsWith('Soldier #') ? '👑' : ''
-  );
+  set('#insp-company-leader-icon', identity?.leaderLabel?.startsWith('Soldier #') ? '👑' : '');
   set('#insp-company-assigned', companySummary ? String(companySummary.assignedCount) : '—');
   set('#insp-company-alive', companySummary ? String(companySummary.aliveCount) : '—');
   set('#insp-company-status', companySummary?.leaderStatus ?? '—');

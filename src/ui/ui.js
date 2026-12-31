@@ -3,7 +3,15 @@
  *
  * @module ui/ui
  */
-import { PHASE_DEPLOYMENT, PHASE_RUNNING, TEAM_RED, TEAM_BLUE } from '../sim/constants.js';
+import {
+  PHASE_DEPLOYMENT,
+  PHASE_RUNNING,
+  TEAM_RED,
+  TEAM_BLUE,
+  ARCHETYPE_INFANTRY,
+  ARCHETYPE_HEAVY,
+  ARCHETYPE_SKIRMISHER,
+} from '../sim/constants.js';
 import { initTabs } from './tabs.js';
 import { buildInspector, updateInspector } from './inspector.js';
 import { updatePerformancePanel } from './performancePanel.js';
@@ -76,6 +84,12 @@ export function createUI(root, callbacks) {
           <button data-mode="place" class="active" aria-pressed="true">Place</button>
           <button data-mode="remove" aria-pressed="false">Remove</button>
         </div>
+        <div class="label">Archetype</div>
+        <div class="row" id="archetype-row">
+          <button data-archetype="${ARCHETYPE_INFANTRY}" class="active" aria-pressed="true">Infantry</button>
+          <button data-archetype="${ARCHETYPE_HEAVY}" aria-pressed="false">Heavy</button>
+          <button data-archetype="${ARCHETYPE_SKIRMISHER}" aria-pressed="false">Skirmisher</button>
+        </div>
         <div class="row">
           <button id="start-btn" class="primary">Start Battle</button>
           <button id="pause-btn" aria-pressed="false">Pause</button>
@@ -121,6 +135,7 @@ export function createUI(root, callbacks) {
   const teamRow = requireElement(root, '#team-row');
   const brushRow = requireElement(root, '#brush-row');
   const modeRow = requireElement(root, '#mode-row');
+  const archetypeRow = requireElement(root, '#archetype-row');
   const startBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#start-btn'));
   const pauseBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#pause-btn'));
   const resetBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#reset-btn'));
@@ -138,6 +153,7 @@ export function createUI(root, callbacks) {
     team: TEAM_RED,
     brush: 1,
     mode: 'place',
+    archetype: ARCHETYPE_INFANTRY,
     debug: false,
     inspect: { target: true, move: true, fov: false, action: true, details: false },
   };
@@ -240,6 +256,24 @@ export function createUI(root, callbacks) {
       }
       state.mode = button.dataset.mode;
       setActive(modeRow, 'mode', state.mode);
+      callbacks.onChange?.(state);
+    },
+    listenerOptions
+  );
+
+  archetypeRow.addEventListener(
+    'click',
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const button = target.closest('button[data-archetype]');
+      if (!(button instanceof HTMLButtonElement) || !button.dataset.archetype) {
+        return;
+      }
+      state.archetype = parseInt(button.dataset.archetype, 10);
+      setActive(archetypeRow, 'archetype', state.archetype);
       callbacks.onChange?.(state);
     },
     listenerOptions

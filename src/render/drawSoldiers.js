@@ -1,10 +1,16 @@
 /**
- * Soldier rendering - triangle meshes with hit flash and team colors.
+ * Soldier rendering - archetype symbols with hit flash and team colors.
  *
  * @module render/drawSoldiers
  */
-import { TEAM_RED } from '../sim/constants.js';
+import {
+  TEAM_RED,
+  ARCHETYPE_INFANTRY,
+  ARCHETYPE_HEAVY,
+  ARCHETYPE_SKIRMISHER,
+} from '../sim/constants.js';
 import { drawActionArcs } from './drawActionArcs.js';
+import { getArchetypeIcon } from '../ui/identityIcons.js';
 
 /**
  * Draw the soldier layer, retaining its existing debug and action-state passes.
@@ -37,27 +43,48 @@ export function drawSoldiers(ctx, camera, state, debug) {
     if (sx < -20 || sy < -20 || sx > w + 20 || sy > h + 20) {
       continue;
     }
+    const isRed = state.team[i] === TEAM_RED;
+    const flash = state.hitFlash[i] || 0;
+
+    // Determine archetype symbol
+    const archetype = state.archetype[i];
+    let symbol;
+    if (archetype === ARCHETYPE_HEAVY) {
+      symbol = '🛡️';
+    } else if (archetype === ARCHETYPE_SKIRMISHER) {
+      symbol = '⚡';
+    } else {
+      symbol = '⚔️';
+    }
+
+    // Font size scales with zoom, minimum 10px
+    const fontSize = Math.max(10, 14 * z);
+    ctx.font = `${fontSize}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Team color with hit flash
+    const teamColor =
+      flash > 0 ? `rgba(255,255,255,${0.55 + flash * 0.45})` : isRed ? '#ff5f6d' : '#5da9ff';
+    ctx.fillStyle = teamColor;
+
+    // Draw symbol with white stroke for contrast
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = Math.max(1, 2 * z);
+    ctx.strokeText(symbol, sx, sy);
+    ctx.fillText(symbol, sx, sy);
+
+    // Draw facing indicator as small line from center
     const f = state.facing[i];
     const cos = Math.cos(f);
     const sin = Math.sin(f);
-    const isRed = state.team[i] === TEAM_RED;
-    const flash = state.hitFlash[i] || 0;
-    ctx.fillStyle =
-      flash > 0 ? `rgba(255,255,255,${0.55 + flash * 0.45})` : isRed ? '#ff5f6d' : '#5da9ff';
-    const tipX = sx + cos * size;
-    const tipY = sy + sin * size;
-    const backX = sx - cos * size * 0.7;
-    const backY = sy - sin * size * 0.7;
-    const px = -sin;
-    const py = cos;
-    const wing = size * 0.75;
+    const indicatorLength = Math.max(6, 10 * z);
+    ctx.strokeStyle = teamColor;
+    ctx.lineWidth = Math.max(1, 1.5 * z);
     ctx.beginPath();
-    ctx.moveTo(tipX, tipY);
-    ctx.lineTo(backX + px * wing, backY + py * wing);
-    ctx.lineTo(backX + cos * size * 0.25, backY + sin * size * 0.25);
-    ctx.lineTo(backX - px * wing, backY - py * wing);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + cos * indicatorLength, sy + sin * indicatorLength);
+    ctx.stroke();
   }
 }
 
