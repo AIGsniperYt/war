@@ -37,7 +37,6 @@ import { TEAM_RED } from '../sim/constants.js';
 import { drawGrid } from './drawGrid.js';
 import { drawSoldiers } from './drawSoldiers.js';
 import { drawInspector, drawHoverSelection } from './drawInspector.js';
-import { drawActionArcs } from './drawActionArcs.js';
 
 /**
  * Renderer - Canvas 2D rendering for WAR simulation.
@@ -140,22 +139,6 @@ export class Renderer {
       state,
       selectedId,
       hoverId,
-      this.camera.width,
-      this.camera.height,
-      this.camera.zoom
-    );
-  }
-
-  /**
-   * Draw action arcs for all soldiers (windup/active/recovery).
-   *
-   * @param {WorldState} state
-   */
-  drawActionArcs(state) {
-    drawActionArcs(
-      this.ctx,
-      this.camera,
-      state,
       this.camera.width,
       this.camera.height,
       this.camera.zoom

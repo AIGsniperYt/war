@@ -7,6 +7,7 @@ import { PHASE_DEPLOYMENT, PHASE_RUNNING, TEAM_RED, TEAM_BLUE } from '../sim/con
 import { initTabs } from './tabs.js';
 import { buildInspector, updateInspector } from './inspector.js';
 import { updatePerformancePanel } from './performancePanel.js';
+import { getCompanyIntegritySummary } from './companyStatus.js';
 
 function requireElement(parent, selector) {
   const element = parent.querySelector(selector);
@@ -85,6 +86,13 @@ export function createUI(root, callbacks) {
           <button id="debug-btn" aria-pressed="false">Debug</button>
         </div>
         <div class="stat" id="stats"></div>
+        <div class="row" style="margin-top:8px;">
+          <button id="integrity-btn" type="button" aria-controls="integrity-panel" aria-expanded="false">Data integrity</button>
+        </div>
+        <section id="integrity-panel" class="insp-section" aria-label="Company data integrity" hidden>
+          <div class="label" style="margin-bottom:6px">Read-only membership and leader-reference checks</div>
+          <div class="stat integrity-summary" id="integrity-summary">No summary available</div>
+        </section>
         <div class="insp-section" style="padding:10px 0 0 0; margin-top:2px;">
           <div class="label" style="margin-bottom:6px">Performance</div>
           <div class="stat" id="perf"></div>
@@ -119,6 +127,11 @@ export function createUI(root, callbacks) {
   const clearBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#clear-btn'));
   const debugBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#debug-btn'));
   const statsEl = requireElement(root, '#stats');
+  const integrityBtn = /** @type {HTMLButtonElement} */ (
+    requireElement(root, '#integrity-btn')
+  );
+  const integrityPanel = requireElement(root, '#integrity-panel');
+  const integritySummary = requireElement(root, '#integrity-summary');
   const perfEl = requireElement(root, '#perf');
   const banner = requireElement(root, '#banner');
   const inspector = requireElement(root, '#inspector');
@@ -136,6 +149,7 @@ export function createUI(root, callbacks) {
   let lastStatsUpdate = -Infinity;
   let lastStatsMarkup = null;
   let lastPerfReport = null;
+  let integrityPanelOpen = false;
   let lastPhase = null;
   let lastPaused = null;
   let disposed = false;
@@ -248,6 +262,18 @@ export function createUI(root, callbacks) {
     listenerOptions
   );
 
+  integrityBtn.addEventListener(
+    'click',
+    () => {
+      integrityPanelOpen = !integrityPanelOpen;
+      integrityPanel.hidden = !integrityPanelOpen;
+      integrityBtn.classList.toggle('active', integrityPanelOpen);
+      integrityBtn.setAttribute('aria-expanded', String(integrityPanelOpen));
+      lastStatsUpdate = -Infinity;
+    },
+    listenerOptions
+  );
+
   /**
    * Update UI with current application state.
    *
@@ -277,6 +303,18 @@ export function createUI(root, callbacks) {
       if (statsMarkup !== lastStatsMarkup) {
         statsEl.innerHTML = statsMarkup;
         lastStatsMarkup = statsMarkup;
+      }
+
+      if (integrityPanelOpen) {
+        const integrity = getCompanyIntegritySummary(simState);
+        const integrityMarkup = [
+          `Company records: ${integrity.companyRecords}`,
+          `Assigned members: ${integrity.assignedMembers}`,
+          `Unassigned members: ${integrity.unassignedMembers}`,
+          `Membership issues: ${integrity.membershipIssues}`,
+          `Leader references: ${integrity.leaderReferencesValid} valid · ${integrity.leaderReferencesVacant} vacant · ${integrity.leaderReferencesInvalid} invalid`,
+        ].join('\\n');
+        setTextIfChanged(integritySummary, integrityMarkup);
       }
 
       if (stats.phase === PHASE_DEPLOYMENT) {

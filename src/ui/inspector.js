@@ -12,6 +12,7 @@ import {
 } from '../sim/constants.js';
 import { getAction } from '../sim/actions.js';
 import { getCompanyIdentity } from './companyIdentity.js';
+import { getCompanySummary } from './companyStatus.js';
 
 /**
  * Build the inspector DOM for a soldier.
@@ -41,6 +42,13 @@ export function buildInspector(inspector, id, state, uiState, callbacks, signal)
       <div class="insp-kv"><span>Company</span><strong id="insp-company"></strong></div>
       <div class="insp-kv"><span>Role</span><strong id="insp-company-role"></strong></div>
       <div class="insp-kv"><span>Leader</span><strong id="insp-company-leader"></strong></div>
+    </div>
+
+    <div class="insp-section" aria-label="Company summary">
+      <div class="label" style="margin-bottom:8px">Company summary</div>
+      <div class="insp-kv"><span>Assigned members</span><strong id="insp-company-assigned"></strong></div>
+      <div class="insp-kv"><span>Alive members</span><strong id="insp-company-alive"></strong></div>
+      <div class="insp-kv"><span>Leader status</span><strong id="insp-company-status"></strong></div>
     </div>
 
     <div class="insp-section">
@@ -111,6 +119,7 @@ export function updateInspector(inspector, id, state) {
   const staPct = Math.max(0, Math.min(1, state.stamina[id] / cfg.stamina));
   const speed = Math.hypot(state.vx[id], state.vy[id]);
   const identity = getCompanyIdentity(state, id);
+  const companySummary = getCompanySummary(state, id);
   const set = (selector, value) => {
     const element = inspector.querySelector(selector);
     if (element && element.textContent !== value) {
@@ -122,6 +131,9 @@ export function updateInspector(inspector, id, state) {
   set('#insp-company', identity?.companyLabel ?? 'Unassigned');
   set('#insp-company-role', identity?.roleLabel ?? '—');
   set('#insp-company-leader', identity?.leaderLabel ?? '—');
+  set('#insp-company-assigned', companySummary ? String(companySummary.assignedCount) : '—');
+  set('#insp-company-alive', companySummary ? String(companySummary.aliveCount) : '—');
+  set('#insp-company-status', companySummary?.leaderStatus ?? '—');
   set('#insp-id', `soldier #${id}`);
   set('#insp-dead', state.alive[id] ? '' : '(dead)');
   set('#insp-hp-text', `${fmt(state.hp[id], 1)} / ${fmt(cfg.hp, 0)}`);

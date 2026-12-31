@@ -149,6 +149,10 @@ button.danger {
   font-weight: 600;
 }
 
+.integrity-summary {
+  white-space: pre-line;
+}
+
 .help {
   margin-top: 10px;
   font-size: 11px;
