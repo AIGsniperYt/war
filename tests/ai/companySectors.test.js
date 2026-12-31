@@ -175,3 +175,37 @@ test('battle-end cleanup clears temporary orders but preserves sector geometry',
   assert.ok(state.blueCompanySectorNeed.every(need => need === 0));
   assert.equal(state.redCompanySectorMin[0], originalSectorMin);
 });
+
+test('companies without visible opposition patrol distinct waypoints inside their sectors', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyObjectiveX.fill(0);
+  state.redCompanyObjectiveY.fill(0);
+  state.blueCompanyObjectiveX.fill(0);
+  state.blueCompanyObjectiveY.fill(0);
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  for (let companyId = 0; companyId < state.redCompanyCount; companyId++) {
+    const x = state.redCompanyObjectiveX[companyId];
+    const y = state.redCompanyObjectiveY[companyId];
+    const axisX = state.companySectorAxisX[TEAM_RED];
+    const axisY = state.companySectorAxisY[TEAM_RED];
+    const projection = x * axisX + y * axisY;
+    assert.ok(projection >= state.redCompanySectorMin[companyId]);
+    assert.ok(projection <= state.redCompanySectorMax[companyId]);
+    assert.ok(Number.isFinite(x) && Number.isFinite(y));
+  }
+
+  assert.notDeepEqual(
+    Array.from(state.redCompanyObjectiveY.slice(0, state.redCompanyCount)),
+    [0, 0, 0],
+    'companies should receive sector-local patrol destinations'
+  );
+  for (let companyId = 0; companyId < state.redCompanyCount; companyId++) {
+    assert.ok(
+      Math.abs(state.redCompanyObjectiveX[companyId] + state.blueCompanyObjectiveX[companyId]) <
+        1e-4,
+      'mirrored teams should receive mirrored forward patrol waypoints'
+    );
+  }
+});

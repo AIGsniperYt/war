@@ -36,6 +36,9 @@ import {
   COMPANY_SECTOR_STEER_WEIGHT,
   COMPANY_SECTOR_SUPPORT_STEER_WEIGHT,
   COMPANY_SECTOR_BOUNDARY_MARGIN,
+  COMPANY_SECTOR_PATROL_INTERVAL,
+  COMPANY_SECTOR_PATROL_LATERAL_FRACTION,
+  COMPANY_SECTOR_PATROL_FORWARD_OFFSET,
 } from './constants.js';
 
 const SUBUNITS_PER_COMPANY = Math.ceil(COMPANY_SIZE / COMPANY_SUBUNIT_SIZE);
@@ -486,6 +489,59 @@ export function applyCompanySectorSteer(
   return out;
 }
 
+function updatePatrolObjectives(state, data) {
+  // A single-company team keeps the existing central fallback. With multiple
+  // sectors, companies patrol distinct deterministic waypoints inside their
+  // own responsibility band instead of converging on the map centre.
+  if (data.count <= 1) return;
+
+  const objectiveX =
+    data.team === TEAM_RED ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
+  const objectiveY =
+    data.team === TEAM_RED ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
+  const axisX = state.companySectorAxisX[data.team];
+  const axisY = state.companySectorAxisY[data.team];
+  const forwardX = state.companyForwardAxisX[data.team];
+  const forwardY = state.companyForwardAxisY[data.team];
+
+  for (let companyId = 0; companyId < data.count; companyId++) {
+    if (
+      data.alive[companyId] === 0 ||
+      data.assigned[companyId] === 0 ||
+      data.abandoned[companyId] ||
+      data.visible[companyId] > 0 ||
+      data.need[companyId] > 0
+    ) {
+      continue;
+    }
+
+    const phase = Math.floor(
+      (state.time + companyId * (COMPANY_SECTOR_PATROL_INTERVAL / 4)) /
+        COMPANY_SECTOR_PATROL_INTERVAL
+    ) % 4;
+    const lateralSide = phase === 0 || phase === 3 ? -1 : 1;
+    const forwardSide = phase < 2 ? -1 : 1;
+    const lower = data.min[companyId];
+    const upper = data.max[companyId];
+    const centreProjection =
+      data.centerX[companyId] * axisX + data.centerY[companyId] * axisY;
+    const lateralOffset =
+      (lower + upper) * 0.5 -
+      centreProjection +
+      (upper - lower) * COMPANY_SECTOR_PATROL_LATERAL_FRACTION * lateralSide;
+    const forwardOffset = COMPANY_SECTOR_PATROL_FORWARD_OFFSET * forwardSide;
+
+    objectiveX[companyId] =
+      data.centerX[companyId] +
+      axisX * lateralOffset +
+      forwardX * forwardOffset;
+    objectiveY[companyId] =
+      data.centerY[companyId] +
+      axisY * lateralOffset +
+      forwardY * forwardOffset;
+  }
+}
+
 /**
  * Clear temporary reinforcement assignments when a battle has ended.
  * Keep sector geometry and ownership available for post-battle inspection.
@@ -587,5 +643,7 @@ export function updateCompanySectorCoordination(state, dt) {
         _committed[teamOffset + bestDonor] += bestSize;
       }
     }
+
+    updatePatrolObjectives(state, data);
   }
 }
