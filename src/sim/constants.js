@@ -198,6 +198,9 @@ export const COMPANY_COMMAND_ADVANCE = 2;
 export const COMPANY_COMMAND_FLANK = 3;
 export const COMPANY_COMMAND_UPDATE_INTERVAL = 0.5; // Re-evaluate at 2 Hz unless leader changes
 export const COMPANY_FLANK_OFFSET = 80; // Lateral offset beyond the visible enemy centroid
+export const COMPANY_FLANKER_SLOT_PERIOD = 4; // One in four stable company slots is eligible
+export const COMPANY_FLANKER_SLOT_PHASE = 2; // Select slots 2, 6, 10, ...
+export const COMPANY_FLANKER_ROUTE_OFFSET = 48; // Offset parallel flank lanes from the company objective
 export const COMPANY_STEER_WEIGHT = 0.9; // Additive influence compared with ally cohesion steering
 export const COMPANY_OBJECTIVE_ARRIVAL_RADIUS = 40; // Smoothly taper command steering near its objective
 
