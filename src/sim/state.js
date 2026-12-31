@@ -32,6 +32,7 @@ import {
   ARCHETYPE_INFANTRY,
   MAX_FORMATIONS_PER_TEAM,
   COMPANY_SIZE,
+  COMPANY_SUBUNIT_SIZE,
   COMPANY_COMMAND_NONE,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
@@ -157,6 +158,24 @@ export class WorldState {
     // Intellect belongs to each soldier. A company's active rating is read from
     // its designated leader in later command-AI stages; no duplicate company stat.
     this.intellect = new Uint8Array(capacity);
+
+    // Fixed, team-local sector geometry derived from the deployment at battle start.
+    // Axis indices use TEAM_RED/TEAM_BLUE; company bounds are indexed by company ID.
+    this.companySectorAxisX = new Float32Array(2);
+    this.companySectorAxisY = new Float32Array(2);
+    this.companyForwardAxisX = new Float32Array(2);
+    this.companyForwardAxisY = new Float32Array(2);
+    this.redCompanySectorMin = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorMin = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorMax = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorMax = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorCenterX = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorCenterX = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorCenterY = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorCenterY = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorAssignedCount = new Uint16Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorAssignedCount = new Uint16Array(this.maxCompaniesPerTeam);
+
     this.redCompanyLeader = new Int32Array(this.maxCompaniesPerTeam);
     this.blueCompanyLeader = new Int32Array(this.maxCompaniesPerTeam);
     fillArray(this.redCompanyLeader, -1);
@@ -404,6 +423,20 @@ export class WorldState {
     this.companyId.fill(-1);
     this.companySlot.fill(-1);
     this.intellect.fill(0);
+    this.companySectorAxisX.fill(0);
+    this.companySectorAxisY.fill(0);
+    this.companyForwardAxisX.fill(0);
+    this.companyForwardAxisY.fill(0);
+    this.redCompanySectorMin.fill(0);
+    this.blueCompanySectorMin.fill(0);
+    this.redCompanySectorMax.fill(0);
+    this.blueCompanySectorMax.fill(0);
+    this.redCompanySectorCenterX.fill(0);
+    this.blueCompanySectorCenterX.fill(0);
+    this.redCompanySectorCenterY.fill(0);
+    this.blueCompanySectorCenterY.fill(0);
+    this.redCompanySectorAssignedCount.fill(0);
+    this.blueCompanySectorAssignedCount.fill(0);
     this.redCompanyLeader.fill(-1);
     this.blueCompanyLeader.fill(-1);
     this.redCompanyCommandIntent.fill(COMPANY_COMMAND_NONE);
@@ -466,10 +499,15 @@ export class WorldState {
   assignCompanies() {
     this.clearCompanyAssignments();
 
+    const lateralProjection = new Float64Array(this.count);
+    const forwardProjection = new Float64Array(this.count);
+
     for (const team of [TEAM_RED, TEAM_BLUE]) {
       const enemyTeam = team === TEAM_RED ? TEAM_BLUE : TEAM_RED;
-      const forwardX = team === TEAM_RED ? 1 : -1;
+      const defaultForwardX = team === TEAM_RED ? 1 : -1;
       const ids = [];
+      let teamCx = 0;
+      let teamCy = 0;
       let enemyCx = 0;
       let enemyCy = 0;
       let enemyCount = 0;
@@ -479,6 +517,8 @@ export class WorldState {
 
         if (this.team[i] === team) {
           ids.push(i);
+          teamCx += this.x[i];
+          teamCy += this.y[i];
         } else if (this.team[i] === enemyTeam) {
           enemyCx += this.x[i];
           enemyCy += this.y[i];
@@ -487,33 +527,113 @@ export class WorldState {
       }
 
       if (ids.length === 0) continue;
-
+      teamCx /= ids.length;
+      teamCy /= ids.length;
       const hasEnemyCentroid = enemyCount > 0;
       if (hasEnemyCentroid) {
         enemyCx /= enemyCount;
         enemyCy /= enemyCount;
       }
 
-      // Front-most members form the first companies. Soldier index is an
-      // explicit tie-breaker so equal-distance deployments remain reproducible.
-      ids.sort((a, b) => {
-        if (hasEnemyCentroid) {
-          const dxA = this.x[a] - enemyCx;
-          const dyA = this.y[a] - enemyCy;
-          const dxB = this.x[b] - enemyCx;
-          const dyB = this.y[b] - enemyCy;
-          const distanceDifference = dxA * dxA + dyA * dyA - (dxB * dxB + dyB * dyB);
-          if (distanceDifference !== 0) return distanceDifference;
-        } else {
-          const projectionDifference = this.x[b] * forwardX - this.x[a] * forwardX;
-          if (projectionDifference !== 0) return projectionDifference;
+      // The forward axis points from this team's deployment centroid toward
+      // the opposing centroid. An empty/coincident opposing team uses a
+      // deterministic team-forward fallback.
+      let forwardX = hasEnemyCentroid ? enemyCx - teamCx : defaultForwardX;
+      let forwardY = hasEnemyCentroid ? enemyCy - teamCy : 0;
+      let forwardLength = Math.hypot(forwardX, forwardY);
+      if (!(forwardLength > Number.EPSILON)) {
+        forwardX = defaultForwardX;
+        forwardY = 0;
+        forwardLength = 1;
+      }
+      forwardX /= forwardLength;
+      forwardY /= forwardLength;
+
+      // Use a canonical lateral direction so mirrored deployments assign the
+      // same physical lane IDs on both teams.
+      let lateralX = -forwardY;
+      let lateralY = forwardX;
+      if (lateralY < -1e-8 || (Math.abs(lateralY) <= 1e-8 && lateralX < 0)) {
+        lateralX = -lateralX;
+        lateralY = -lateralY;
+      }
+
+      // If the deployment has almost no spread along the perpendicular axis,
+      // fall back to its principal spread axis. This keeps column-shaped and
+      // one-dimensional deployments sectorable rather than creating zero-width lanes.
+      let covarianceXX = 0;
+      let covarianceXY = 0;
+      let covarianceYY = 0;
+      let lateralVariance = 0;
+      for (const soldierId of ids) {
+        const dx = this.x[soldierId] - teamCx;
+        const dy = this.y[soldierId] - teamCy;
+        covarianceXX += dx * dx;
+        covarianceXY += dx * dy;
+        covarianceYY += dy * dy;
+        const lateralOffset = dx * lateralX + dy * lateralY;
+        lateralVariance += lateralOffset * lateralOffset;
+      }
+      const principalDiscriminant = Math.hypot(
+        covarianceXX - covarianceYY,
+        2 * covarianceXY
+      );
+      const principalVariance =
+        (covarianceXX + covarianceYY + principalDiscriminant) * 0.5;
+      if (
+        principalVariance > 1e-8 &&
+        lateralVariance < principalVariance * 0.1
+      ) {
+        const principalAngle = 0.5 * Math.atan2(
+          2 * covarianceXY,
+          covarianceXX - covarianceYY
+        );
+        lateralX = Math.cos(principalAngle);
+        lateralY = Math.sin(principalAngle);
+        if (lateralY < -1e-8 || (Math.abs(lateralY) <= 1e-8 && lateralX < 0)) {
+          lateralX = -lateralX;
+          lateralY = -lateralY;
         }
+      }
+
+      this.companySectorAxisX[team] = lateralX;
+      this.companySectorAxisY[team] = lateralY;
+      this.companyForwardAxisX[team] = forwardX;
+      this.companyForwardAxisY[team] = forwardY;
+
+      for (const soldierId of ids) {
+        lateralProjection[soldierId] =
+          this.x[soldierId] * lateralX + this.y[soldierId] * lateralY;
+        forwardProjection[soldierId] =
+          this.x[soldierId] * forwardX + this.y[soldierId] * forwardY;
+      }
+
+      // Companies are contiguous lateral strips. Members within each strip
+      // are then ordered front-to-back, preserving a stable leading cohort
+      // in company slots 0..COMPANY_VANGUARD_SIZE-1.
+      ids.sort((a, b) => {
+        const lateralDifference = lateralProjection[a] - lateralProjection[b];
+        if (lateralDifference !== 0) return lateralDifference;
+        const forwardDifference = forwardProjection[b] - forwardProjection[a];
+        if (forwardDifference !== 0) return forwardDifference;
         return a - b;
       });
 
       const leaderArray = team === TEAM_RED ? this.redCompanyLeader : this.blueCompanyLeader;
+      const sectorMin = team === TEAM_RED ? this.redCompanySectorMin : this.blueCompanySectorMin;
+      const sectorMax = team === TEAM_RED ? this.redCompanySectorMax : this.blueCompanySectorMax;
+      const sectorCenterX =
+        team === TEAM_RED ? this.redCompanySectorCenterX : this.blueCompanySectorCenterX;
+      const sectorCenterY =
+        team === TEAM_RED ? this.redCompanySectorCenterY : this.blueCompanySectorCenterY;
+      const assignedCount =
+        team === TEAM_RED
+          ? this.redCompanySectorAssignedCount
+          : this.blueCompanySectorAssignedCount;
       const countField = team === TEAM_RED ? 'redCompanyCount' : 'blueCompanyCount';
       let companyCount = 0;
+      const companyMin = [];
+      const companyMax = [];
 
       for (let start = 0; start < ids.length; start += COMPANY_SIZE) {
         const members = ids.slice(start, start + COMPANY_SIZE);
@@ -521,8 +641,18 @@ export class WorldState {
           throw new RangeError(`Company capacity exceeded for team ${team}`);
         }
 
+        members.sort((a, b) => {
+          const forwardDifference = forwardProjection[b] - forwardProjection[a];
+          if (forwardDifference !== 0) return forwardDifference;
+          const lateralDifference = lateralProjection[a] - lateralProjection[b];
+          if (lateralDifference !== 0) return lateralDifference;
+          return a - b;
+        });
+
         let companyCx = 0;
         let companyCy = 0;
+        let leaderId = members[0];
+        let leadingProjection = -Infinity;
         for (let slot = 0; slot < members.length; slot++) {
           const soldierId = members[slot];
           this.companyId[soldierId] = companyCount;
@@ -530,30 +660,7 @@ export class WorldState {
           this.intellect[soldierId] = deterministicIntellect(companyCount, slot);
           companyCx += this.x[soldierId];
           companyCy += this.y[soldierId];
-        }
-        companyCx /= members.length;
-        companyCy /= members.length;
-
-        // Point from this company's centroid toward the enemy centroid. If
-        // the centroids coincide (or no enemy exists), use the team's forward
-        // direction rather than an undefined/zero direction.
-        let directionX = hasEnemyCentroid ? enemyCx - companyCx : forwardX;
-        let directionY = hasEnemyCentroid ? enemyCy - companyCy : 0;
-        let directionLength = Math.hypot(directionX, directionY);
-        if (!(directionLength > Number.EPSILON)) {
-          directionX = forwardX;
-          directionY = 0;
-          directionLength = 1;
-        }
-        directionX /= directionLength;
-        directionY /= directionLength;
-
-        let leaderId = members[0];
-        let leadingProjection = -Infinity;
-        for (const soldierId of members) {
-          const projection =
-            (this.x[soldierId] - companyCx) * directionX +
-            (this.y[soldierId] - companyCy) * directionY;
+          const projection = forwardProjection[soldierId];
           if (
             projection > leadingProjection ||
             (projection === leadingProjection && soldierId < leaderId)
@@ -563,14 +670,34 @@ export class WorldState {
           }
         }
 
+        companyCx /= members.length;
+        companyCy /= members.length;
+        sectorCenterX[companyCount] = companyCx;
+        sectorCenterY[companyCount] = companyCy;
+        assignedCount[companyCount] = members.length;
+        companyMin[companyCount] = lateralProjection[ids[start]];
+        companyMax[companyCount] = lateralProjection[ids[start + members.length - 1]];
         leaderArray[companyCount] = leaderId;
         companyCount++;
+      }
+
+      // Boundaries sit halfway between adjacent companies' nearest edges.
+      // A company keeps its original responsibility until an explicit
+      // emergency reorganisation changes these values during the battle.
+      for (let companyId = 0; companyId < companyCount; companyId++) {
+        sectorMin[companyId] =
+          companyId === 0
+            ? companyMin[companyId]
+            : (companyMax[companyId - 1] + companyMin[companyId]) * 0.5;
+        sectorMax[companyId] =
+          companyId === companyCount - 1
+            ? companyMax[companyId]
+            : (companyMax[companyId] + companyMin[companyId + 1]) * 0.5;
       }
 
       this[countField] = companyCount;
     }
   }
-
   stats() {
     let redAlive = 0,
       blueAlive = 0,

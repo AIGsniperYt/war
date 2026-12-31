@@ -150,6 +150,72 @@ test('company assignment: equal leading projections use the lower soldier index'
   assert.equal(state.redCompanyLeader[0], firstRed);
 });
 
+test('company assignment: standard frontline companies occupy deterministic lateral sectors', () => {
+  const state = new WorldState(1000);
+  for (let i = 0; i < 500; i++) {
+    const row = Math.floor(i / 50);
+    const column = i % 50;
+    const y = column * 14 - 343;
+    state.addSoldier(-110 - row * 14, y, TEAM_RED, 0);
+    state.addSoldier(110 + row * 14, y, TEAM_BLUE, Math.PI);
+  }
+
+  state.assignCompanies();
+  assert.equal(state.redCompanyCount, 5);
+  assert.equal(state.blueCompanyCount, 5);
+
+  for (const team of [TEAM_RED, TEAM_BLUE]) {
+    const minimums = team === TEAM_RED ? state.redCompanySectorMin : state.blueCompanySectorMin;
+    const maximums = team === TEAM_RED ? state.redCompanySectorMax : state.blueCompanySectorMax;
+    const assigned = team === TEAM_RED
+      ? state.redCompanySectorAssignedCount
+      : state.blueCompanySectorAssignedCount;
+    const centres = team === TEAM_RED ? state.redCompanySectorCenterY : state.blueCompanySectorCenterY;
+    const axisX = state.companySectorAxisX[team];
+    const axisY = state.companySectorAxisY[team];
+
+    assert.ok(axisY > 0.99, 'the canonical lateral axis should point toward positive Y');
+    for (let companyId = 0; companyId < 5; companyId++) {
+      assert.equal(assigned[companyId], 100);
+      assert.ok(minimums[companyId] <= maximums[companyId]);
+      assert.ok(centres[companyId] < (companyId === 0 ? Infinity : centres[companyId - 1]));
+      if (companyId > 0) {
+        assert.equal(
+          maximums[companyId - 1],
+          minimums[companyId],
+          'adjacent ownership intervals meet without overlap'
+        );
+      }
+    }
+
+    for (let soldier = 0; soldier < state.count; soldier++) {
+      if (!state.alive[soldier] || state.team[soldier] !== team) continue;
+      const companyId = state.companyId[soldier];
+      const projection = state.x[soldier] * axisX + state.y[soldier] * axisY;
+      assert.ok(projection >= minimums[companyId] - 1e-5);
+      assert.ok(projection <= maximums[companyId] + 1e-5);
+    }
+  }
+});
+
+test('company and 10-soldier formation membership remain independent', () => {
+  const state = new WorldState(103);
+  state.addSoldier(-100, 100, TEAM_RED, 0);
+  for (let y = 0; y < 100; y++) state.addSoldier(-100, y, TEAM_RED, 0);
+  state.addSoldier(100, 0, TEAM_BLUE, Math.PI);
+
+  const sim = new Simulation(state);
+  sim.startBattle();
+  const formationIds = new Set();
+  const companyIds = new Set();
+  for (let i = 0; i < state.count; i++) {
+    if (state.team[i] !== TEAM_RED || state.formationId[i] !== 0) continue;
+    formationIds.add(state.formationId[i]);
+    companyIds.add(state.companyId[i]);
+  }
+  assert.deepEqual(Array.from(companyIds).sort((a, b) => a - b), [0, 1]);
+});
+
 test('company assignment: empty opposing teams use deterministic team-forward direction', () => {
   const redOnly = new WorldState(3);
   redOnly.addSoldier(-10, 0, TEAM_RED, 0);
