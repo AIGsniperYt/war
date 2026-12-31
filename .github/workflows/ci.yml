@@ -30,6 +30,11 @@ jobs:
       - name: Run benchmarks
         run: npm run bench:headless
 
+      - name: Temporary Prettier diff capture
+        run: |
+          npx prettier --write src/sim/companyCommands.js src/sim/companySectors.js tests/ai/companyCommandPolicy.test.js tests/ai/companyCommands.test.js tests/ai/companyObjective.test.js
+          git --no-pager diff --no-ext-diff --unified=0 -- src/sim/companyCommands.js src/sim/companySectors.js tests/ai/companyCommandPolicy.test.js tests/ai/companyCommands.test.js tests/ai/companyObjective.test.js
+
       - name: Check formatting (JavaScript, TypeScript tests, and CSS)
         run: npm run format:check
 
