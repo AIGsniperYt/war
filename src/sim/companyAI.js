@@ -20,10 +20,26 @@ import {
   COMPANY_FLANK_OFFSET,
   COMPANY_STEER_WEIGHT,
   COMPANY_OBJECTIVE_ARRIVAL_RADIUS,
+  COMPANY_VANGUARD_SIZE,
+  COMPANY_LEADER_STEER_WEIGHT,
+  COMPANY_LEADER_ARRIVAL_RADIUS,
+  LEADER_OFFSET_DIST,
 } from './constants.js';
 import { canSee } from './perception.js';
 
 const _nearby = [];
+const _teams = [TEAM_RED, TEAM_BLUE];
+let _vanguardX = new Float64Array(0);
+let _vanguardY = new Float64Array(0);
+let _vanguardCount = new Uint16Array(0);
+
+function ensureVanguardScratch(maxCompaniesPerTeam) {
+  const required = maxCompaniesPerTeam * 2;
+  if (_vanguardX.length >= required) return;
+  _vanguardX = new Float64Array(required);
+  _vanguardY = new Float64Array(required);
+  _vanguardCount = new Uint16Array(required);
+}
 
 function clearCompanyCommand(intents, objectiveX, objectiveY, timers, commandLeaders, companyId) {
   intents[companyId] = COMPANY_COMMAND_NONE;
@@ -246,6 +262,186 @@ export function updateCompanyCommands(state, spatial, dt) {
   );
 }
 
+/**
+ * Refresh each company's leader station once per simulation tick.
+ *
+ * The first COMPANY_VANGUARD_SIZE stable company slots form a deterministic
+ * leading cohort. Its live centroid defines a station LEADER_OFFSET_DIST
+ * behind the current command objective. Single-member cohorts have no
+ * independent vanguard and therefore do not receive a station.
+ *
+ * @param {WorldState} state
+ */
+export function updateCompanyLeaderAnchors(state) {
+  const maxCompanies = state.maxCompaniesPerTeam;
+  const scratchLength = maxCompanies * 2;
+  ensureVanguardScratch(maxCompanies);
+  _vanguardX.fill(0, 0, scratchLength);
+  _vanguardY.fill(0, 0, scratchLength);
+  _vanguardCount.fill(0, 0, scratchLength);
+
+  state.redCompanyLeaderAnchorX.fill(0);
+  state.blueCompanyLeaderAnchorX.fill(0);
+  state.redCompanyLeaderAnchorY.fill(0);
+  state.blueCompanyLeaderAnchorY.fill(0);
+  state.redCompanyLeaderAnchorValid.fill(0);
+  state.blueCompanyLeaderAnchorValid.fill(0);
+
+  // One O(N) pass accumulates the live first-rank cohort for each company.
+  for (let i = 0; i < state.count; i++) {
+    if (!state.alive[i]) continue;
+    const team = state.team[i];
+    if (team !== TEAM_RED && team !== TEAM_BLUE) continue;
+
+    const companyId = state.companyId[i];
+    const slot = state.companySlot[i];
+    const companyCount = team === TEAM_RED ? state.redCompanyCount : state.blueCompanyCount;
+    if (companyId < 0 || companyId >= companyCount || slot < 0 || slot >= COMPANY_VANGUARD_SIZE) {
+      continue;
+    }
+
+    const key = (team === TEAM_BLUE ? maxCompanies : 0) + companyId;
+    _vanguardX[key] += state.x[i];
+    _vanguardY[key] += state.y[i];
+    _vanguardCount[key]++;
+  }
+
+  for (const team of _teams) {
+    const isRed = team === TEAM_RED;
+    const companyCount = isRed ? state.redCompanyCount : state.blueCompanyCount;
+    const leaders = isRed ? state.redCompanyLeader : state.blueCompanyLeader;
+    const commandLeaders = isRed ? state.redCompanyCommandLeader : state.blueCompanyCommandLeader;
+    const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
+    const objectiveX = isRed ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
+    const objectiveY = isRed ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
+    const anchorX = isRed ? state.redCompanyLeaderAnchorX : state.blueCompanyLeaderAnchorX;
+    const anchorY = isRed ? state.redCompanyLeaderAnchorY : state.blueCompanyLeaderAnchorY;
+    const anchorValid = isRed ? state.redCompanyLeaderAnchorValid : state.blueCompanyLeaderAnchorValid;
+    const teamOffset = isRed ? 0 : maxCompanies;
+    const limit = Math.min(companyCount, leaders.length, commandLeaders.length, intents.length, anchorX.length, anchorY.length, anchorValid.length);
+
+    for (let companyId = 0; companyId < limit; companyId++) {
+      const leader = leaders[companyId];
+      if (
+        intents[companyId] === COMPANY_COMMAND_NONE ||
+        leader < 0 ||
+        leader >= state.count ||
+        !state.alive[leader] ||
+        state.team[leader] !== team ||
+        state.companyId[leader] !== companyId ||
+        commandLeaders[companyId] !== leader
+      ) {
+        continue;
+      }
+
+      const key = teamOffset + companyId;
+      const memberCount = _vanguardCount[key];
+      if (memberCount < 2) continue;
+
+      const centerX = _vanguardX[key] / memberCount;
+      const centerY = _vanguardY[key] / memberCount;
+      let directionX = objectiveX[companyId] - centerX;
+      let directionY = objectiveY[companyId] - centerY;
+      let directionLength = Math.hypot(directionX, directionY);
+
+      // A coincident objective has no bearing; use deterministic team-forward.
+      if (!(directionLength > Number.EPSILON)) {
+        directionX = isRed ? 1 : -1;
+        directionY = 0;
+        directionLength = 1;
+      }
+
+      directionX /= directionLength;
+      directionY /= directionLength;
+      anchorX[companyId] = centerX - directionX * LEADER_OFFSET_DIST;
+      anchorY[companyId] = centerY - directionY * LEADER_OFFSET_DIST;
+      anchorValid[companyId] = 1;
+    }
+  }
+}
+
+/**
+ * Resolve and apply the current company leader's behind-vanguard station.
+ * Target perception/actions remain independent from this movement influence.
+ *
+ * @param {WorldState} state
+ * @param {number} soldier
+ * @param {number} steerX
+ * @param {number} steerY
+ * @param {{isLeader:boolean,steerX:number,steerY:number,anchorDx:number,anchorDy:number,anchorDistance:number,facingDx:number,facingDy:number}} [out]
+ * @returns {{isLeader:boolean,steerX:number,steerY:number,anchorDx:number,anchorDy:number,anchorDistance:number,facingDx:number,facingDy:number}}
+ */
+export function applyCompanyLeaderSteer(
+  state,
+  soldier,
+  steerX,
+  steerY,
+  out = {
+    isLeader: false,
+    steerX: 0,
+    steerY: 0,
+    anchorDx: 0,
+    anchorDy: 0,
+    anchorDistance: Infinity,
+    facingDx: 0,
+    facingDy: 0,
+  }
+) {
+  out.isLeader = false;
+  out.steerX = steerX;
+  out.steerY = steerY;
+  out.anchorDx = 0;
+  out.anchorDy = 0;
+  out.anchorDistance = Infinity;
+  out.facingDx = 0;
+  out.facingDy = 0;
+
+  if (!state.alive[soldier]) return out;
+  const team = state.team[soldier];
+  const isRed = team === TEAM_RED;
+  if (!isRed && team !== TEAM_BLUE) return out;
+
+  const companyId = state.companyId[soldier];
+  const companyCount = isRed ? state.redCompanyCount : state.blueCompanyCount;
+  if (companyId < 0 || companyId >= companyCount) return out;
+
+  const leaders = isRed ? state.redCompanyLeader : state.blueCompanyLeader;
+  const commandLeaders = isRed ? state.redCompanyCommandLeader : state.blueCompanyCommandLeader;
+  const anchorX = isRed ? state.redCompanyLeaderAnchorX : state.blueCompanyLeaderAnchorX;
+  const anchorY = isRed ? state.redCompanyLeaderAnchorY : state.blueCompanyLeaderAnchorY;
+  const anchorValid = isRed ? state.redCompanyLeaderAnchorValid : state.blueCompanyLeaderAnchorValid;
+  const objectiveX = isRed ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
+  const objectiveY = isRed ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
+
+  // The issuing-leader check prevents reuse of an anchor after a late-tick promotion.
+  if (leaders[companyId] !== soldier || commandLeaders[companyId] !== soldier || !anchorValid[companyId]) {
+    return out;
+  }
+
+  const dx = anchorX[companyId] - state.x[soldier];
+  const dy = anchorY[companyId] - state.y[soldier];
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return out;
+
+  const distance = Math.hypot(dx, dy);
+  out.isLeader = true;
+  out.anchorDx = dx;
+  out.anchorDy = dy;
+  out.anchorDistance = distance;
+  out.facingDx = objectiveX[companyId] - state.x[soldier];
+  out.facingDy = objectiveY[companyId] - state.y[soldier];
+  if (Math.hypot(out.facingDx, out.facingDy) <= 1e-6) {
+    out.facingDx = isRed ? 1 : -1;
+    out.facingDy = 0;
+  }
+
+  if (distance > 1e-6) {
+    const taper = Math.min(1, distance / COMPANY_LEADER_ARRIVAL_RADIUS);
+    const weight = (COMPANY_LEADER_STEER_WEIGHT * taper) / distance;
+    out.steerX += dx * weight;
+    out.steerY += dy * weight;
+  }
+  return out;
+}
 /**
  * Add the active company's objective as a steering influence for one member.
  *
