@@ -310,8 +310,8 @@ export function createUI(root, callbacks) {
           `Assigned members: ${integrity.assignedMembers}`,
           `Unassigned members: ${integrity.unassignedMembers}`,
           `Membership issues: ${integrity.membershipIssues}`,
-          'Leader references:',
-          `  ${integrity.leaderReferencesValid} valid · ${integrity.leaderReferencesVacant} vacant · ${integrity.leaderReferencesInvalid} invalid`,
+          `Leader references: ${integrity.leaderReferencesValid} valid`,
+          `${integrity.leaderReferencesVacant} vacant · ${integrity.leaderReferencesInvalid} invalid`,
         ].join('\n');
         setTextIfChanged(integritySummary, integrityMarkup);
       }
