@@ -561,3 +561,5 @@ test('Phase 5A: mirrored high-intellect companies choose mirrored flank objectiv
   assert.ok(Math.abs(state.redCompanyObjectiveX[0] + state.blueCompanyObjectiveX[0]) < 1e-4);
   assert.ok(Math.abs(state.redCompanyObjectiveY[0] - state.blueCompanyObjectiveY[0]) < 1e-4);
 });
+
+// Temporary CI trigger for capturing the repository's exact Prettier output.
