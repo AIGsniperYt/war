@@ -38,6 +38,7 @@ function teamFields(state, team) {
     alive: red ? state.redCompanySectorAliveCount : state.blueCompanySectorAliveCount,
     need: red ? state.redCompanySectorNeed : state.blueCompanySectorNeed,
     visible: red ? state.redCompanyVisibleEnemyCount : state.blueCompanyVisibleEnemyCount,
+    observationValid: red ? state.redCompanyObservationValid : state.blueCompanyObservationValid,
     morale: red ? state.redCompanySectorAverageMorale : state.blueCompanySectorAverageMorale,
     min: red ? state.redCompanySectorMin : state.blueCompanySectorMin,
     max: red ? state.redCompanySectorMax : state.blueCompanySectorMax,
@@ -83,6 +84,8 @@ function createScenario(input) {
   }
 
   state.assignCompanies();
+  state.redCompanyObservationValid.fill(1);
+  state.blueCompanyObservationValid.fill(1);
   state.time = input.timeTenths / 10;
 
   // Apply deterministic casualties without completely eliminating a company.
@@ -110,6 +113,7 @@ function createScenario(input) {
       }
       if (fields.count > 1 && alive > 0 && (input.seed + companyId * 7 + team * 13) % 4 === 0) {
         fields.visibleEnemyCount[companyId] = Math.max(6, Math.ceil(alive * 0.4));
+        fields.observationValid[companyId] = 1;
       }
     }
   }
@@ -267,6 +271,7 @@ function assertFiniteSectorSteeringAndPatrol(state, team) {
       fields.alive[companyId] > 0 &&
       !fields.abandoned[companyId] &&
       !fields.isolated[companyId] &&
+      fields.observationValid[companyId] !== 0 &&
       fields.visibleEnemyCount[companyId] === 0 &&
       fields.need[companyId] === 0
     ) {
@@ -330,6 +335,7 @@ test('property: randomized pressure and casualty traces keep reinforcement order
             fields.visibleEnemyCount[companyId] = pressure
               ? Math.max(6, Math.ceil(alive * 0.4))
               : 0;
+            fields.observationValid[companyId] = 1;
           }
         }
         state.time += 0.75;

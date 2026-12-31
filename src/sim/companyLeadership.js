@@ -10,6 +10,7 @@ import {
   TEAM_RED,
   TEAM_BLUE,
   COMPANY_COMMAND_NONE,
+  COMPANY_COMMAND_HOLD,
   COMPANY_VANGUARD_SIZE,
   COMPANY_LEADER_STEER_WEIGHT,
   COMPANY_LEADER_ARRIVAL_RADIUS,
@@ -152,8 +153,17 @@ export function updateCompanyLeaderAnchors(state) {
 
       const centerX = _vanguardX[key] / memberCount;
       const centerY = _vanguardY[key] / memberCount;
-      let directionX = objectiveX[companyId] - centerX;
-      let directionY = objectiveY[companyId] - centerY;
+      let directionX;
+      let directionY;
+      if (intents[companyId] === COMPANY_COMMAND_HOLD) {
+        // Hold keeps the commander oriented with the fixed team axis; incidental
+        // enemy-centroid changes cannot rotate the company's hold posture.
+        directionX = state.companyForwardAxisX[team];
+        directionY = state.companyForwardAxisY[team];
+      } else {
+        directionX = objectiveX[companyId] - centerX;
+        directionY = objectiveY[companyId] - centerY;
+      }
       let directionLength = Math.hypot(directionX, directionY);
 
       // A coincident objective has no bearing; use deterministic team-forward.
@@ -260,8 +270,14 @@ export function applyCompanyLeaderSteer(
   out.anchorDx = dx;
   out.anchorDy = dy;
   out.anchorDistance = distance;
-  out.facingDx = objectiveX[companyId] - state.x[soldier];
-  out.facingDy = objectiveY[companyId] - state.y[soldier];
+  const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
+  if (intents[companyId] === COMPANY_COMMAND_HOLD) {
+    out.facingDx = state.companyForwardAxisX[team];
+    out.facingDy = state.companyForwardAxisY[team];
+  } else {
+    out.facingDx = objectiveX[companyId] - state.x[soldier];
+    out.facingDy = objectiveY[companyId] - state.y[soldier];
+  }
   if (Math.hypot(out.facingDx, out.facingDy) <= 1e-6) {
     out.facingDx = isRed ? 1 : -1;
     out.facingDy = 0;

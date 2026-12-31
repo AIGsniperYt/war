@@ -17,6 +17,8 @@ function createThreeCompanyBattle() {
     state.addSoldier(100, y, TEAM_BLUE, Math.PI);
   }
   state.assignCompanies();
+  state.redCompanyObservationValid.fill(1);
+  state.blueCompanyObservationValid.fill(1);
   return state;
 }
 
@@ -61,6 +63,8 @@ test('single-company teams do not run network isolation or receive recovery flag
     state.addSoldier(100, i, TEAM_BLUE, Math.PI);
   }
   state.assignCompanies();
+  state.redCompanyObservationValid.fill(1);
+  state.blueCompanyObservationValid.fill(1);
 
   updateCompanySectorCoordination(state, 0.5);
   resolveCompanyObjectives(state);
@@ -435,4 +439,31 @@ test('reinforcement strength is reduced when sector need drops before disappeari
     1,
     'the excess cohort is ordered home'
   );
+});
+
+test('unknown observations cannot trigger sector patrol or be treated as a safe donor', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyObservationValid.fill(0);
+  state.redCompanyVisibleEnemyCount[1] = 40;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[1], 0);
+  assert.equal(state.redCompanySubunitSupportSector[8], -1);
+  assert.equal(state.redCompanySubunitSupportSector[9], -1);
+  assert.equal(state.redCompanySectorObjectiveValid[0], 0);
+  assert.equal(state.redCompanySectorObjectiveValid[1], 0);
+  assert.equal(state.redCompanySectorObjectiveValid[2], 0);
+});
+
+test('a fresh request cannot dispatch a cohort from a donor with an expired observation', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyObservationValid[0] = 0;
+  state.redCompanyVisibleEnemyCount[1] = 40;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[1], 10);
+  assert.equal(state.redCompanySubunitSupportSector[8], -1);
+  assert.equal(state.redCompanySubunitSupportSector[9], -1);
 });

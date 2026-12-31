@@ -19,6 +19,8 @@ function createBattle(teamSize = 500) {
     state.addSoldier(100, i, TEAM_BLUE, Math.PI);
   }
   state.assignCompanies();
+  state.redCompanyObservationValid.fill(1);
+  state.blueCompanyObservationValid.fill(1);
   return state;
 }
 

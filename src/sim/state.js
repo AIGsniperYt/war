@@ -192,6 +192,18 @@ export class WorldState {
     this.blueCompanySectorDepthValid = new Uint8Array(this.maxCompaniesPerTeam);
     this.redCompanyVisibleEnemyCount = new Uint16Array(this.maxCompaniesPerTeam);
     this.blueCompanyVisibleEnemyCount = new Uint16Array(this.maxCompaniesPerTeam);
+    // Observation freshness distinguishes "not currently observed" from a fresh zero count.
+    this.redCompanyObservationAge = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyObservationAge = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyObservationValid = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanyObservationValid = new Uint8Array(this.maxCompaniesPerTeam);
+    // Command-cadence aggregates: RMS dispersion and mean archetype aggression.
+    this.redCompanyCohesionDispersion = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyCohesionDispersion = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyAverageAggression = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyAverageAggression = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyChargeActive = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanyChargeActive = new Uint8Array(this.maxCompaniesPerTeam);
     this.redCompanySectorAliveCount = new Uint16Array(this.maxCompaniesPerTeam);
     this.blueCompanySectorAliveCount = new Uint16Array(this.maxCompaniesPerTeam);
     this.redCompanySectorEngagedCount = new Uint16Array(this.maxCompaniesPerTeam);
@@ -511,6 +523,16 @@ export class WorldState {
     this.blueCompanySectorDepthValid.fill(0);
     this.redCompanyVisibleEnemyCount.fill(0);
     this.blueCompanyVisibleEnemyCount.fill(0);
+    this.redCompanyObservationAge.fill(0);
+    this.blueCompanyObservationAge.fill(0);
+    this.redCompanyObservationValid.fill(0);
+    this.blueCompanyObservationValid.fill(0);
+    this.redCompanyCohesionDispersion.fill(0);
+    this.blueCompanyCohesionDispersion.fill(0);
+    this.redCompanyAverageAggression.fill(0);
+    this.blueCompanyAverageAggression.fill(0);
+    this.redCompanyChargeActive.fill(0);
+    this.blueCompanyChargeActive.fill(0);
     this.redCompanySectorAliveCount.fill(0);
     this.blueCompanySectorAliveCount.fill(0);
     this.redCompanySectorEngagedCount.fill(0);

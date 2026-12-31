@@ -187,18 +187,37 @@ export const COMPANY_VANGUARD_SIZE = 10; // First ten stable company slots form 
 export const COMPANY_LEADER_STEER_WEIGHT = 1.2; // Keep the commander near its station behind the vanguard
 export const COMPANY_LEADER_ARRIVAL_RADIUS = 8; // Taper leader steering at its station
 
-// Company command intellect tiers use inclusive lower-bound thresholds.
-export const INTELLECT_LOW = 0; // 0-84: Charge toward the nearest visible enemy
-export const INTELLECT_MID = 85; // 85-169: Advance toward the visible enemy centroid
-export const INTELLECT_HIGH = 170; // 170-255: Flank toward a lateral objective
+// Intellect bands change decision-evaluation depth, not the available command.
+export const INTELLECT_LOW = 0;
+export const INTELLECT_MID = 85;
+export const INTELLECT_HIGH = 170;
 
-// Company command state. Commands are evaluated by the company pass, not per soldier.
+// Primary company commands. Charge and Flank are subordinate movement behaviours.
 export const COMPANY_COMMAND_NONE = 0;
-export const COMPANY_COMMAND_CHARGE = 1;
-export const COMPANY_COMMAND_ADVANCE = 2;
-export const COMPANY_COMMAND_FLANK = 3;
+export const COMPANY_COMMAND_ADVANCE = 1;
+export const COMPANY_COMMAND_HOLD = 2;
+export const COMPANY_COMMAND_REGROUP = 3;
+export const COMPANY_COMMAND_REPOSITION = 4;
+
+// Compatibility aliases for callers being migrated from the former three-mode API.
+// They are not distinct primary command values.
+export const COMPANY_COMMAND_CHARGE = COMPANY_COMMAND_ADVANCE;
+export const COMPANY_COMMAND_FLANK = COMPANY_COMMAND_REPOSITION;
+export const COMPANY_ENGAGEMENT_NONE = 0;
+export const COMPANY_ENGAGEMENT_CHARGE = 1;
+
 export const COMPANY_COMMAND_UPDATE_INTERVAL = 0.5; // Re-evaluate at 2 Hz unless leader changes
-export const COMPANY_FLANK_OFFSET = 80; // Lateral offset beyond the visible enemy centroid
+export const COMPANY_OBSERVATION_MAX_AGE = 0.75; // Unknown observations must not be treated as safe
+export const COMPANY_FLANK_OFFSET = 80; // Abstract lateral route offset for Reposition
+export const COMPANY_CHARGE_AGGRESSION_THRESHOLD = 0.55;
+export const COMPANY_HOLD_MAX_VISIBLE_ENEMIES = 5;
+export const COMPANY_HOLD_MAX_AGGRESSION = 0.45;
+export const COMPANY_REGROUP_ENTER_DISPERSION = 55;
+export const COMPANY_REGROUP_EXIT_DISPERSION = 34;
+export const COMPANY_REPOSITION_NEAR_DISTANCE = 36;
+export const COMPANY_REPOSITION_ARRIVAL_RADIUS = 28;
+export const COMPANY_REGROUP_COLUMNS = 10;
+export const COMPANY_REGROUP_SPACING = 14;
 export const COMPANY_FLANKER_SLOT_PERIOD = 4; // One in four stable company slots is eligible
 export const COMPANY_FLANKER_SLOT_PHASE = 2; // Select slots 2, 6, 10, ...
 export const COMPANY_FLANKER_ROUTE_OFFSET = 48; // Offset parallel flank lanes from the company objective

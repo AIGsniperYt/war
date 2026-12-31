@@ -12,7 +12,11 @@ import {
   TEAM_BLUE,
   ARCHETYPE_SKIRMISHER,
   COMPANY_COMMAND_NONE,
-  COMPANY_COMMAND_FLANK,
+  COMPANY_COMMAND_ADVANCE,
+  COMPANY_COMMAND_REGROUP,
+  COMPANY_COMMAND_REPOSITION,
+  COMPANY_REGROUP_COLUMNS,
+  COMPANY_REGROUP_SPACING,
   COMPANY_FLANKER_SLOT_PERIOD,
   COMPANY_FLANKER_SLOT_PHASE,
   COMPANY_FLANKER_ROUTE_OFFSET,
@@ -139,7 +143,14 @@ export function applyCompanySteer(
 
     // With no leader-visible opposition, follow the sector patrol waypoint.
     // Reserve cohorts returned above remain held and available for support.
-    if (companyCount > 1 && visibleEnemyCounts[companyId] === 0) {
+    const observationValid = isRed
+      ? state.redCompanyObservationValid
+      : state.blueCompanyObservationValid;
+    if (
+      companyCount > 1 &&
+      observationValid[companyId] !== 0 &&
+      visibleEnemyCounts[companyId] === 0
+    ) {
       const dx = companyObjectiveX[companyId] - state.x[soldier];
       const dy = companyObjectiveY[companyId] - state.y[soldier];
       const distanceSq = dx * dx + dy * dy;
@@ -162,7 +173,12 @@ export function applyCompanySteer(
   const objectiveY = isRed ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
 
   // An isolated member already receives the existing Advance-to-centre fallback.
-  if (!hasNearbyAllies && objectiveX[companyId] === 0 && objectiveY[companyId] === 0) {
+  if (
+    intent === COMPANY_COMMAND_ADVANCE &&
+    !hasNearbyAllies &&
+    objectiveX[companyId] === 0 &&
+    objectiveY[companyId] === 0
+  ) {
     if (needsBoundarySteer) {
       applySectorInfluence(state, soldier, companyId, -1, false, out);
     }
@@ -171,8 +187,26 @@ export function applyCompanySteer(
 
   let steeringObjectiveX = objectiveX[companyId];
   let steeringObjectiveY = objectiveY[companyId];
+
+  // Regroup targets a stable, slot-specific rally region rather than making
+  // every member converge on the leader or the same point.
+  if (intent === COMPANY_COMMAND_REGROUP && slot >= 0) {
+    const columns = Math.max(1, Math.min(COMPANY_REGROUP_COLUMNS, assigned[companyId]));
+    const rows = Math.max(1, Math.ceil(assigned[companyId] / columns));
+    const column = slot % columns;
+    const row = Math.floor(slot / columns);
+    const lateralOffset = (column - (columns - 1) * 0.5) * COMPANY_REGROUP_SPACING;
+    const forwardOffset = (row - (rows - 1) * 0.5) * COMPANY_REGROUP_SPACING;
+    const sectorAxisX = state.companySectorAxisX[team];
+    const sectorAxisY = state.companySectorAxisY[team];
+    const forwardAxisX = state.companyForwardAxisX[team] || (isRed ? 1 : -1);
+    const forwardAxisY = state.companyForwardAxisY[team];
+    steeringObjectiveX += sectorAxisX * lateralOffset + forwardAxisX * forwardOffset;
+    steeringObjectiveY += sectorAxisY * lateralOffset + forwardAxisY * forwardOffset;
+  }
+
   if (
-    intent === COMPANY_COMMAND_FLANK &&
+    intent === COMPANY_COMMAND_REPOSITION &&
     state.archetype[soldier] === ARCHETYPE_SKIRMISHER &&
     slot >= 0 &&
     slot % COMPANY_FLANKER_SLOT_PERIOD === COMPANY_FLANKER_SLOT_PHASE

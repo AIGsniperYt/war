@@ -90,6 +90,9 @@ function teamData(state, team) {
     team,
     count: red ? state.redCompanyCount : state.blueCompanyCount,
     visible: red ? state.redCompanyVisibleEnemyCount : state.blueCompanyVisibleEnemyCount,
+    observationValid: red
+      ? state.redCompanyObservationValid
+      : state.blueCompanyObservationValid,
     assigned: red ? state.redCompanySectorAssignedCount : state.blueCompanySectorAssignedCount,
     coverage: red ? state.redCompanySectorCoverageCount : state.blueCompanySectorCoverageCount,
     owner: red ? state.redCompanySectorOwner : state.blueCompanySectorOwner,
@@ -197,17 +200,28 @@ function updateTeamMeasurements(state, data, maxCompanies) {
 
     const deltaDepth = data.depthValid[companyId] ? depth - data.lastDepth[companyId] : 0;
     data.retreating[companyId] = deltaDepth <= -COMPANY_SECTOR_RETREAT_DISTANCE ? 1 : 0;
-    if (data.visible[companyId] > 0 && deltaDepth < COMPANY_SECTOR_PROGRESS_EPSILON) {
+    const observationFresh = data.observationValid[companyId] !== 0;
+    if (
+      observationFresh &&
+      data.visible[companyId] > 0 &&
+      deltaDepth < COMPANY_SECTOR_PROGRESS_EPSILON
+    ) {
       data.stagnant[companyId] = Math.min(
         COMPANY_SECTOR_STAGNANT_INTERVALS,
         data.stagnant[companyId] + 1
       );
-    } else if (deltaDepth >= COMPANY_SECTOR_PROGRESS_EPSILON || data.visible[companyId] === 0) {
+    } else if (
+      observationFresh &&
+      (deltaDepth >= COMPANY_SECTOR_PROGRESS_EPSILON || data.visible[companyId] === 0)
+    ) {
       data.stagnant[companyId] = 0;
     }
     data.lastDepth[companyId] = depth;
     data.depthValid[companyId] = 1;
 
+    // An expired observation is unknown, not a fresh zero. Preserve an
+    // outstanding request and do not use it to establish safety or stability.
+    if (!observationFresh) continue;
     const visibleEnemies = data.visible[companyId];
     const engagedRatio = _companyEngaged[key] / alive;
     const outnumbered = visibleEnemies >= alive * COMPANY_SECTOR_OUTNUMBERED_RATIO;
@@ -318,7 +332,8 @@ function absorbEliminatedSectors(data) {
         data.owner[candidate] !== candidate ||
         data.need[candidate] > 0 ||
         data.retreating[candidate] ||
-        data.averageMorale[candidate] < COMPANY_SECTOR_DONOR_MIN_MORALE
+        data.averageMorale[candidate] < COMPANY_SECTOR_DONOR_MIN_MORALE ||
+        data.observationValid[candidate] === 0
       ) {
         continue;
       }
@@ -551,10 +566,10 @@ function updateSectorNetworkIsolation(data) {
 }
 
 /**
- * An isolated sector with visible opposition requests one useful cohort at
- * minimum. With no visible opposition, recovery is a high-level objective
- * toward the team's network anchor; ordinary company commands still take
- * priority whenever the existing perception cache reports opposition.
+ * An isolated sector with a fresh leader observation of visible opposition
+ * requests one useful cohort at minimum. With no visible opposition, recovery
+ * is a high-level objective toward the team's network anchor. Unknown or
+ * expired observations cannot create a recovery objective or donor-safety claim.
  *
  * @param {ReturnType<typeof teamData>} data
  */
@@ -564,7 +579,8 @@ function updateIsolationSupportNeed(data) {
       !data.isolated[companyId] ||
       data.alive[companyId] === 0 ||
       data.abandoned[companyId] ||
-      data.visible[companyId] < COMPANY_SECTOR_MIN_VISIBLE_ENEMIES
+      data.visible[companyId] < COMPANY_SECTOR_MIN_VISIBLE_ENEMIES ||
+      data.observationValid[companyId] === 0
     ) {
       continue;
     }
@@ -577,7 +593,8 @@ function updateIsolationSupportNeed(data) {
 
 /**
  * Set isolated sectors' non-combat recovery objective toward the network
- * anchor. No enemy position or route information is involved.
+ * anchor only when the current leader observation is fresh and reports no
+ * visible opposition. No enemy position or route information is involved.
  *
  * @param {WorldState} state
  * @param {ReturnType<typeof teamData>} data
@@ -598,7 +615,12 @@ function updateIsolationRecoveryObjectives(state, data, anchor) {
   if (!Number.isFinite(targetX) || !Number.isFinite(targetY)) return;
 
   for (let companyId = 0; companyId < data.count; companyId++) {
-    if (!data.isolated[companyId] || data.alive[companyId] === 0 || data.visible[companyId] > 0) {
+    if (
+      !data.isolated[companyId] ||
+      data.alive[companyId] === 0 ||
+      data.observationValid[companyId] === 0 ||
+      data.visible[companyId] > 0
+    ) {
       continue;
     }
     objectiveX[companyId] = targetX;
@@ -616,6 +638,7 @@ function canDonate(data, donorId, cohortSize, committed) {
     data.retreating[donorId] ||
     data.stagnant[donorId] >= COMPANY_SECTOR_STAGNANT_INTERVALS ||
     data.averageMorale[donorId] < COMPANY_SECTOR_DONOR_MIN_MORALE ||
+    data.observationValid[donorId] === 0 ||
     data.engaged[donorId] / alive >= COMPANY_SECTOR_DONOR_ENGAGED_RATIO
   ) {
     return false;
@@ -790,6 +813,7 @@ function updatePatrolObjectives(state, data) {
       data.assigned[companyId] === 0 ||
       data.abandoned[companyId] ||
       data.isolated[companyId] ||
+      data.observationValid[companyId] === 0 ||
       data.visible[companyId] > 0 ||
       data.need[companyId] > 0
     ) {
@@ -838,8 +862,9 @@ export function clearCompanyReinforcementOrders(state) {
 
 /**
  * Reassess sector pressure, donor eligibility, reserve dispatch and return
- * orders once per coordination interval. This is one O(N) aggregate pass plus
- * bounded work over team-local companies and their stable ten-slot cohorts.
+ * orders once per coordination interval. Unknown observations preserve
+ * outstanding pressure but cannot establish a fresh safe/empty sector. This is
+ * one O(N) aggregate pass plus bounded work over companies and stable cohorts.
  *
  * @param {WorldState} state
  * @param {number} dt
@@ -898,6 +923,7 @@ export function updateCompanySectorCoordination(state, dt) {
           const donorAlive = data.alive[donorId];
           if (
             donorAlive === 0 ||
+            data.observationValid[donorId] === 0 ||
             data.isolated[donorId] ||
             data.need[donorId] > 0 ||
             data.abandoned[donorId]

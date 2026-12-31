@@ -16,7 +16,7 @@ import {
   INTELLECT_MID,
   INTELLECT_HIGH,
   COMPANY_COMMAND_NONE,
-  COMPANY_COMMAND_CHARGE,
+  COMPANY_COMMAND_REPOSITION,
   COMPANY_COMMAND_ADVANCE,
   COMPANY_COMMAND_FLANK,
   COMPANY_COMMAND_UPDATE_INTERVAL,
@@ -59,35 +59,35 @@ test('company perception uses the same normal range and field-of-view rules as s
   assert.equal(canSee(state, redLeader, visibleEnemy), false);
 });
 
-test('company command tiers use non-overlapping intellect boundaries', () => {
+test('intellect bands do not hard-wire a primary company command', () => {
   const { state, spatial } = createBattle();
   const leader = state.redCompanyLeader[0];
-  const cases = [
-    { intellect: 0, expected: COMPANY_COMMAND_CHARGE },
-    { intellect: 84, expected: COMPANY_COMMAND_CHARGE },
-    { intellect: INTELLECT_MID, expected: COMPANY_COMMAND_ADVANCE },
-    { intellect: 169, expected: COMPANY_COMMAND_ADVANCE },
-    { intellect: INTELLECT_HIGH, expected: COMPANY_COMMAND_FLANK },
-    { intellect: 255, expected: COMPANY_COMMAND_FLANK },
-  ];
+  const cases = [0, 84, INTELLECT_MID, 169, INTELLECT_HIGH, 255];
 
-  for (const { intellect, expected } of cases) {
+  for (const intellect of cases) {
     state.intellect[leader] = intellect;
     state.redCompanyCommandLeader[0] = -1;
     updateCompanyCommands(state, spatial, 1 / 60);
-    assert.equal(redCommand(state, 'redCompanyCommandIntent'), expected);
+    assert.equal(
+      state.redCompanyCommandIntent[0],
+      COMPANY_COMMAND_ADVANCE,
+      `far-observation baseline remains Advance at intellect ${intellect}`
+    );
   }
 });
 
-test('low-intellect company charges the nearest visible enemy', () => {
+test('Charge is an Advance engagement style driven by member aggression, not intellect', () => {
   const { state, spatial } = createBattle();
   const leader = state.redCompanyLeader[0];
-  state.intellect[leader] = 84;
+  state.archetype[0] = ARCHETYPE_SKIRMISHER;
+  state.archetype[1] = ARCHETYPE_SKIRMISHER;
+  state.intellect[leader] = 0;
 
   updateCompanyCommands(state, spatial, 1 / 60);
   resolveCompanyObjectives(state);
 
-  assert.equal(redCommand(state, 'redCompanyCommandIntent'), COMPANY_COMMAND_CHARGE);
+  assert.equal(redCommand(state, 'redCompanyCommandIntent'), COMPANY_COMMAND_ADVANCE);
+  assert.equal(state.redCompanyChargeActive[0], 1);
   assert.equal(redCommand(state, 'redCompanyObjectiveX'), state.x[state.blueCompanyLeader[0]]);
   assert.equal(redCommand(state, 'redCompanyObjectiveY'), state.y[state.blueCompanyLeader[0]]);
 });
@@ -105,22 +105,38 @@ test('mid-intellect company advances toward the centroid of visible enemies', ()
   assert.equal(redCommand(state, 'redCompanyObjectiveY'), 10);
 });
 
-test('high-intellect company selects a deterministic lateral flank objective', () => {
+test('nearby observations select a deterministic lateral Reposition objective', () => {
   const { state, spatial } = createBattle();
   const leader = state.redCompanyLeader[0];
+  state.x[2] = -65;
+  state.y[2] = 10;
+  state.x[3] = -60;
+  state.y[3] = 0;
   state.intellect[leader] = 170;
+  spatial.rebuild(state);
 
   updateCompanyCommands(state, spatial, 1 / 60);
   resolveCompanyObjectives(state);
 
-  assert.equal(redCommand(state, 'redCompanyCommandIntent'), COMPANY_COMMAND_FLANK);
-  const dx = 75 - state.x[leader];
-  const dy = 10 - state.y[leader];
+  assert.equal(redCommand(state, 'redCompanyCommandIntent'), COMPANY_COMMAND_REPOSITION);
+  const centreX = (state.x[0] + state.x[1]) / 2;
+  const centreY = (state.y[0] + state.y[1]) / 2;
+  const enemyX = (state.x[2] + state.x[3]) / 2;
+  const enemyY = (state.y[2] + state.y[3]) / 2;
+  const dx = enemyX - centreX;
+  const dy = enemyY - centreY;
   const length = Math.hypot(dx, dy);
-  const expectedX = 75 - (dy / length) * COMPANY_FLANK_OFFSET;
-  const expectedY = 10 + (dx / length) * COMPANY_FLANK_OFFSET;
-  assert.ok(Math.abs(redCommand(state, 'redCompanyObjectiveX') - expectedX) < 1e-4);
-  assert.ok(Math.abs(redCommand(state, 'redCompanyObjectiveY') - expectedY) < 1e-4);
+  const side = 1;
+  const flankX = (-dy / length) * side;
+  const flankY = (dx / length) * side;
+  assert.ok(
+    Math.abs(redCommand(state, 'redCompanyObjectiveX') - (enemyX + flankX * COMPANY_FLANK_OFFSET)) <
+      1e-4
+  );
+  assert.ok(
+    Math.abs(redCommand(state, 'redCompanyObjectiveY') - (enemyY + flankY * COMPANY_FLANK_OFFSET)) <
+      1e-4
+  );
 });
 
 test('red and blue companies keep independent commands for the same local company ID', () => {
@@ -133,8 +149,10 @@ test('red and blue companies keep independent commands for the same local compan
   updateCompanyCommands(state, spatial, 1 / 60);
   resolveCompanyObjectives(state);
 
-  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_CHARGE);
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
   assert.equal(state.blueCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
+  assert.equal(state.redCompanyObjectiveX[0], 75);
+  assert.equal(state.redCompanyObjectiveY[0], 10);
   assert.equal(state.blueCompanyObjectiveX[0], -90);
   assert.equal(state.blueCompanyObjectiveY[0], -5);
   assert.equal(state.redCompanyCommandLeader[0], redLeader);
@@ -207,7 +225,7 @@ test('company commands update on a timer and immediately when the leader changes
   resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanyCommandLeader[0], nextLeader);
-  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
 });
 
 test('empty companies clear their previous command and objective', () => {
@@ -405,6 +423,10 @@ test('Phase 5C: flank direction is persisted by command decisions and cleared on
   state.addSoldier(80, 20, TEAM_BLUE, Math.PI);
   const sim = new Simulation(state);
   sim.startBattle();
+  state.x[2] = -65;
+  state.y[2] = 10;
+  state.x[3] = -60;
+  state.y[3] = 0;
   const leader = state.redCompanyLeader[0];
   state.intellect[leader] = 200;
   sim.spatial.rebuild(state);
@@ -412,13 +434,19 @@ test('Phase 5C: flank direction is persisted by command decisions and cleared on
   resolveCompanyObjectives(state);
   const flankDirX = state.redCompanyFlankDirX[0];
   const flankDirY = state.redCompanyFlankDirY[0];
-  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_REPOSITION);
   assert.ok(Math.abs(Math.hypot(flankDirX, flankDirY) - 1) < 1e-6);
+  const enemyCentreX = (state.x[2] + state.x[3]) / 2;
+  const enemyCentreY = (state.y[2] + state.y[3]) / 2;
   assert.ok(
-    Math.abs(state.redCompanyObjectiveX[0] - (75 + flankDirX * COMPANY_FLANK_OFFSET)) < 1e-4
+    Math.abs(
+      state.redCompanyObjectiveX[0] - (enemyCentreX + flankDirX * COMPANY_FLANK_OFFSET)
+    ) < 1e-4
   );
   assert.ok(
-    Math.abs(state.redCompanyObjectiveY[0] - (10 + flankDirY * COMPANY_FLANK_OFFSET)) < 1e-4
+    Math.abs(
+      state.redCompanyObjectiveY[0] - (enemyCentreY + flankDirY * COMPANY_FLANK_OFFSET)
+    ) < 1e-4
   );
   sim.resetToDeployment();
   assert.equal(state.redCompanyFlankDirX[0], 0);
@@ -564,10 +592,10 @@ test('Phase 5A: isolated Advance-to-centre reuses the established fallback', () 
   assert.deepEqual(result, { steerX: 0.1, steerY: -0.2 });
 });
 
-test('Phase 5A: mirrored high-intellect companies choose mirrored flank objectives', () => {
+test('Phase 5A: mirrored companies choose mirrored Reposition objectives', () => {
   const state = new WorldState(2);
-  const red = state.addSoldier(-80, 0, TEAM_RED, 0);
-  const blue = state.addSoldier(80, 0, TEAM_BLUE, Math.PI);
+  const red = state.addSoldier(-10, 0, TEAM_RED, 0);
+  const blue = state.addSoldier(10, 0, TEAM_BLUE, Math.PI);
   state.assignCompanies();
   state.intellect[red] = 200;
   state.intellect[blue] = 200;
@@ -577,8 +605,8 @@ test('Phase 5A: mirrored high-intellect companies choose mirrored flank objectiv
   updateCompanyCommands(state, spatial, 1 / 60);
   resolveCompanyObjectives(state);
 
-  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
-  assert.equal(state.blueCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_REPOSITION);
+  assert.equal(state.blueCompanyCommandIntent[0], COMPANY_COMMAND_REPOSITION);
   assert.ok(Math.abs(state.redCompanyObjectiveX[0] + state.blueCompanyObjectiveX[0]) < 1e-4);
   assert.ok(Math.abs(state.redCompanyObjectiveY[0] - state.blueCompanyObjectiveY[0]) < 1e-4);
 });
