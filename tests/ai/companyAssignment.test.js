@@ -156,6 +156,21 @@ function assertSectorGeometry(state, team) {
       );
     }
 
+    const orderedMembers = groups[companyId].slice().sort((left, right) => {
+      const forwardDifference = depths[right] - depths[left];
+      if (forwardDifference !== 0) return forwardDifference;
+      const lateralDifference = projections[left] - projections[right];
+      if (lateralDifference !== 0) return lateralDifference;
+      return left - right;
+    });
+    for (let slot = 0; slot < orderedMembers.length; slot++) {
+      assert.equal(
+        state.companySlot[orderedMembers[slot]],
+        slot,
+        'member slots must follow the current local frame ordering'
+      );
+    }
+
     for (const soldier of groups[companyId]) {
       assert.ok(
         projections[soldier] >= minimums[companyId] - boundTolerance &&
@@ -598,11 +613,6 @@ test('company sector geometry: quarter-turn rotation reverses canonical lane IDs
         rotated.companyId[soldier],
         companyCount - 1 - original.companyId[soldier],
         'canonical positive-Y orientation may reverse the lane numbering after a quarter turn'
-      );
-      assert.equal(
-        rotated.companySlot[soldier],
-        original.companySlot[soldier],
-        'front-to-back member slots should remain stable under rotation'
       );
     }
   }
