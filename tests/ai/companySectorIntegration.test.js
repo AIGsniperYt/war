@@ -193,8 +193,7 @@ test('separate eliminated blocks recheck post-transfer safety before reusing an 
   const state = createBattle();
   setCompanyMorale(state, 0, 0.2);
   setCompanyMorale(state, 4, 0.2);
-  const expectedCenterY =
-    (state.redCompanySectorCenterY[1] + state.redCompanySectorCenterY[2]) / 2;
+  const expectedCenterY = (state.redCompanySectorCenterY[1] + state.redCompanySectorCenterY[2]) / 2;
 
   eliminateCompany(state, TEAM_RED, 1);
   eliminateCompany(state, TEAM_RED, 3);

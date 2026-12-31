@@ -51,9 +51,7 @@ function teamFields(state, team) {
     orders: red ? state.redCompanySubunitSupportSector : state.blueCompanySubunitSupportSector,
     objectiveX: red ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX,
     objectiveY: red ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY,
-    visibleEnemyCount: red
-      ? state.redCompanyVisibleEnemyCount
-      : state.blueCompanyVisibleEnemyCount,
+    visibleEnemyCount: red ? state.redCompanyVisibleEnemyCount : state.blueCompanyVisibleEnemyCount,
   };
 }
 
@@ -91,8 +89,7 @@ function createScenario(input) {
   for (let soldier = 0; soldier < state.count; soldier++) {
     const companyId = state.companyId[soldier];
     const slot = state.companySlot[soldier];
-    const lossRoll =
-      (slot * 31 + companyId * 17 + state.team[soldier] * 23 + input.seed * 3) % 100;
+    const lossRoll = (slot * 31 + companyId * 17 + state.team[soldier] * 23 + input.seed * 3) % 100;
     if (slot > 0 && lossRoll < input.casualtyPercent) {
       state.alive[soldier] = 0;
     }
@@ -204,13 +201,18 @@ function assertOwnershipAndCoverage(state, team) {
     memberSlots[companyId].add(slot);
   }
 
-  assert.equal(coverageTotal, assignedTotal, 'coverage must neither disappear nor be counted twice');
+  assert.equal(
+    coverageTotal,
+    assignedTotal,
+    'coverage must neither disappear nor be counted twice'
+  );
 }
 
 function assertReinforcementOrders(state, team) {
   const fields = teamFields(state, team);
-  const aliveByCohort = Array.from({ length: fields.count }, (_, companyId) =>
-    new Uint16Array(SUBUNITS_PER_COMPANY)
+  const aliveByCohort = Array.from(
+    { length: fields.count },
+    (_, companyId) => new Uint16Array(SUBUNITS_PER_COMPANY)
   );
   const incomingBySector = new Uint16Array(fields.count);
 
@@ -223,8 +225,7 @@ function assertReinforcementOrders(state, team) {
 
   for (let companyId = 0; companyId < fields.count; companyId++) {
     const cohortCount = Math.ceil(fields.assigned[companyId] / COMPANY_SUBUNIT_SIZE);
-    const reserveCount =
-      cohortCount <= 1 ? 0 : Math.max(1, Math.floor(cohortCount * 0.2));
+    const reserveCount = cohortCount <= 1 ? 0 : Math.max(1, Math.floor(cohortCount * 0.2));
     const reserveStart = cohortCount - reserveCount;
 
     for (let cohortId = 0; cohortId < SUBUNITS_PER_COMPANY; cohortId++) {

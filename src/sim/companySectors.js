@@ -896,10 +896,7 @@ export function updateCompanySectorCoordination(state, dt) {
             const sKey = subunitOffset + donorId * SUBUNITS_PER_COMPANY + subunitId;
             const cohortSize = _subunitAlive[sKey];
             const remainingNeed = data.need[requestId] - _incoming[teamOffset + requestId];
-            if (
-              cohortSize < COMPANY_SECTOR_MIN_DETACHMENT_SIZE ||
-              cohortSize > remainingNeed
-            ) {
+            if (cohortSize < COMPANY_SECTOR_MIN_DETACHMENT_SIZE || cohortSize > remainingNeed) {
               continue;
             }
             if (!canDonate(data, donorId, cohortSize, _committed[donorKey])) continue;
