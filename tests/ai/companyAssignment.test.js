@@ -66,7 +66,6 @@ function assertTeamAssignments(state, team, expectedCompanies) {
   return groups;
 }
 
-
 function createWideFrontlineDeployment(redCount, blueCount) {
   const state = new WorldState(redCount + blueCount);
   for (let i = 0; i < redCount; i++) {
@@ -97,15 +96,19 @@ function assertSectorGeometry(state, team) {
   assert.ok(Number.isFinite(axisX) && Number.isFinite(axisY));
   assert.ok(Number.isFinite(forwardX) && Number.isFinite(forwardY));
   assert.ok(Math.abs(Math.hypot(axisX, axisY) - 1) < 1e-5, 'lateral axis must be unit length');
-  assert.ok(Math.abs(Math.hypot(forwardX, forwardY) - 1) < 1e-5, 'forward axis must be unit length');
+  assert.ok(
+    Math.abs(Math.hypot(forwardX, forwardY) - 1) < 1e-5,
+    'forward axis must be unit length'
+  );
 
   const minimums = team === TEAM_RED ? state.redCompanySectorMin : state.blueCompanySectorMin;
   const maximums = team === TEAM_RED ? state.redCompanySectorMax : state.blueCompanySectorMax;
-  const centresX = team === TEAM_RED ? state.redCompanySectorCenterX : state.blueCompanySectorCenterX;
-  const centresY = team === TEAM_RED ? state.redCompanySectorCenterY : state.blueCompanySectorCenterY;
-  const assigned = team === TEAM_RED
-    ? state.redCompanySectorAssignedCount
-    : state.blueCompanySectorAssignedCount;
+  const centresX =
+    team === TEAM_RED ? state.redCompanySectorCenterX : state.blueCompanySectorCenterX;
+  const centresY =
+    team === TEAM_RED ? state.redCompanySectorCenterY : state.blueCompanySectorCenterY;
+  const assigned =
+    team === TEAM_RED ? state.redCompanySectorAssignedCount : state.blueCompanySectorAssignedCount;
 
   const projections = new Float64Array(state.count);
   const depths = new Float64Array(state.count);
@@ -568,7 +571,6 @@ test('company assignment: mirrored team-local roles receive matching intellect',
   assert.equal(state.intellect[redLeader], state.intellect[blueLeader]);
 });
 
-
 test('company sector geometry: 37-degree rotation preserves team-local grouping and axes', () => {
   const original = createWideFrontlineDeployment(257, 193);
   const rotated = createWideFrontlineDeployment(257, 193);
@@ -584,11 +586,9 @@ test('company sector geometry: 37-degree rotation preserves team-local grouping 
     const cosine = Math.cos((37 * Math.PI) / 180);
     const sine = Math.sin((37 * Math.PI) / 180);
     const expectedLateralX =
-      original.companySectorAxisX[team] * cosine -
-      original.companySectorAxisY[team] * sine;
+      original.companySectorAxisX[team] * cosine - original.companySectorAxisY[team] * sine;
     const expectedLateralY =
-      original.companySectorAxisX[team] * sine +
-      original.companySectorAxisY[team] * cosine;
+      original.companySectorAxisX[team] * sine + original.companySectorAxisY[team] * cosine;
     const axisDot =
       rotated.companySectorAxisX[team] * expectedLateralX +
       rotated.companySectorAxisY[team] * expectedLateralY;
@@ -606,8 +606,7 @@ test('company sector geometry: quarter-turn rotation reverses canonical lane IDs
 
   for (const team of [TEAM_RED, TEAM_BLUE]) {
     assertSectorGeometry(rotated, team);
-    const companyCount =
-      team === TEAM_RED ? original.redCompanyCount : original.blueCompanyCount;
+    const companyCount = team === TEAM_RED ? original.redCompanyCount : original.blueCompanyCount;
     const oldToNew = [];
     for (let oldCompanyId = 0; oldCompanyId < companyCount; oldCompanyId++) {
       const newCompanyIds = new Set();
@@ -627,7 +626,11 @@ test('company sector geometry: quarter-turn rotation reverses canonical lane IDs
       );
       oldToNew.push(newCompanyIds.values().next().value);
     }
-    assert.equal(new Set(oldToNew).size, companyCount, 'each rotated sector must map to one original sector');
+    assert.equal(
+      new Set(oldToNew).size,
+      companyCount,
+      'each rotated sector must map to one original sector'
+    );
     const increasing = oldToNew.every((value, index) => index === 0 || value > oldToNew[index - 1]);
     const decreasing = oldToNew.every((value, index) => index === 0 || value < oldToNew[index - 1]);
     assert.ok(
@@ -655,8 +658,7 @@ test('company sector geometry: large translation preserves membership and shifts
     );
 
     const expectedShift =
-      original.companySectorAxisX[team] * 12345 -
-      original.companySectorAxisY[team] * 23456;
+      original.companySectorAxisX[team] * 12345 - original.companySectorAxisY[team] * 23456;
     const originalMin =
       team === TEAM_RED ? original.redCompanySectorMin : original.blueCompanySectorMin;
     const translatedMin =
@@ -745,8 +747,7 @@ test('company sector geometry: influence-grid edges and out-of-grid positions do
 
   const strategicLowEdge = -Math.floor(state.strategicGridWidth / 2) * STRATEGIC_CELL_SIZE;
   const strategicHighEdge =
-    (state.strategicGridWidth - 1 - Math.floor(state.strategicGridWidth / 2)) *
-    STRATEGIC_CELL_SIZE;
+    (state.strategicGridWidth - 1 - Math.floor(state.strategicGridWidth / 2)) * STRATEGIC_CELL_SIZE;
   assert.equal(
     worldToGridIndex(
       strategicLowEdge,
@@ -769,7 +770,13 @@ test('company sector geometry: influence-grid edges and out-of-grid positions do
   );
 
   assert.equal(
-    worldToGridIndex(-12000, -12000, THREAT_CELL_SIZE, state.threatGridWidth, state.threatGridHeight),
+    worldToGridIndex(
+      -12000,
+      -12000,
+      THREAT_CELL_SIZE,
+      state.threatGridWidth,
+      state.threatGridHeight
+    ),
     -1
   );
   assert.equal(
