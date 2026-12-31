@@ -131,6 +131,31 @@ export function applyCompanySteer(
   const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
   const intent = intents[companyId];
   if (intent === COMPANY_COMMAND_NONE) {
+    const visibleEnemyCounts = isRed
+      ? state.redCompanyVisibleEnemyCount
+      : state.blueCompanyVisibleEnemyCount;
+    const companyObjectiveX = isRed
+      ? state.redCompanyObjectiveX
+      : state.blueCompanyObjectiveX;
+    const companyObjectiveY = isRed
+      ? state.redCompanyObjectiveY
+      : state.blueCompanyObjectiveY;
+
+    // With no leader-visible opposition, follow the sector patrol waypoint.
+    // Reserve cohorts returned above remain held and available for support.
+    if (companyCount > 1 && visibleEnemyCounts[companyId] === 0) {
+      const dx = companyObjectiveX[companyId] - state.x[soldier];
+      const dy = companyObjectiveY[companyId] - state.y[soldier];
+      const distanceSq = dx * dx + dy * dy;
+      if (Number.isFinite(distanceSq) && distanceSq > 1e-12) {
+        const distance = Math.sqrt(distanceSq);
+        const arrivalScale = Math.min(1, distance / COMPANY_OBJECTIVE_ARRIVAL_RADIUS);
+        const weight = (COMPANY_STEER_WEIGHT * arrivalScale) / distance;
+        out.steerX += dx * weight;
+        out.steerY += dy * weight;
+      }
+    }
+
     if (needsBoundarySteer) {
       applySectorInfluence(state, soldier, companyId, -1, false, out);
     }

@@ -172,6 +172,32 @@ test('battle-end cleanup clears temporary orders but preserves sector geometry',
   assert.equal(state.redCompanySectorMin[0], originalSectorMin);
 });
 
+test('target-free members follow sector patrol waypoints when no command is active', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyCommandIntent.fill(0);
+  state.redCompanyObjectiveX.fill(0);
+  state.redCompanyObjectiveY.fill(0);
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  const companyId = 1;
+  const soldier = Array.from({ length: state.count }, (_, index) => index).find(
+    index =>
+      state.alive[index] &&
+      state.team[index] === TEAM_RED &&
+      state.companyId[index] === companyId
+  );
+  assert.notEqual(soldier, undefined);
+
+  const objectiveX = state.redCompanyObjectiveX[companyId];
+  const objectiveY = state.redCompanyObjectiveY[companyId];
+  const dx = objectiveX - state.x[soldier];
+  const dy = objectiveY - state.y[soldier];
+  const result = applyCompanySteer(state, soldier, 0, 0, true);
+
+  assert.ok(result.steerX * dx + result.steerY * dy > 0);
+});
+
 test('companies without visible opposition patrol distinct waypoints inside their sectors', () => {
   const state = createThreeCompanyBattle();
   state.redCompanyObjectiveX.fill(0);
