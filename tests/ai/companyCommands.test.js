@@ -273,7 +273,6 @@ test('company command decisions are deterministic and do not directly modify sol
   assert.deepEqual(first.moveY, first.beforeY);
 });
 
-
 test('Phase 5C: only the selected skirmisher slot receives a perpendicular flank waypoint', () => {
   const state = new WorldState(8);
   const leader = state.addSoldier(0, 0, TEAM_RED, 0);
@@ -281,7 +280,12 @@ test('Phase 5C: only the selected skirmisher slot receives a perpendicular flank
   const unselected = state.addSoldier(0, 20, TEAM_RED, 0, 0, ARCHETYPE_SKIRMISHER);
   const infantry = state.addSoldier(0, 20, TEAM_RED, 0, 0, ARCHETYPE_INFANTRY);
   state.redCompanyCount = 1;
-  for (const [soldier, slot] of [[leader, 0], [selected, 2], [unselected, 3], [infantry, 6]]) {
+  for (const [soldier, slot] of [
+    [leader, 0],
+    [selected, 2],
+    [unselected, 3],
+    [infantry, 6],
+  ]) {
     state.companyId[soldier] = 0;
     state.companySlot[soldier] = slot;
   }
@@ -561,5 +565,3 @@ test('Phase 5A: mirrored high-intellect companies choose mirrored flank objectiv
   assert.ok(Math.abs(state.redCompanyObjectiveX[0] + state.blueCompanyObjectiveX[0]) < 1e-4);
   assert.ok(Math.abs(state.redCompanyObjectiveY[0] - state.blueCompanyObjectiveY[0]) < 1e-4);
 });
-
-// Temporary CI trigger for capturing the repository's exact Prettier output.
