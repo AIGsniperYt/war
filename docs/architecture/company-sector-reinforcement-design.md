@@ -74,7 +74,7 @@ This makes company IDs correspond to contiguous lateral areas rather than the pr
 
 Company membership and formation membership are separate. Existing 10-soldier formations are still allocated independently and may contain soldiers from more than one company. Reinforcement therefore uses stable ten-slot company cohorts, not formation IDs. A soldier's permanent company ID and company slot never change when temporarily reinforcing another sector.
 
-Current tests cover a standard mirrored frontline, sector interval adjacency, a partial final company, a formation/company membership mismatch, opposing-team-empty fallback, and mirrored patrol objectives. Arbitrary-angle, heavily scattered, map-edge and broad uneven-team geometry tests remain in the checklist.
+Geometry tests now cover standard mirrored frontlines, adjacent interval boundaries, partial companies, company/formation independence, empty-opponent fallback, 37-degree and quarter-turn rotations, large translations, scattered deployments, a highly unequal 437-to-13 team split, collinear principal-axis fallback, and positions both at and beyond the finite influence-grid edges. Rotation may reverse canonical lane numbering after a quarter turn, but the geometric grouping and member slots remain equivalent. The simulation has no hard world boundary for company assignment; influence-grid lookups return -1 outside their represented area, and sector geometry remains finite without clamping.
 
 The sector boundaries are guidance regions, not movement barriers. A single-company team has no neighbouring sector boundary to maintain and keeps the existing central-objective fallback.
 
@@ -215,7 +215,7 @@ The refactor and core behaviour have been implemented on the existing PR #6 bran
 
 Known gaps that must not be hidden by the current implementation:
 - Enemy-position-based encirclement/flank-gap detection and emergency sector widening before a company is eliminated are not implemented; the aggregate understrength warning and friendly-network graph are explicitly not described as completing this work.
-- More geometry tests are still needed for rotated, scattered, map-edge and uneven-team deployments.
+- Remaining geometry work is limited to broader generated/property coverage and any defects exposed by gameplay-scale deployment traces; the deterministic unit matrix above now covers the named rotation, scatter, grid-edge, collinear and unequal-size cases.
 - Integration tests for simultaneous requests, several donors, lost leaders, and extensive casualty/return combinations remain to be added.
 - The rule thresholds are initial deterministic tuning values and need gameplay observation/tuning; they are not claimed to be universally optimal.
 

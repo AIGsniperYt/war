@@ -11,7 +11,7 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Verified and tested that formation membership can cross company boundaries; reinforcement does not use formationId.
 - [x] Traced movement priority: individual targets, strategic gradients, close-enemy repulsion, company steering, morale, formation bias and threat scoring.
 - [x] Traced casualty handling, leader replacement, empty-company handling, deployment removal, battle restart and winner cleanup.
-- [ ] Complete the expanded geometry matrix for rotated, scattered, map-edge and highly uneven deployments.
+- [x] Complete the expanded geometry matrix for rotated, scattered, influence-grid-edge and highly uneven deployments; verify rotation/translation invariance, canonical lane reversal, finite bounds and collinear fallback.
 - [ ] Complete a final docs/UI/render/changelog search for every old description after the final documentation commit.
 - [x] Recorded the Phase 5C pre-change performance baseline and retained all original performance thresholds.
 
@@ -38,7 +38,8 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Added a friendly-centre connectivity graph, isolated-sector state, anchor recovery objectives, and 220/180-unit link hysteresis without enemy-position data.
 - [ ] Enemy-position-based encirclement/flank-gap detection and emergency sector widening remain out of scope; the aggregate warning and abstract connectivity graph do not implement that positional behaviour.
 - [x] Rebuild/clear sector state with company assignments and clear temporary reinforcement orders at battle end.
-- [ ] Add rotated/scattered/map-edge/unequal-team and multiple-simultaneous-elimination geometry/reorganisation tests.
+- [x] Add rotated/scattered/map-edge/unequal-team geometry tests, including collinear fallback and finite bounds beyond influence-grid limits.
+- [ ] Add multiple-simultaneous-elimination geometry/reorganisation tests.
 
 ## D. Sector need and support requests
 
@@ -80,7 +81,7 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Existing property tests confirm target references are valid; casualty handling clears references to a casualty in the existing casualty/morale scan.
 - [ ] Add dedicated property tests for cohort-order bounds, finite patrol waypoints, and no duplicate or over-capacity assignments across many randomised deployments.
 - [x] Tests cover team-local state and mirrored sector patrol objectives.
-- [ ] Add map-edge and arbitrary-orientation boundary cases.
+- [x] Add map-edge and arbitrary-orientation boundary cases for sector assignment, including exact influence-grid edges and positions outside the represented grid.
 - [x] Regression tests retain Charge/Advance/Flank, 5B leader stations and 5C Skirmisher lanes.
 - [x] Benchmarks pass at 100v100, 200v200 and 500v500 on the latest fully tested implementation without changing thresholds.
 - [x] npm test passed 215 tests on the pre-final-format implementation; a final run is required after the latest changes.
