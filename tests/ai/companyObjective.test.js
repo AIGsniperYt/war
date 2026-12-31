@@ -29,6 +29,7 @@ test('command and sector producers never share writable objective coordinates', 
   const leader = state.redCompanyLeader[0];
   state.intellect[leader] = 85;
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   const commandX = state.redCompanyCommandObjectiveX[0];
   const commandY = state.redCompanyCommandObjectiveY[0];
@@ -49,6 +50,7 @@ test('multi-company Advance uses sector patrol/recovery only as its no-visibilit
   state.intellect[leader] = 85;
 
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
   assert.ok(state.redCompanyVisibleEnemyCount[0] > 0);
   assert.equal(state.redCompanyObjectiveX[0], state.redCompanyCommandObjectiveX[0]);
@@ -64,6 +66,7 @@ test('multi-company Advance uses sector patrol/recovery only as its no-visibilit
   state.redCompanyCommandTimer[0] = 0;
   spatial.rebuild(state);
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
   assert.equal(state.redCompanyVisibleEnemyCount[0], 0);

@@ -5,7 +5,7 @@ import { SpatialHash } from '../../src/sim/spatial.js';
 import { Simulation } from '../../src/sim/sim.js';
 import { reassignCompanyLeader } from '../../src/sim/companies.js';
 import { applyCompanySteer } from '../../src/sim/companyMovement.js';
-import { updateCompanyCommands } from '../../src/sim/companyCommands.js';
+import { updateCompanyCommands, resolveCompanyObjectives } from '../../src/sim/companyCommands.js';
 import { updateAI } from '../../src/sim/ai.js';
 import { canSee } from '../../src/sim/perception.js';
 import {
@@ -85,6 +85,7 @@ test('low-intellect company charges the nearest visible enemy', () => {
   state.intellect[leader] = 84;
 
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(redCommand(state, 'redCompanyCommandIntent'), COMPANY_COMMAND_CHARGE);
   assert.equal(redCommand(state, 'redCompanyObjectiveX'), state.x[state.blueCompanyLeader[0]]);
@@ -97,6 +98,7 @@ test('mid-intellect company advances toward the centroid of visible enemies', ()
   state.intellect[leader] = 85;
 
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(redCommand(state, 'redCompanyCommandIntent'), COMPANY_COMMAND_ADVANCE);
   assert.equal(redCommand(state, 'redCompanyObjectiveX'), 75);
@@ -109,6 +111,7 @@ test('high-intellect company selects a deterministic lateral flank objective', (
   state.intellect[leader] = 170;
 
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(redCommand(state, 'redCompanyCommandIntent'), COMPANY_COMMAND_FLANK);
   const dx = 75 - state.x[leader];
@@ -128,6 +131,7 @@ test('red and blue companies keep independent commands for the same local compan
   state.intellect[blueLeader] = 85;
 
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_CHARGE);
   assert.equal(state.blueCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
@@ -143,6 +147,7 @@ test('company objectives refresh when their command timer expires', () => {
   state.intellect[leader] = 85;
 
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanyObjectiveX[0], 75);
   assert.equal(state.redCompanyObjectiveY[0], 10);
 
@@ -151,10 +156,12 @@ test('company objectives refresh when their command timer expires', () => {
   spatial.rebuild(state);
 
   updateCompanyCommands(state, spatial, 0.2);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanyObjectiveX[0], 75, 'order remains stable before its timer expires');
   assert.ok(Math.abs(state.redCompanyCommandTimer[0] - 0.3) < 1e-6);
 
   updateCompanyCommands(state, spatial, 0.31);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanyObjectiveX[0], 92.5);
   assert.equal(state.redCompanyObjectiveY[0], 10);
 });
@@ -166,6 +173,7 @@ test('companies without a visible enemy use the central objective fallback', () 
   state.intellect[leader] = 255;
 
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(redCommand(state, 'redCompanyCommandIntent'), COMPANY_COMMAND_ADVANCE);
   assert.equal(redCommand(state, 'redCompanyObjectiveX'), 0);
@@ -178,6 +186,7 @@ test('company commands update on a timer and immediately when the leader changes
   state.intellect[oldLeader] = 0;
 
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanyCommandLeader[0], oldLeader);
   assert.equal(state.redCompanyCommandTimer[0], COMPANY_COMMAND_UPDATE_INTERVAL);
 
@@ -195,6 +204,7 @@ test('company commands update on a timer and immediately when the leader changes
 
   spatial.rebuild(state);
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanyCommandLeader[0], nextLeader);
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
@@ -209,6 +219,7 @@ test('empty companies clear their previous command and objective', () => {
 
   spatial.rebuild(state);
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_NONE);
   assert.equal(state.redCompanyObjectiveX[0], 0);
@@ -398,6 +409,7 @@ test('Phase 5C: flank direction is persisted by command decisions and cleared on
   state.intellect[leader] = 200;
   sim.spatial.rebuild(state);
   updateCompanyCommands(state, sim.spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   const flankDirX = state.redCompanyFlankDirX[0];
   const flankDirY = state.redCompanyFlankDirY[0];
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
@@ -426,6 +438,7 @@ test('Phase 5A: target-free members follow company objectives even with nearby a
   state.reactionTimer[redB] = 1;
   sim.spatial.rebuild(state);
   updateCompanyCommands(state, sim.spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
   assert.equal(state.redCompanyObjectiveX[0], 0);
@@ -455,6 +468,7 @@ test('Phase 5A: a valid individual target takes priority over the company object
   state.reactionTimer[redB] = 1;
   sim.spatial.rebuild(state);
   updateCompanyCommands(state, sim.spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
   assert.equal(state.redCompanyObjectiveX[0], 0);
@@ -528,6 +542,7 @@ test('Phase 5A: stale leaders and empty companies cannot steer members', () => {
   spatial.rebuild(state);
   state.redCompanyLeader[0] = -1;
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_NONE);
 
   const empty = applyCompanySteer(state, successor, 0.1, 0.2, true);
@@ -560,6 +575,7 @@ test('Phase 5A: mirrored high-intellect companies choose mirrored flank objectiv
   const spatial = new SpatialHash();
   spatial.rebuild(state);
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
   assert.equal(state.blueCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);

@@ -8,7 +8,7 @@ import {
   applyCompanyLeaderSteer,
   updateCompanyLeaderAnchors,
 } from '../../src/sim/companyLeadership.js';
-import { updateCompanyCommands } from '../../src/sim/companyCommands.js';
+import { updateCompanyCommands, resolveCompanyObjectives } from '../../src/sim/companyCommands.js';
 import { reassignCompanyLeader } from '../../src/sim/companies.js';
 import { formationLeaderIndex } from '../../src/sim/formations.js';
 import {
@@ -36,6 +36,7 @@ function createCompanyBattle() {
   const leader = state.redCompanyLeader[0];
   state.intellect[leader] = 85;
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   updateCompanyLeaderAnchors(state);
   return { state, sim, spatial, redIds, blue, leader };
 }
@@ -96,6 +97,7 @@ test('Phase 5B: commander holds its station while retaining target perception an
   state.reactionTimer[leader] = 1;
   spatial.rebuild(state);
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   updateCompanyLeaderAnchors(state);
   updateAI(state, spatial, 1 / 60);
   assert.equal(state.targetId[leader], blue, 'individual target remains available');
@@ -117,6 +119,7 @@ test('Phase 5B: company and formation leadership remain independent', () => {
   state.targetId[leader] = -1;
   state.reactionTimer[leader] = 1;
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   updateCompanyLeaderAnchors(state);
   updateAI(state, spatial, 1 / 60);
   assert.equal(state.redCompanyLeader[0], leader, 'company leadership remains independent');
@@ -147,6 +150,7 @@ test('Phase 5B: replacement commander receives a refreshed station after leader 
   assert.equal(reassignCompanyLeader(state, TEAM_RED, 0), replacement);
   spatial.rebuild(state);
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   updateCompanyLeaderAnchors(state);
   assert.equal(state.redCompanyLeader[0], replacement);
   assert.equal(state.redCompanyCommandLeader[0], replacement);
@@ -165,6 +169,7 @@ test('Phase 5B: a single formation is not mistaken for an independent vanguard',
   const spatial = new SpatialHash();
   spatial.rebuild(state);
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   updateCompanyLeaderAnchors(state);
   assert.equal(state.redCompanyLeaderAnchorValid[0], 0);
   assert.equal(state.blueCompanyLeaderAnchorValid[0], 0);
@@ -180,6 +185,7 @@ test('Phase 5B: singleton companies do not create a self-following leader statio
   spatial.rebuild(state);
   state.intellect[red] = 85;
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   updateCompanyLeaderAnchors(state);
   assert.equal(state.redCompanyLeaderAnchorValid[0], 0);
   assert.equal(applyCompanyLeaderSteer(state, red, 0, 0).isLeader, false);
@@ -206,6 +212,7 @@ test('Phase 5B: red and blue commander stations are mirrored and team-local', ()
   state.intellect[state.redCompanyLeader[0]] = 85;
   state.intellect[state.blueCompanyLeader[0]] = 85;
   updateCompanyCommands(state, spatial, 1 / 60);
+  resolveCompanyObjectives(state);
   updateCompanyLeaderAnchors(state);
   assert.equal(state.redCompanyLeaderAnchorValid[0], 1);
   assert.equal(state.blueCompanyLeaderAnchorValid[0], 1);

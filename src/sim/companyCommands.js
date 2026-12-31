@@ -386,5 +386,4 @@ export function updateCompanyCommands(state, spatial, dt) {
     state.blueCompanyCommandLeader,
     state.blueCompanyVisibleEnemyCount
   );
-  resolveCompanyObjectives(state);
 }

@@ -49,8 +49,8 @@ function teamFields(state, team) {
     isolated: red ? state.redCompanySectorIsolated : state.blueCompanySectorIsolated,
     expanded: red ? state.redCompanySectorExpanded : state.blueCompanySectorExpanded,
     orders: red ? state.redCompanySubunitSupportSector : state.blueCompanySubunitSupportSector,
-    objectiveX: red ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX,
-    objectiveY: red ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY,
+    objectiveX: red ? state.redCompanySectorObjectiveX : state.blueCompanySectorObjectiveX,
+    objectiveY: red ? state.redCompanySectorObjectiveY : state.blueCompanySectorObjectiveY,
     visibleEnemyCount: red ? state.redCompanyVisibleEnemyCount : state.blueCompanyVisibleEnemyCount,
   };
 }
