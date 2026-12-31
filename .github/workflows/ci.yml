@@ -21,11 +21,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Temporary formatter diagnostic
-        run: |
-          npx prettier --write src/sim/companyCommands.js tests/ai/companyObjective.test.js
-          git --no-pager diff -- src/sim/companyCommands.js tests/ai/companyObjective.test.js
-
       - name: Run linter
         run: npm run lint
 

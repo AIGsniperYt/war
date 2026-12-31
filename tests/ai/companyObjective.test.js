@@ -2,10 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WorldState } from '../../src/sim/state.js';
 import { SpatialHash } from '../../src/sim/spatial.js';
-import {
-  updateCompanyCommands,
-  resolveCompanyObjectives,
-} from '../../src/sim/companyCommands.js';
+import { updateCompanyCommands, resolveCompanyObjectives } from '../../src/sim/companyCommands.js';
 import {
   TEAM_RED,
   TEAM_BLUE,
@@ -159,6 +156,9 @@ test('command and sector objective proposals clear with company assignment lifec
     'redCompanySectorObjectiveValid',
     'blueCompanySectorObjectiveValid',
   ]) {
-    assert.ok(state[field].every(value => value === 0), field);
+    assert.ok(
+      state[field].every(value => value === 0),
+      field
+    );
   }
 });

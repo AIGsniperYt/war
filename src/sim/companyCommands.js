@@ -134,9 +134,7 @@ export function resolveCompanyObjectives(state) {
     const companyCount = isRed ? state.redCompanyCount : state.blueCompanyCount;
     const leaders = isRed ? state.redCompanyLeader : state.blueCompanyLeader;
     const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
-    const commandLeaders = isRed
-      ? state.redCompanyCommandLeader
-      : state.blueCompanyCommandLeader;
+    const commandLeaders = isRed ? state.redCompanyCommandLeader : state.blueCompanyCommandLeader;
     const visibleEnemyCounts = isRed
       ? state.redCompanyVisibleEnemyCount
       : state.blueCompanyVisibleEnemyCount;
