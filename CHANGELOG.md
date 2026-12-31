@@ -4,6 +4,13 @@
 
 ## 2026-12-31
 
+### Stage 4A — Four-mode company command design
+
+- Documented the proposed Advance / Hold / Regroup / Reposition command model while retaining Charge and Flank as behaviours.
+- Traced command, sector, member-movement, leader-station and fixed-step dependencies. Identified shared command/sector objective arrays as a required Stage 4B arbitration change.
+- Recorded the expanded command, perception freshness, lifecycle, movement-priority and determinism test plan. No production code or tests were changed in Stage 4A.
+
+
 ### Batch 6 — Clean formatting gate
 
 - Removed the temporary Phase 5D formatter-capture step and restored the standard, non-mutating `npm run format:check` CI step.
