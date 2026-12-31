@@ -34,24 +34,33 @@
 
 - [x] **4A Design and dependency audit** — Define the four abstract modes, attribute separation, state ownership, observation dependencies and test partition.
 - [x] **4B Implementation** — Advance / Hold / Regroup / Reposition; Charge and Flank retained as subordinate behaviours; leader-only intellect; member-archetype aggression aggregation; RMS cohesion and Regroup hysteresis; stable Hold; deterministic Reposition; bounded observation freshness; separate command/sector objective proposals and one resolver; movement and leader-anchor consumers updated.
-- [ ] **4C Verification** — Implementation tests are added. Final full CI, benchmarks, pipeline trace, docs/diagram review and independent PR diff review are in progress. Mark Stage 4 complete only when these checks pass on one exact head.
+- [x] **4C-S Safe lifecycle/data-integrity subset** — Team-local leader references, same-company replacement, stable IDs/slots, empty-company handling, deployment removal and clearing derived company state are covered. This does not claim that tactical command-policy behaviour has been verified.
 
 ## Next / Planned
 
 ### Stage 4 — Four-mode company command redesign
 - [x] **4A Design and dependency trace** — Document four primary modes, subordinate behaviours, attribute contracts, state ownership and test obligations.
 - [x] **4B Implementation** — Four-mode policy, leader-only intellect, aggression aggregation from member archetypes, RMS cohesion/hysteresis, Hold stability, Reposition routing, bounded observation freshness, distinct objective proposals/resolver, movement/leader-anchor consumers and dedicated policy tests are implemented.
-- [ ] **4C Verification (in progress)** — Complete exact-head Node/property tests, TypeScript checkJs, lint, formatting, Playwright, unchanged benchmarks, full update-pipeline trace, docs/diagram review and independent diff review.
+- [x] **4C-S lifecycle/data-integrity verification** — Completed as a bounded non-tactical subset. Original command-policy verification remains unclaimed and outside this scope.
 
 ### Phase 5 — Company Movement & Coordination
 - [x] **5A Apply company objectives** — Target-free members receive the resolved Advance/Hold/Regroup/Reposition objective; Charge is a subordinate Advance style and selected Skirmisher lateral lanes are a Reposition behaviour. Valid individual targets retain priority, with formation bias and threat avoidance applied afterwards
 - [x] **5B Leader Positioning** — Keep company leaders 20 units behind the first ten company slots outside their own 10-soldier formation; preserve formation leadership and normal target perception/actions; use normal movement when no independent vanguard exists
 - [x] **5C Reposition lane behaviour** — One in four stable company slots (phase 2) is eligible; eligible Skirmishers use alternating deterministic waypoints offset 48 units along the stored perpendicular axis while the primary command is Reposition. Valid individual targets, strategic gradients and close-enemy avoidance retain priority
 - [x] **5D Core Sectors & Reinforcement** — Deterministic lateral sectors, pressure assessment, secure donor checks, reserve/patrol behaviour, support reduction/return, and stable company-slot detachments. Simultaneous eliminated sectors are reorganised as blocks; a candidate owner must pass the staffing floor for the complete post-transfer responsibility, otherwise the block remains explicitly unowned. Partially depleted cohorts cannot exceed the remaining support need.
-- [ ] **5D.1 Encirclement Response (future candidate)** — Enemy-position-based flank-gap/encirclement detection while the original sector owner is still alive, plus proactive sector widening. Not implemented. The friendly-network graph and aggregate understrength signal do not perform this positional detection.
+- [ ] **Original 5D.1 Encirclement Response (excluded)** — Enemy-position-based flank-gap/encirclement detection and proactive sector widening are not implemented.
+- [x] **5D.1-R Report-only scoring-zone summary** — Pure read-only aggregation of externally supplied fixed score-zone owner IDs. It reports red/blue/neutral zone counts and shares; it does not inspect unit positions, assign zones, rebalance units or affect simulation behaviour.
 
-### Phase 6 — Leader Visuals
-- [ ] **Leader Visuals** — Crown ring and optional command radius in debug mode
+### Phase 6 — Visualisation and inspection (planned)
+
+- [ ] **6A Architecture audit** — Trace renderer/inspector data flow, identity sources, lifecycle and read-only boundaries; document the design and Mermaid flow.
+- [ ] **6B Cosmetic identity markers** — Distinguish the current leader and show team/company identity without tactical overlays.
+- [ ] **6C Company inspector** — Show factual team, company ID, leader identity, assigned/alive counts and leader-present/vacant status.
+- [ ] **6D Non-tactical debug panel** — Show membership/lifecycle integrity and aggregate simulation status only.
+- [ ] **6E Browser/performance validation** — Test identity, leader replacement, reset, inspector accuracy and enabled/disabled render overhead.
+- [ ] **6F Documentation and final review** — Reconcile diagrams/JSDoc and run exact-head quality gates.
+
+Excluded from this scope: commander-vision overlays, tactical routes, flank indicators, command-objective arrows and displays explaining tactical manoeuvres.
 
 ### Stage 7 — Full simulation validation (release gate)
 

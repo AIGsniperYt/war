@@ -1,6 +1,6 @@
 # Stage 4 — Company Intellect and Command AI
 
-**Status:** Stage 4B implementation is complete on PR #6. Stage 4C verification is in progress. Do not treat Stage 4 as complete until the full verification gate in Section 9 passes.
+**Status:** Stage 4B implementation is present on PR #6. The bounded 4C-S lifecycle/data-integrity subset is implemented and covered by tests. The original command-policy verification is not claimed complete by this re-scoped milestone.
 **Branch:** `docs/stage-0-architecture-audit`
 **Implementation scope:** `src/sim/companyCommands.js`, `src/sim/companySectors.js`, `src/sim/companyMovement.js`, `src/sim/companyLeadership.js`, `src/sim/state.js`, and `src/sim/constants.js`.
 
@@ -124,16 +124,24 @@ All new arrays are initialised with WorldState and cleared by `clearCompanyAssig
 
 The thresholds (`55`, `34`, `36`, `28`, `72`, `80`, `0.55`, `0.45`, `0.75s`) are initial deterministic policy values. Tests establish predictable contracts, not gameplay optimality. Stage 7 must observe these behaviours across minimum, normal, maximum and unequal deployments before tuning. Do not change benchmark limits to make the implementation pass.
 
-## 9. Stage 4C verification gate
+## 9. Stage 4C verification boundaries
 
-Stage 4C is the final part of Stage 4. It is complete only when the exact PR head passes:
+### 9.1 Safe lifecycle/data-integrity subset (4C-S)
 
-- [ ] Full Node unit, integration and property suites.
-- [ ] Blocking TypeScript `checkJs`, ESLint and non-mutating Prettier checks.
-- [ ] Playwright browser tests.
-- [ ] Headless 100v100, 200v200 and 500v500 benchmarks with original thresholds unchanged.
-- [ ] A code trace from leader observation through sector coordination, resolver, leader anchors, individual AI and physics.
-- [ ] A final PR diff review for stale terminology, dead code, unrelated changes and missing tests.
-- [ ] Documentation/flowchart review against the code that passed CI.
+The completed 4C-S scope is restricted to company identity and derived-state lifecycle:
 
-Stage 4 completion does not complete the entire WAR roadmap. Phase 5D.1 positional gap detection remains future work; Stage 6 visualisation and Stage 7 full simulation validation remain outstanding.
+- Company IDs and leader arrays are team-local; identical local IDs on opposing teams are independent.
+- Leader replacement selects a living member of the same team and company.
+- Replacement does not rewrite the original company ID or stable member slot.
+- An empty company retains its identity and has leader index `-1`.
+- A non-leader casualty does not change the stored company leader.
+- Deployment removal invalidates index-based company/formation/target references before those indices can become stale.
+- Deployment restore, assignment clear and full simulation clear reset derived company metadata.
+
+The lifecycle evidence is in `tests/ai/companyLifecycle.test.js`. The 4C-S scope does not assert command-selection quality, command timing, objective choice, tactical movement, target selection or combat effectiveness.
+
+### 9.2 Verification status of the original 4C scope
+
+The former full 4C gate also asked for a cross-component trace from leader observation through command policy, sector coordination, objective resolution and movement consumers. That is not part of the completed 4C-S lifecycle subset. The original tactical-policy verification is therefore **not marked complete** here. No policy thresholds or tactical behaviours are tuned or certified by this document.
+
+The repository-wide CI suite remains required for the current PR head. A successful lifecycle test run does not, by itself, certify the excluded command-policy scope or complete Stage 4 as originally conceived.

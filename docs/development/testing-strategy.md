@@ -19,7 +19,7 @@
 - Property-test failures must report enough input context to reproduce the case.
 - Performance thresholds are not test-tuning knobs; compare measured behaviour to the unchanged project thresholds.
 
-## Stage 4 command-policy coverage
+## Existing Stage 4 command-policy test inventory (not the 4C-S acceptance scope)
 
 The command suite should cover:
 - all four modes and all intellect boundaries;
@@ -47,6 +47,25 @@ flowchart TD
 ```
 
 For movement priority assertions, verify temporary support/return/reserve orders, valid individual targets, strategic gradients, urgent close-threat response, formation/cohesion and separation continue to operate at their intended priorities.
+
+## Safe Stage 4C-S lifecycle verification
+
+The bounded lifecycle gate covers:
+- team-local company IDs and leader references;
+- same-team/same-company leader promotion and preservation of stable member identity;
+- empty-company state and non-leader casualty behaviour;
+- deployment-time swap-removal invalidation;
+- reset, reassignment and clear operations removing stale derived company metadata.
+
+These tests are data-integrity checks only. They do not test or certify tactical command decisions or movement.
+
+## Stage 5D.1-R report-only scoring-zone summary
+
+Test the pure score-zone ownership summariser with red, blue and neutral owner IDs; empty input; typed-array input; invalid owner values; and input immutability. The helper must not read WorldState, coordinates, soldier membership or opponent observations, and must have no simulation consumer.
+
+## Stage 6 browser and rendering plan
+
+The presentation-only stage should test leader/company identity, correct inspector values, leader replacement, reset/clear, debug-panel toggling and read-only behaviour. Record render/frame-time and memory overhead with the optional presentation layer enabled and disabled. No tests for vision, routes, flank indicators or tactical-decision explanation are included.
 
 ## Full release matrix
 

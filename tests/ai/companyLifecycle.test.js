@@ -343,3 +343,61 @@ test('lifecycle: deployment restore and clear reset both company and formation l
   assert.ok(state.blueCompanyLeader.every(value => value === -1));
   assert.ok(state.formationLeader.every(value => value === -1));
 });
+
+
+test('4C-S: clearing company assignments resets derived identity and inspection state idempotently', () => {
+  const state = new WorldState(4);
+  const red = state.addSoldier(-10, 0, TEAM_RED, 0);
+  const blue = state.addSoldier(10, 0, TEAM_BLUE, Math.PI);
+
+  state.redCompanyCount = 1;
+  state.blueCompanyCount = 1;
+  state.companyId[red] = 0;
+  state.companyId[blue] = 0;
+  state.companySlot[red] = 0;
+  state.companySlot[blue] = 0;
+  state.redCompanyLeader[0] = red;
+  state.blueCompanyLeader[0] = blue;
+  state.redCompanyCommandIntent[0] = 2;
+  state.blueCompanyCommandIntent[0] = 1;
+  state.redCompanyCommandLeader[0] = red;
+  state.blueCompanyCommandLeader[0] = blue;
+  state.redCompanyObservationAge[0] = 0.5;
+  state.blueCompanyObservationValid[0] = 1;
+  state.redCompanySectorOwner[0] = 0;
+  state.blueCompanySectorOwner[0] = 0;
+  state.redCompanySectorNeed[0] = 10;
+  state.blueCompanySubunitSupportSector[0] = 0;
+  state.redCompanyCommandObjectiveX[0] = 40;
+  state.blueCompanySectorObjectiveValid[0] = 1;
+  state.redCompanyLeaderAnchorValid[0] = 1;
+  state.companyLeaderStationValid[0] = 1;
+  state.companySectorCoordinationTimer = 0.5;
+
+  state.clearCompanyAssignments();
+  state.clearCompanyAssignments();
+
+  assert.equal(state.redCompanyCount, 0);
+  assert.equal(state.blueCompanyCount, 0);
+  assert.equal(state.companyId[red], -1);
+  assert.equal(state.companyId[blue], -1);
+  assert.equal(state.companySlot[red], -1);
+  assert.equal(state.companySlot[blue], -1);
+  assert.equal(state.redCompanyLeader[0], -1);
+  assert.equal(state.blueCompanyLeader[0], -1);
+  assert.equal(state.redCompanyCommandIntent[0], 0);
+  assert.equal(state.blueCompanyCommandIntent[0], 0);
+  assert.equal(state.redCompanyCommandLeader[0], -1);
+  assert.equal(state.blueCompanyCommandLeader[0], -1);
+  assert.equal(state.redCompanyObservationAge[0], 0);
+  assert.equal(state.blueCompanyObservationValid[0], 0);
+  assert.equal(state.redCompanySectorOwner[0], -1);
+  assert.equal(state.blueCompanySectorOwner[0], -1);
+  assert.equal(state.redCompanySectorNeed[0], 0);
+  assert.equal(state.blueCompanySubunitSupportSector[0], -1);
+  assert.equal(state.redCompanyCommandObjectiveX[0], 0);
+  assert.equal(state.blueCompanySectorObjectiveValid[0], 0);
+  assert.equal(state.redCompanyLeaderAnchorValid[0], 0);
+  assert.equal(state.companyLeaderStationValid[0], 0);
+  assert.equal(state.companySectorCoordinationTimer, 0);
+});
