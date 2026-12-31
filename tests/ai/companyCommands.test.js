@@ -10,6 +10,8 @@ import { canSee } from '../../src/sim/perception.js';
 import {
   TEAM_RED,
   TEAM_BLUE,
+  ARCHETYPE_SKIRMISHER,
+  ARCHETYPE_INFANTRY,
   INTELLECT_MID,
   INTELLECT_HIGH,
   COMPANY_COMMAND_NONE,
@@ -18,6 +20,9 @@ import {
   COMPANY_COMMAND_FLANK,
   COMPANY_COMMAND_UPDATE_INTERVAL,
   COMPANY_FLANK_OFFSET,
+  COMPANY_FLANKER_SLOT_PERIOD,
+  COMPANY_FLANKER_SLOT_PHASE,
+  COMPANY_FLANKER_ROUTE_OFFSET,
   COMPANY_STEER_WEIGHT,
   COMPANY_OBJECTIVE_ARRIVAL_RADIUS,
 } from '../../src/sim/constants.js';
@@ -268,6 +273,130 @@ test('company command decisions are deterministic and do not directly modify sol
   assert.deepEqual(first.moveY, first.beforeY);
 });
 
+
+test('Phase 5C: only the selected skirmisher slot receives a perpendicular flank waypoint', () => {
+  const state = new WorldState(8);
+  const leader = state.addSoldier(0, 0, TEAM_RED, 0);
+  const selected = state.addSoldier(0, 20, TEAM_RED, 0, 0, ARCHETYPE_SKIRMISHER);
+  const unselected = state.addSoldier(0, 20, TEAM_RED, 0, 0, ARCHETYPE_SKIRMISHER);
+  const infantry = state.addSoldier(0, 20, TEAM_RED, 0, 0, ARCHETYPE_INFANTRY);
+  state.redCompanyCount = 1;
+  for (const [soldier, slot] of [[leader, 0], [selected, 2], [unselected, 3], [infantry, 6]]) {
+    state.companyId[soldier] = 0;
+    state.companySlot[soldier] = slot;
+  }
+  state.redCompanyLeader[0] = leader;
+  state.redCompanyCommandLeader[0] = leader;
+  state.redCompanyCommandIntent[0] = COMPANY_COMMAND_FLANK;
+  state.redCompanyObjectiveX[0] = 100;
+  state.redCompanyFlankDirY[0] = 1;
+  const routed = applyCompanySteer(state, selected, 0, 0, true);
+  const regularSkirmisher = applyCompanySteer(state, unselected, 0, 0, true);
+  const regularInfantry = applyCompanySteer(state, infantry, 0, 0, true);
+  assert.equal(COMPANY_FLANKER_SLOT_PERIOD, 4);
+  assert.equal(COMPANY_FLANKER_SLOT_PHASE, 2);
+  assert.ok(routed.steerX > 0);
+  assert.ok(routed.steerY > 0, 'selected skirmisher takes the upper perpendicular lane');
+  assert.ok(regularSkirmisher.steerY < 0, 'unselected skirmisher follows the base company objective');
+  assert.ok(regularInfantry.steerY < 0, 'infantry is not assigned a skirmisher route');
+  assert.ok(Math.abs(routed.steerY) > Math.abs(regularSkirmisher.steerY));
+  assert.equal(COMPANY_FLANKER_ROUTE_OFFSET, 48);
+});
+
+test('Phase 5C: selected skirmisher slots alternate between perpendicular lanes deterministically', () => {
+  const state = new WorldState(8);
+  const leader = state.addSoldier(0, 0, TEAM_RED, 0);
+  const upperLane = state.addSoldier(0, 20, TEAM_RED, 0, 0, ARCHETYPE_SKIRMISHER);
+  const lowerLane = state.addSoldier(0, 20, TEAM_RED, 0, 0, ARCHETYPE_SKIRMISHER);
+  state.redCompanyCount = 1;
+  state.companyId[leader] = 0;
+  state.companySlot[leader] = 0;
+  state.companyId[upperLane] = 0;
+  state.companySlot[upperLane] = 2;
+  state.companyId[lowerLane] = 0;
+  state.companySlot[lowerLane] = 6;
+  state.redCompanyLeader[0] = leader;
+  state.redCompanyCommandLeader[0] = leader;
+  state.redCompanyCommandIntent[0] = COMPANY_COMMAND_FLANK;
+  state.redCompanyObjectiveX[0] = 100;
+  state.redCompanyFlankDirY[0] = 1;
+  const first = applyCompanySteer(state, upperLane, 0, 0, true);
+  const second = applyCompanySteer(state, lowerLane, 0, 0, true);
+  assert.ok(first.steerY > 0);
+  assert.ok(second.steerY < 0);
+});
+
+test('Phase 5C: red and blue skirmisher routes are team-local and mirrored', () => {
+  const state = new WorldState(8);
+  const redLeader = state.addSoldier(0, 0, TEAM_RED, 0);
+  const redSkirmisher = state.addSoldier(0, 20, TEAM_RED, 0, 0, ARCHETYPE_SKIRMISHER);
+  const blueLeader = state.addSoldier(0, 0, TEAM_BLUE, Math.PI);
+  const blueSkirmisher = state.addSoldier(0, 20, TEAM_BLUE, Math.PI, 0, ARCHETYPE_SKIRMISHER);
+  state.redCompanyCount = 1;
+  state.blueCompanyCount = 1;
+  for (const [soldier, slot] of [[redLeader, 0], [redSkirmisher, 2], [blueLeader, 0], [blueSkirmisher, 2]]) {
+    state.companyId[soldier] = 0;
+    state.companySlot[soldier] = slot;
+  }
+  state.redCompanyLeader[0] = redLeader;
+  state.blueCompanyLeader[0] = blueLeader;
+  state.redCompanyCommandLeader[0] = redLeader;
+  state.blueCompanyCommandLeader[0] = blueLeader;
+  state.redCompanyCommandIntent[0] = COMPANY_COMMAND_FLANK;
+  state.blueCompanyCommandIntent[0] = COMPANY_COMMAND_FLANK;
+  state.redCompanyObjectiveX[0] = 100;
+  state.blueCompanyObjectiveX[0] = -100;
+  state.redCompanyFlankDirY[0] = 1;
+  state.blueCompanyFlankDirY[0] = 1;
+  const redRoute = applyCompanySteer(state, redSkirmisher, 0, 0, true);
+  const blueRoute = applyCompanySteer(state, blueSkirmisher, 0, 0, true);
+  assert.ok(redRoute.steerX > 0);
+  assert.ok(blueRoute.steerX < 0);
+  assert.ok(Math.abs(redRoute.steerY - blueRoute.steerY) < 1e-6);
+});
+
+test('Phase 5C: non-Flank commands never activate skirmisher routes', () => {
+  const state = new WorldState(4);
+  const leader = state.addSoldier(0, 0, TEAM_RED, 0);
+  const skirmisher = state.addSoldier(0, 20, TEAM_RED, 0, 0, ARCHETYPE_SKIRMISHER);
+  state.redCompanyCount = 1;
+  state.companyId[leader] = 0;
+  state.companySlot[leader] = 0;
+  state.companyId[skirmisher] = 0;
+  state.companySlot[skirmisher] = 2;
+  state.redCompanyLeader[0] = leader;
+  state.redCompanyCommandLeader[0] = leader;
+  state.redCompanyCommandIntent[0] = COMPANY_COMMAND_ADVANCE;
+  state.redCompanyObjectiveX[0] = 100;
+  state.redCompanyFlankDirY[0] = 1;
+  const result = applyCompanySteer(state, skirmisher, 0, 0, true);
+  assert.ok(result.steerY < 0, 'skirmisher follows the Advance objective directly');
+});
+
+test('Phase 5C: flank direction is persisted by command decisions and cleared on reset', () => {
+  const state = new WorldState(8);
+  state.addSoldier(-80, 0, TEAM_RED, 0);
+  state.addSoldier(-100, -10, TEAM_RED, 0);
+  state.addSoldier(70, 0, TEAM_BLUE, Math.PI);
+  state.addSoldier(80, 20, TEAM_BLUE, Math.PI);
+  const sim = new Simulation(state);
+  sim.startBattle();
+  const leader = state.redCompanyLeader[0];
+  state.intellect[leader] = 200;
+  sim.spatial.rebuild(state);
+  updateCompanyCommands(state, sim.spatial, 1 / 60);
+  const flankDirX = state.redCompanyFlankDirX[0];
+  const flankDirY = state.redCompanyFlankDirY[0];
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
+  assert.ok(Math.abs(Math.hypot(flankDirX, flankDirY) - 1) < 1e-6);
+  assert.ok(Math.abs(state.redCompanyObjectiveX[0] - (75 + flankDirX * COMPANY_FLANK_OFFSET)) < 1e-4);
+  assert.ok(Math.abs(state.redCompanyObjectiveY[0] - (10 + flankDirY * COMPANY_FLANK_OFFSET)) < 1e-4);
+  sim.resetToDeployment();
+  assert.equal(state.redCompanyFlankDirX[0], 0);
+  assert.equal(state.redCompanyFlankDirY[0], 0);
+  assert.equal(state.blueCompanyFlankDirX[0], 0);
+  assert.equal(state.blueCompanyFlankDirY[0], 0);
+});
 test('Phase 5A: target-free members follow company objectives even with nearby allies', () => {
   const state = new WorldState(8);
   const redA = state.addSoldier(-200, -10, TEAM_RED, 0);
