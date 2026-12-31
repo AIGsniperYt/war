@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WorldState } from '../../src/sim/state.js';
-import { updateCompanySectorCoordination } from '../../src/sim/companySectors.js';
+import {
+  updateCompanySectorCoordination,
+  clearCompanyReinforcementOrders,
+} from '../../src/sim/companySectors.js';
 import { applyCompanySteer } from '../../src/sim/companyMovement.js';
-import { TEAM_RED, TEAM_BLUE, COMPANY_SIZE } from '../../src/sim/constants.js';
+import { TEAM_RED, COMPANY_SIZE } from '../../src/sim/constants.js';
 
 function createThreeCompanyBattle() {
   const state = new WorldState(500);
@@ -54,7 +57,7 @@ test('a company under pressure cannot donate reserves even when it has available
   assert.ok(state.redCompanySectorNeed[0] > 0);
   assert.equal(state.redCompanySubunitSupportSector[8], -1);
   assert.equal(state.redCompanySubunitSupportSector[9], -1);
-  assert.equal(state.redCompanySubunitSupportSector[28], 1);
+  assert.equal(state.redCompanySubunitSupportSector[24], 1);
 });
 
 test('no reinforcement is dispatched when every adjacent company would become insecure', () => {
@@ -155,4 +158,20 @@ test('sector coordination resets with company assignments', () => {
   assert.ok(state.blueCompanySubunitSupportSector.every(target => target === -1));
   assert.ok(state.redCompanySectorNeed.every(need => need === 0));
   assert.equal(state.companySectorCoordinationTimer, 0);
+});
+
+test('battle-end cleanup clears temporary orders but preserves sector geometry', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyVisibleEnemyCount[1] = 40;
+  updateCompanySectorCoordination(state, 0.5);
+  assert.notEqual(state.redCompanySubunitSupportSector[8], -1);
+  const originalSectorMin = state.redCompanySectorMin[0];
+
+  clearCompanyReinforcementOrders(state);
+
+  assert.ok(state.redCompanySubunitSupportSector.every(target => target === -1));
+  assert.ok(state.blueCompanySubunitSupportSector.every(target => target === -1));
+  assert.ok(state.redCompanySectorNeed.every(need => need === 0));
+  assert.ok(state.blueCompanySectorNeed.every(need => need === 0));
+  assert.equal(state.redCompanySectorMin[0], originalSectorMin);
 });

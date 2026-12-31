@@ -54,7 +54,10 @@ import { WorldState } from './state.js';
 import { updateAI, assignFormations } from './ai.js';
 import { updateCompanyCommands } from './companyCommands.js';
 import { updateCompanyLeaderAnchors } from './companyLeadership.js';
-import { updateCompanySectorCoordination } from './companySectors.js';
+import {
+  updateCompanySectorCoordination,
+  clearCompanyReinforcementOrders,
+} from './companySectors.js';
 import { updateCombat } from './combat.js';
 import { updatePhysics } from './physics.js';
 import { worldToGridIndex } from './grid.js';
@@ -248,6 +251,10 @@ export class Simulation {
     }
 
     if (s.phase === PHASE_ENDED) {
+      // Preserve sector geometry for inspection, but clear all temporary
+      // detachments and requests once the battle is complete.
+      clearCompanyReinforcementOrders(s);
+
       // Soldiers validate ordinary target references in their next AI tick.
       // If this is the final tick, clear references once before exposing the
       // completed battle state to inspectors, tests, and replay consumers.

@@ -453,9 +453,9 @@ export class WorldState {
   }
 
   /**
-   * Clear all battle-local company membership, leadership, and intellect data.
-   * Deployment snapshots intentionally omit these values; the next battle
-   * rebuilds them from the restored soldier deployment.
+   * Clear company membership, sector ownership and geometry, reinforcement
+   * orders, command state, leadership and intellect. Deployment snapshots
+   * omit these derived values; the next battle rebuilds them from deployment.
    */
   clearCompanyAssignments() {
     this.companyId.fill(-1);

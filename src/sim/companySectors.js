@@ -432,6 +432,7 @@ export function applyCompanySectorSteer(
   const expanded = red ? state.redCompanySectorExpanded : state.blueCompanySectorExpanded;
   const axisX = state.companySectorAxisX[team];
   const axisY = state.companySectorAxisY[team];
+  const sectorCount = red ? state.redCompanyCount : state.blueCompanyCount;
   const sectorId = order.sectorId;
   if (sectorId < 0 || sectorId >= min.length) return out;
 
@@ -459,23 +460,46 @@ export function applyCompanySectorSteer(
     }
   }
 
-  const projection = state.x[soldier] * axisX + state.y[soldier] * axisY;
-  const lower = min[sectorId];
-  const upper = max[sectorId];
-  const margin = Math.min(COMPANY_SECTOR_BOUNDARY_MARGIN, Math.max(0, (upper - lower) * 0.2));
-  const innerLower = lower + margin;
-  const innerUpper = upper - margin;
-  let correction = 0;
-  if (projection < innerLower) correction = innerLower - projection;
-  else if (projection > innerUpper) correction = innerUpper - projection;
-  if (correction !== 0) {
-    const weight =
-      COMPANY_SECTOR_STEER_WEIGHT *
-      Math.min(1, Math.abs(correction) / COMPANY_SECTOR_BOUNDARY_MARGIN);
-    out.steerX += axisX * Math.sign(correction) * weight;
-    out.steerY += axisY * Math.sign(correction) * weight;
+  // A single company has no neighbouring sector boundary to maintain.
+  // Its members must retain the normal central-objective fallback.
+  if (sectorCount > 1) {
+    const projection = state.x[soldier] * axisX + state.y[soldier] * axisY;
+    const lower = min[sectorId];
+    const upper = max[sectorId];
+    const margin = Math.min(
+      COMPANY_SECTOR_BOUNDARY_MARGIN,
+      Math.max(0, (upper - lower) * 0.2)
+    );
+    const innerLower = lower + margin;
+    const innerUpper = upper - margin;
+    let correction = 0;
+    if (projection < innerLower) correction = innerLower - projection;
+    else if (projection > innerUpper) correction = innerUpper - projection;
+    if (correction !== 0) {
+      const weight =
+        (COMPANY_SECTOR_STEER_WEIGHT *
+          Math.min(1, Math.abs(correction) / COMPANY_SECTOR_BOUNDARY_MARGIN));
+      out.steerX += axisX * Math.sign(correction) * weight;
+      out.steerY += axisY * Math.sign(correction) * weight;
+    }
   }
   return out;
+}
+
+/**
+ * Clear temporary reinforcement assignments when a battle has ended.
+ * Keep sector geometry and ownership available for post-battle inspection.
+ *
+ * @param {WorldState} state
+ */
+export function clearCompanyReinforcementOrders(state) {
+  state.redCompanySubunitSupportSector.fill(-1);
+  state.blueCompanySubunitSupportSector.fill(-1);
+  state.redCompanySectorNeed.fill(0);
+  state.blueCompanySectorNeed.fill(0);
+  state.redCompanySectorStableTicks.fill(0);
+  state.blueCompanySectorStableTicks.fill(0);
+  state.companySectorCoordinationTimer = 0;
 }
 
 /**
