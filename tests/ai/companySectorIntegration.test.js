@@ -348,3 +348,27 @@ test('company assignment clear resets sector owner and coverage metadata', () =>
   assert.ok(state.redCompanySectorCoverageCount.every(count => count === 0));
   assert.ok(state.blueCompanySectorCoverageCount.every(count => count === 0));
 });
+
+test('an expanded sector cannot donate based only on its original company size', () => {
+  const state = createBattle();
+  eliminateCompany(state, TEAM_RED, 0);
+  eliminateCompany(state, TEAM_RED, 1);
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorOwner[0], 2);
+  assert.equal(state.redCompanySectorOwner[1], 2);
+  assert.equal(state.redCompanySectorCoverageCount[2], 300);
+  assert.equal(state.redCompanySectorAssignedCount[2], 100);
+
+  setCompanyMorale(state, 4, 0.2);
+  state.redCompanyVisibleEnemyCount[3] = 40;
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[3], 10);
+  assert.equal(
+    state.redCompanySubunitSupportSector[orderIndex(2, 8)],
+    -1,
+    'the expanded owner keeps its reserve because 100 living members cannot safely cover 300 responsibility units'
+  );
+  assert.equal(state.redCompanySubunitSupportSector[orderIndex(2, 9)], -1);
+});

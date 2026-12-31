@@ -117,6 +117,10 @@ function teamData(state, team) {
   };
 }
 
+function sectorResponsibilityCount(data, companyId) {
+  return Math.max(data.assigned[companyId], data.coverage[companyId] || 0);
+}
+
 function reserveStartFor(assignedCount) {
   const subunitCount = Math.ceil(assignedCount / COMPANY_SUBUNIT_SIZE);
   if (subunitCount <= 1) return subunitCount;
@@ -212,9 +216,9 @@ function updateTeamMeasurements(state, data, maxCompanies) {
     const losingGround =
       data.retreating[companyId] !== 0 ||
       data.stagnant[companyId] >= COMPANY_SECTOR_STAGNANT_INTERVALS;
+    const responsibility = sectorResponsibilityCount(data, companyId);
     const understrength =
-      data.assigned[companyId] > 0 &&
-      alive <= data.assigned[companyId] * COMPANY_SECTOR_UNDERSTRENGTH_RATIO;
+      responsibility > 0 && alive <= responsibility * COMPANY_SECTOR_UNDERSTRENGTH_RATIO;
     const rawNeed =
       visibleEnemies >= COMPANY_SECTOR_MIN_VISIBLE_ENEMIES &&
       (outnumbered || heavilyEngaged || moraleLow || losingGround || understrength);
@@ -303,7 +307,7 @@ function absorbEliminatedSectors(data) {
       const margin =
         data.alive[candidate] -
         data.visible[candidate] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER -
-        data.assigned[candidate] * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO;
+        sectorResponsibilityCount(data, candidate) * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO;
       if (
         margin > bestMargin ||
         (margin === bestMargin && (bestOwner < 0 || candidate < bestOwner))
@@ -603,7 +607,7 @@ function canDonate(data, donorId, cohortSize, committed) {
   const remaining = alive - committed - cohortSize;
   const required = Math.max(
     COMPANY_SECTOR_DONOR_MIN_REMAINING,
-    data.assigned[donorId] * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO,
+    sectorResponsibilityCount(data, donorId) * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO,
     data.visible[donorId] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER
   );
   // A donor is safe only when its own sector remains adequately staffed after
@@ -885,7 +889,7 @@ export function updateCompanySectorCoordination(state, dt) {
             const remaining = donorAlive - _committed[donorKey] - cohortSize;
             const required = Math.max(
               COMPANY_SECTOR_DONOR_MIN_REMAINING,
-              data.assigned[donorId] * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO,
+              sectorResponsibilityCount(data, donorId) * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO,
               data.visible[donorId] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER
             );
             const margin = remaining - required;
