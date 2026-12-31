@@ -10,6 +10,7 @@
 import {
   TEAM_RED,
   TEAM_BLUE,
+  ARCHETYPE_SKIRMISHER,
   INTELLECT_MID,
   INTELLECT_HIGH,
   COMPANY_COMMAND_NONE,
@@ -18,6 +19,9 @@ import {
   COMPANY_COMMAND_FLANK,
   COMPANY_COMMAND_UPDATE_INTERVAL,
   COMPANY_FLANK_OFFSET,
+  COMPANY_FLANKER_SLOT_PERIOD,
+  COMPANY_FLANKER_SLOT_PHASE,
+  COMPANY_FLANKER_ROUTE_OFFSET,
   COMPANY_STEER_WEIGHT,
   COMPANY_OBJECTIVE_ARRIVAL_RADIUS,
   COMPANY_VANGUARD_SIZE,
@@ -43,10 +47,21 @@ function ensureVanguardScratch(maxCompaniesPerTeam) {
   _leaderFormationId = new Int32Array(required);
 }
 
-function clearCompanyCommand(intents, objectiveX, objectiveY, timers, commandLeaders, companyId) {
+function clearCompanyCommand(
+  intents,
+  objectiveX,
+  objectiveY,
+  flankDirX,
+  flankDirY,
+  timers,
+  commandLeaders,
+  companyId
+) {
   intents[companyId] = COMPANY_COMMAND_NONE;
   objectiveX[companyId] = 0;
   objectiveY[companyId] = 0;
+  flankDirX[companyId] = 0;
+  flankDirY[companyId] = 0;
   timers[companyId] = 0;
   commandLeaders[companyId] = -1;
 }
@@ -61,7 +76,7 @@ function clearCompanyCommand(intents, objectiveX, objectiveY, timers, commandLea
  * @param {number} enemyCx
  * @param {number} enemyCy
  * @param {number} nearestEnemy
- * @returns {{intent:number,objectiveX:number,objectiveY:number}}
+ * @returns {{intent:number,objectiveX:number,objectiveY:number,flankDirX:number,flankDirY:number}}
  */
 function chooseCommand(
   state,
@@ -73,7 +88,13 @@ function chooseCommand(
   nearestEnemy
 ) {
   if (visibleEnemyCount === 0) {
-    return { intent: COMPANY_COMMAND_ADVANCE, objectiveX: 0, objectiveY: 0 };
+    return {
+      intent: COMPANY_COMMAND_ADVANCE,
+      objectiveX: 0,
+      objectiveY: 0,
+      flankDirX: 0,
+      flankDirY: 0,
+    };
   }
 
   const intellect = state.intellect[leader];
@@ -82,6 +103,8 @@ function chooseCommand(
       intent: COMPANY_COMMAND_CHARGE,
       objectiveX: state.x[nearestEnemy],
       objectiveY: state.y[nearestEnemy],
+      flankDirX: 0,
+      flankDirY: 0,
     };
   }
   if (intellect < INTELLECT_HIGH) {
@@ -89,6 +112,8 @@ function chooseCommand(
       intent: COMPANY_COMMAND_ADVANCE,
       objectiveX: enemyCx,
       objectiveY: enemyCy,
+      flankDirX: 0,
+      flankDirY: 0,
     };
   }
 
@@ -106,10 +131,14 @@ function chooseCommand(
   const companySide = companyId % 2 === 0 ? 1 : -1;
   const teamSide = state.team[leader] === TEAM_RED ? 1 : -1;
   const side = companySide * teamSide;
+  const flankDirX = -directionY * side;
+  const flankDirY = directionX * side;
   return {
     intent: COMPANY_COMMAND_FLANK,
-    objectiveX: enemyCx - directionY * side * COMPANY_FLANK_OFFSET,
-    objectiveY: enemyCy + directionX * side * COMPANY_FLANK_OFFSET,
+    objectiveX: enemyCx + flankDirX * COMPANY_FLANK_OFFSET,
+    objectiveY: enemyCy + flankDirY * COMPANY_FLANK_OFFSET,
+    flankDirX,
+    flankDirY,
   };
 }
 
@@ -125,6 +154,8 @@ function chooseCommand(
  * @param {Uint8Array} intents
  * @param {Float32Array} objectiveX
  * @param {Float32Array} objectiveY
+ * @param {Float32Array} flankDirX
+ * @param {Float32Array} flankDirY
  * @param {Float32Array} timers
  * @param {Int32Array} commandLeaders
  */
@@ -138,6 +169,8 @@ function updateTeamCommands(
   intents,
   objectiveX,
   objectiveY,
+  flankDirX,
+  flankDirY,
   timers,
   commandLeaders
 ) {
@@ -147,6 +180,8 @@ function updateTeamCommands(
     intents.length,
     objectiveX.length,
     objectiveY.length,
+    flankDirX.length,
+    flankDirY.length,
     timers.length,
     commandLeaders.length
   );
@@ -160,7 +195,16 @@ function updateTeamCommands(
       state.team[leader] !== team ||
       state.companyId[leader] !== companyId
     ) {
-      clearCompanyCommand(intents, objectiveX, objectiveY, timers, commandLeaders, companyId);
+      clearCompanyCommand(
+        intents,
+        objectiveX,
+        objectiveY,
+        flankDirX,
+        flankDirY,
+        timers,
+        commandLeaders,
+        companyId
+      );
       continue;
     }
 
@@ -221,6 +265,8 @@ function updateTeamCommands(
     intents[companyId] = command.intent;
     objectiveX[companyId] = command.objectiveX;
     objectiveY[companyId] = command.objectiveY;
+    flankDirX[companyId] = command.flankDirX;
+    flankDirY[companyId] = command.flankDirY;
     timers[companyId] = COMPANY_COMMAND_UPDATE_INTERVAL;
     commandLeaders[companyId] = leader;
   }
@@ -246,6 +292,8 @@ export function updateCompanyCommands(state, spatial, dt) {
     state.redCompanyCommandIntent,
     state.redCompanyObjectiveX,
     state.redCompanyObjectiveY,
+    state.redCompanyFlankDirX,
+    state.redCompanyFlankDirY,
     state.redCompanyCommandTimer,
     state.redCompanyCommandLeader
   );
@@ -259,6 +307,8 @@ export function updateCompanyCommands(state, spatial, dt) {
     state.blueCompanyCommandIntent,
     state.blueCompanyObjectiveX,
     state.blueCompanyObjectiveY,
+    state.blueCompanyFlankDirX,
+    state.blueCompanyFlankDirY,
     state.blueCompanyCommandTimer,
     state.blueCompanyCommandLeader
   );
@@ -557,8 +607,30 @@ export function applyCompanySteer(
     return out;
   }
 
-  const dx = objectiveX[companyId] - state.x[soldier];
-  const dy = objectiveY[companyId] - state.y[soldier];
+  let steeringObjectiveX = objectiveX[companyId];
+  let steeringObjectiveY = objectiveY[companyId];
+  const slot = state.companySlot[soldier];
+  if (
+    intent === COMPANY_COMMAND_FLANK &&
+    state.archetype[soldier] === ARCHETYPE_SKIRMISHER &&
+    slot >= 0 &&
+    slot % COMPANY_FLANKER_SLOT_PERIOD === COMPANY_FLANKER_SLOT_PHASE
+  ) {
+    const flankDirX = isRed ? state.redCompanyFlankDirX : state.blueCompanyFlankDirX;
+    const flankDirY = isRed ? state.redCompanyFlankDirY : state.blueCompanyFlankDirY;
+    const directionX = flankDirX[companyId];
+    const directionY = flankDirY[companyId];
+    const directionLengthSq = directionX * directionX + directionY * directionY;
+    if (Number.isFinite(directionLengthSq) && directionLengthSq > 1e-12) {
+      const laneGroup = Math.floor(slot / COMPANY_FLANKER_SLOT_PERIOD);
+      const laneSide = laneGroup % 2 === 0 ? 1 : -1;
+      steeringObjectiveX += directionX * laneSide * COMPANY_FLANKER_ROUTE_OFFSET;
+      steeringObjectiveY += directionY * laneSide * COMPANY_FLANKER_ROUTE_OFFSET;
+    }
+  }
+
+  const dx = steeringObjectiveX - state.x[soldier];
+  const dy = steeringObjectiveY - state.y[soldier];
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return out;
 
   const distanceSq = dx * dx + dy * dy;
