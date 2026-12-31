@@ -39,13 +39,14 @@ import {
   FORMATION_BIAS_WEIGHT,
   FORMATION_MAX_DIST,
   COMPANY_LEADER_ARRIVAL_RADIUS,
+  COMPANY_LEADER_STEER_WEIGHT,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
 import { worldToGridCoord, worldToGridIndex } from './grid.js';
 import { formationLeaderIndex, reassignFormationLeader } from './formations.js';
 import { canSee } from './perception.js';
-import { applyCompanySteer, applyCompanyLeaderSteer } from './companyAI.js';
+import { applyCompanySteer } from './companyAI.js';
 
 const DIR_COUNT = 16;
 const DIRS = [];
@@ -58,16 +59,6 @@ const _perceive = [];
 const _allies = [];
 const _enemies = [];
 const _companySteering = { steerX: 0, steerY: 0 };
-const _companyLeaderSteering = {
-  isLeader: false,
-  steerX: 0,
-  steerY: 0,
-  anchorDx: 0,
-  anchorDy: 0,
-  anchorDistance: Infinity,
-  facingDx: 0,
-  facingDy: 0,
-};
 
 const TWO_PI = Math.PI * 2;
 const STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ =
@@ -563,9 +554,59 @@ function computeSteering(state, i, input) {
   } = input;
   const state_i = state; // alias for closure
 
-  const leaderSteering = applyCompanyLeaderSteer(state, i, 0, 0, _companyLeaderSteering);
-  const isCompanyLeader = leaderSteering.isLeader;
-  const leaderAnchorDistance = leaderSteering.anchorDistance;
+  let isCompanyLeader = false;
+  let leaderAnchorDistance = Infinity;
+  let leaderSteerX = 0;
+  let leaderSteerY = 0;
+  let leaderFacingX = 0;
+  let leaderFacingY = 0;
+  const companyIndex = state.companyId[i];
+  if (companyIndex >= 0 && companyIndex < state.maxCompaniesPerTeam) {
+    const isRedTeam = state.team[i] === TEAM_RED;
+    const companyLeaders = isRedTeam ? state.redCompanyLeader : state.blueCompanyLeader;
+    if (companyLeaders[companyIndex] === i) {
+      const commandLeaders = isRedTeam
+        ? state.redCompanyCommandLeader
+        : state.blueCompanyCommandLeader;
+      const anchorValid = isRedTeam
+        ? state.redCompanyLeaderAnchorValid
+        : state.blueCompanyLeaderAnchorValid;
+      if (commandLeaders[companyIndex] === i && anchorValid[companyIndex]) {
+        const anchorX = isRedTeam
+          ? state.redCompanyLeaderAnchorX[companyIndex]
+          : state.blueCompanyLeaderAnchorX[companyIndex];
+        const anchorY = isRedTeam
+          ? state.redCompanyLeaderAnchorY[companyIndex]
+          : state.blueCompanyLeaderAnchorY[companyIndex];
+        const dx = anchorX - state.x[i];
+        const dy = anchorY - state.y[i];
+        if (Number.isFinite(dx) && Number.isFinite(dy)) {
+          leaderAnchorDistance = Math.hypot(dx, dy);
+          isCompanyLeader = true;
+          if (leaderAnchorDistance > 1e-6) {
+            const taper = Math.min(1, leaderAnchorDistance / COMPANY_LEADER_ARRIVAL_RADIUS);
+            const weight = (COMPANY_LEADER_STEER_WEIGHT * taper) / leaderAnchorDistance;
+            leaderSteerX = dx * weight;
+            leaderSteerY = dy * weight;
+          }
+          if (!hasTarget) {
+            const objectiveX = isRedTeam
+              ? state.redCompanyObjectiveX[companyIndex]
+              : state.blueCompanyObjectiveX[companyIndex];
+            const objectiveY = isRedTeam
+              ? state.redCompanyObjectiveY[companyIndex]
+              : state.blueCompanyObjectiveY[companyIndex];
+            leaderFacingX = objectiveX - state.x[i];
+            leaderFacingY = objectiveY - state.y[i];
+            if (leaderFacingX * leaderFacingX + leaderFacingY * leaderFacingY <= 1e-12) {
+              leaderFacingX = isRedTeam ? 1 : -1;
+              leaderFacingY = 0;
+            }
+          }
+        }
+      }
+    }
+  }
 
   let steerX = 0,
     steerY = 0;
@@ -579,8 +620,8 @@ function computeSteering(state, i, input) {
   if (isCompanyLeader) {
     // Hold a station behind the vanguard instead of chasing a distant enemy.
     // The target remains available for normal perception and tactical actions.
-    steerX = leaderSteering.steerX;
-    steerY = leaderSteering.steerY;
+    steerX = leaderSteerX;
+    steerY = leaderSteerY;
   } else if (hasTarget) {
     const toTargetN = tdist > 1e-6 ? { x: tx / tdist, y: ty / tdist } : { x: 0, y: 0 };
     const desiredDist = 16;
@@ -722,8 +763,8 @@ function computeSteering(state, i, input) {
     moveMag = Math.min(1, Math.hypot(steerX, steerY));
     if (hasTarget) {
       state.desiredFacing[i] = Math.atan2(ty, tx);
-    } else if (Math.hypot(leaderSteering.facingDx, leaderSteering.facingDy) > 1e-6) {
-      state.desiredFacing[i] = Math.atan2(leaderSteering.facingDy, leaderSteering.facingDx);
+    } else if (leaderFacingX !== 0 || leaderFacingY !== 0) {
+      state.desiredFacing[i] = Math.atan2(leaderFacingY, leaderFacingX);
     } else {
       state.desiredFacing[i] = state.facing[i];
     }
