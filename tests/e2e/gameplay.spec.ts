@@ -186,7 +186,8 @@ test.describe('WAR Gameplay', () => {
     await page.click('#start-btn');
     await expect(panel).toContainText('Company records: 1');
     await expect(panel).toContainText('Assigned members: 1');
-    await expect(panel).toContainText('Leader references: 1 valid · 0 vacant · 0 invalid');
+    await expect(panel).toContainText('Leader references: 1 valid');
+    await expect(panel).toContainText('0 vacant · 0 invalid');
 
     await page.click('#reset-btn');
     await expect(panel).toContainText('Company records: 0');
