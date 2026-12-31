@@ -331,7 +331,12 @@ export function updateCompanyLeaderAnchors(state) {
 
     const key = (team === TEAM_BLUE ? maxCompanies : 0) + companyId;
     const leaderFormationId = _leaderFormationId[key];
-    if (leaderFormationId === -2 || i === (team === TEAM_RED ? state.redCompanyLeader : state.blueCompanyLeader)[companyId]) {
+    const companyLeaders =
+      team === TEAM_RED ? state.redCompanyLeader : state.blueCompanyLeader;
+    if (
+      leaderFormationId === -2 ||
+      i === companyLeaders[companyId]
+    ) {
       continue;
     }
     if (leaderFormationId >= 0 && state.formationId[i] === leaderFormationId) continue;
@@ -350,9 +355,19 @@ export function updateCompanyLeaderAnchors(state) {
     const objectiveY = isRed ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
     const anchorX = isRed ? state.redCompanyLeaderAnchorX : state.blueCompanyLeaderAnchorX;
     const anchorY = isRed ? state.redCompanyLeaderAnchorY : state.blueCompanyLeaderAnchorY;
-    const anchorValid = isRed ? state.redCompanyLeaderAnchorValid : state.blueCompanyLeaderAnchorValid;
+    const anchorValid = isRed
+      ? state.redCompanyLeaderAnchorValid
+      : state.blueCompanyLeaderAnchorValid;
     const teamOffset = isRed ? 0 : maxCompanies;
-    const limit = Math.min(companyCount, leaders.length, commandLeaders.length, intents.length, anchorX.length, anchorY.length, anchorValid.length);
+    const limit = Math.min(
+      companyCount,
+      leaders.length,
+      commandLeaders.length,
+      intents.length,
+      anchorX.length,
+      anchorY.length,
+      anchorValid.length
+    );
 
     for (let companyId = 0; companyId < limit; companyId++) {
       const leader = leaders[companyId];
@@ -446,12 +461,18 @@ export function applyCompanyLeaderSteer(
   const commandLeaders = isRed ? state.redCompanyCommandLeader : state.blueCompanyCommandLeader;
   const anchorX = isRed ? state.redCompanyLeaderAnchorX : state.blueCompanyLeaderAnchorX;
   const anchorY = isRed ? state.redCompanyLeaderAnchorY : state.blueCompanyLeaderAnchorY;
-  const anchorValid = isRed ? state.redCompanyLeaderAnchorValid : state.blueCompanyLeaderAnchorValid;
+  const anchorValid = isRed
+    ? state.redCompanyLeaderAnchorValid
+    : state.blueCompanyLeaderAnchorValid;
   const objectiveX = isRed ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
   const objectiveY = isRed ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
 
   // The issuing-leader check prevents reuse of an anchor after a late-tick promotion.
-  if (leaders[companyId] !== soldier || commandLeaders[companyId] !== soldier || !anchorValid[companyId]) {
+  if (
+    leaders[companyId] !== soldier ||
+    commandLeaders[companyId] !== soldier ||
+    !anchorValid[companyId]
+  ) {
     return out;
   }
 
