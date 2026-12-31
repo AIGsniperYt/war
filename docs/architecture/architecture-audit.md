@@ -137,7 +137,7 @@ Severity is based on impact on the requested movement/company feature, not on ge
 | ID | Severity | Finding | Evidence / consequence / current status |
 |---|---|---|---|
 | F-01 | **Blocker** | Company assignment was not wired into battle startup. | **Resolved in Stage 2:** `Simulation.startBattle()` now invokes `assignCompanies()` after formation assignment and before the first simulation tick. |
-| F-02 | **Blocker** | Company data was not consumed by the AI. | **Resolved in Phase 5A for movement:** `companyAI.js` supplies a validated team-local objective influence to every target-free member, including members with nearby allies. Valid individual targets remain dominant; formation bias and threat scoring continue afterwards. **Still outstanding:** leader positioning, deterministic skirmisher routes and company-sector coordination (Phases 5B–5D). |
+| F-02 | **Blocker** | Company data was not consumed by the AI. | **Resolved in Phase 5A for movement:** `companyAI.js` supplies a validated team-local objective influence to every target-free member, including members with nearby allies. Valid individual targets remain dominant; formation bias and threat scoring continue afterwards. **Still outstanding:** deterministic skirmisher routes and company-sector coordination (Phases 5C–5D). |
 | F-03 | **High** | Strategic movement was disabled when a soldier had neither a target nor nearby allies. | Original defect: `computeSteering()` computed a steering direction but set `moveMag = 0`. **Resolved in Stage 1C:** isolated soldiers receive a deterministic central-objective fallback when no strategic gradient exists; zero steering no longer creates arbitrary movement. |
 | F-04 | **High** | Strategic grid writer and reader used different coordinate origins. | Original defect: strategic reads and writes could address different cells. **Resolved in Stage 1A:** shared centred conversion is used for strategic reads and writes. |
 | F-05 | **High** | Threat grids did not cover negative world coordinates. | Original defect: negative-space threat writes were omitted. **Resolved in Stage 1A:** threat writes and samples use the shared centred mapping; out-of-grid candidate directions remain eligible. |
@@ -489,6 +489,21 @@ flowchart TD
 
 **Regression coverage:** `tests/ai/companyCommands.test.js` verifies that members with nearby allies receive company steering, valid individual targets take priority, red and blue local company IDs use independent objectives, steering tapers at the objective, isolated central fallback is not duplicated, and stale/empty leader state has no effect. `tests/ai/movementFallback.test.js` continues to cover central arrival, close-range avoidance and populated strategic-gradient priority. The full suite and benchmark results are recorded below after CI.
 
+### Phase 5B — Leader positioning behind the vanguard
+
+**Objective:** stop a company commander from pursuing a distant individual target ahead of the company while retaining normal target perception and tactical action selection.
+
+**Trace findings and implementation decisions:**
+
+- The two leadership layers are independent: a company leader can also be a 10-soldier formation leader or a follower. Phase 5B does not rewrite formation IDs, slots or leader references.
+- Company slots are assigned in stable order by distance to the opposing deployment centroid. The first ten slots therefore form a deterministic leading cohort for this stage; casualties do not compact or reshuffle those slots.
+- `updateCompanyLeaderAnchors()` performs one O(N) accumulation pass per tick, using the live members of that cohort. It computes the cohort centroid and places the company leader's station `LEADER_OFFSET_DIST = 20` units behind the current company objective direction. A cohort with fewer than two living members receives no station, avoiding a self-following target for a singleton.
+- The commander uses the station as its movement objective while normal target perception and action selection remain intact. It continues to face its current target while moving back, so ordinary field-of-view rules do not discard an enemy solely because the commander is repositioning.
+- The station is a steering influence, not a physics teleport. Local separation/cohesion, morale, any applicable 10-soldier formation bias and final threat-direction scoring remain in the pipeline. Momentum bias tapers inside the 8-unit station radius.
+- Anchor calculation runs after the company command pass and before individual AI. It performs no spatial query, sorting or per-company scan of all soldiers. Invalid, stale, dead, empty and reset company state yields no valid station.
+
+**Regression coverage:** `tests/ai/companyLeadershipMovement.test.js` verifies first-rank centroid geometry, the 20-unit offset, red/blue mirrored stations, commander movement despite a distant personal target, retention of target/action behaviour, independent formation leadership, leader replacement, singleton fallback, lifecycle clearing and deterministic results.
+
 ## 8. Quality gate for every later stage
 
 A feature is not complete merely because code compiles or a test passes. Each stage must include:
@@ -519,4 +534,4 @@ These items remain separate from the completed Stage 0–4 implementation and sh
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stages 1–3, Phase 4 and Phase 5A are complete on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns living soldiers to deterministic team-local companies of up to 100 and assigns intellect. Stage 3 maintains company leadership through deaths and safe deployment edits. Phase 4 records deterministic Charge, Advance and Flank orders from leader intellect and visible enemies. Phase 5A applies those objectives to target-free members while preserving individual target priority, formation bias and threat scoring. Phases 5B–5D (leader positioning, skirmisher flank routes and company-sector coordination), enhanced commander perception and leader visualisation remain future work.
+**Stages 1–3, Phase 4, Phase 5A and Phase 5B are complete on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns living soldiers to deterministic team-local companies of up to 100 and assigns intellect. Stage 3 maintains company leadership through deaths and safe deployment edits. Phase 4 records deterministic Charge, Advance and Flank orders from leader intellect and visible enemies. Phase 5A applies those objectives to target-free members while preserving individual target priority, formation bias and threat scoring. Phases 5C–5D (skirmisher flank routes and company-sector coordination), enhanced commander perception and leader visualisation remain future work.
