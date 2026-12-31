@@ -143,7 +143,7 @@ test('company objectives refresh when their command timer expires', () => {
 
   updateCompanyCommands(state, spatial, 0.2);
   assert.equal(state.redCompanyObjectiveX[0], 75, 'order remains stable before its timer expires');
-  assert.equal(state.redCompanyCommandTimer[0], 0.3);
+  assert.ok(Math.abs(state.redCompanyCommandTimer[0] - 0.3) < 1e-6);
 
   updateCompanyCommands(state, spatial, 0.31);
   assert.equal(state.redCompanyObjectiveX[0], 92.5);

@@ -43,7 +43,15 @@ function clearCompanyCommand(intents, objectiveX, objectiveY, timers, commandLea
  * @param {number} nearestEnemy
  * @returns {{intent:number,objectiveX:number,objectiveY:number}}
  */
-function chooseCommand(state,leader,companyId,visibleEnemyCount,enemyCx,enemyCy,nearestEnemy) {
+function chooseCommand(
+  state,
+  leader,
+  companyId,
+  visibleEnemyCount,
+  enemyCx,
+  enemyCy,
+  nearestEnemy
+) {
   if (visibleEnemyCount === 0) {
     return { intent: COMPANY_COMMAND_ADVANCE, objectiveX: 0, objectiveY: 0 };
   }
@@ -207,13 +215,29 @@ function updateTeamCommands(
  */
 export function updateCompanyCommands(state, spatial, dt) {
   updateTeamCommands(
-    state, spatial, dt, TEAM_RED, state.redCompanyCount, state.redCompanyLeader,
-    state.redCompanyCommandIntent, state.redCompanyObjectiveX, state.redCompanyObjectiveY,
-    state.redCompanyCommandTimer, state.redCompanyCommandLeader
+    state,
+    spatial,
+    dt,
+    TEAM_RED,
+    state.redCompanyCount,
+    state.redCompanyLeader,
+    state.redCompanyCommandIntent,
+    state.redCompanyObjectiveX,
+    state.redCompanyObjectiveY,
+    state.redCompanyCommandTimer,
+    state.redCompanyCommandLeader
   );
   updateTeamCommands(
-    state, spatial, dt, TEAM_BLUE, state.blueCompanyCount, state.blueCompanyLeader,
-    state.blueCompanyCommandIntent, state.blueCompanyObjectiveX, state.blueCompanyObjectiveY,
-    state.blueCompanyCommandTimer, state.blueCompanyCommandLeader
+    state,
+    spatial,
+    dt,
+    TEAM_BLUE,
+    state.blueCompanyCount,
+    state.blueCompanyLeader,
+    state.blueCompanyCommandIntent,
+    state.blueCompanyObjectiveX,
+    state.blueCompanyObjectiveY,
+    state.blueCompanyCommandTimer,
+    state.blueCompanyCommandLeader
   );
 }
