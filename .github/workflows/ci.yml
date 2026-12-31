@@ -38,6 +38,7 @@ jobs:
             src/sim/companySectors.js
             tests/ai/companyLifecycle.test.js
             tests/ai/companySectors.test.js
+            tests/ai/companyAssignment.test.js
           )
           npx prettier --write "${files[@]}"
           for file in "${files[@]}"; do
