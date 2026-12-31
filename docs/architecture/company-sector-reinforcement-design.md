@@ -91,6 +91,20 @@ Use the normal perception model. Do not grant a company leader or sector coordin
 
 The decision cadence should align with the existing company command refresh boundary (currently 0.5 seconds) or a separately justified slower cadence. Avoid per-soldier sector scans and avoid new spatial queries unless profiling proves they are needed.
 
+## 6.1 Abstract company-network connectivity
+
+Company sectors also participate in a deliberately abstract friendly-network graph:
+
+- Each living, non-abandoned company is a node.
+- The central active company ID is the team's network anchor; if it is inactive, the nearest active company ID becomes the anchor.
+- Two nodes are linked when their current friendly company-centre distance is at most 220 world units. The graph reads no enemy coordinates or enemy movement data.
+- A sector outside the anchor's connected component is marked isolated. Isolated sectors with no visible opposition receive a high-level recovery objective toward the anchor's current friendly centre. Existing company command decisions remain in control whenever the normal perception cache reports opposition.
+- An isolated sector with visible opposition requests at least one company cohort, subject to the existing donor-safety checks. Isolated companies are not eligible donors.
+- Reconnection uses a smaller 180-unit radius than the 220-unit disconnect radius. This hysteresis prevents repeated connected/isolated toggling near the boundary.
+- Isolation flags are team-local WorldState data, rebuilt during assignment/reset. They are retained after battle end for inspection.
+
+This is a game-level connectivity and coordination abstraction, not an enemy-position-based encirclement detector or a realistic tactical manoeuvre system. It does not change permanent company membership, create hard movement barriers, or infer enemy routes.
+
 ## 7. Reinforcement coordination
 
 ### 7.1 Requesting support
@@ -194,12 +208,13 @@ The refactor and core behaviour have been implemented on the existing PR #6 bran
 - companySectors.js owns sector coordination. Mutable sector and cohort state remains in WorldState; company leader replacement remains in companies.js, and formation leadership remains in formations.js.
 - The company command pass stores each leader's visible-enemy count from its normal perception. Sector pressure uses that cached count, living company strength, valid active targets, average morale and forward progress.
 - An aggregate understrength signal joins the pressure assessment at 75% or less of assigned company strength, but only while the normal perception cache reports the minimum visible opposition. No enemy positional data is used for this signal.
+- An abstract friendly-sector connectivity graph identifies isolated company-centre components relative to a central active company. Isolated sectors without visible opposition receive a network-anchor recovery objective; isolated sectors with visible opposition request support. Links disconnect beyond 220 world units and reconnect inside 180 units.
 - Current tuning values: coordination every 0.5 seconds; minimum visible opposition 6; outnumbered ratio 0.4; engaged ratio 0.25; low-morale threshold 0.65; retreat threshold 10 forward units per interval; stagnation after 3 intervals; support cap 20; minimum useful cohort 5; donor engaged-ratio ceiling 0.45; donor morale floor 0.65; and donor post-departure remaining strength at least the maximum of 10, 50% of assigned company strength, or 1.5 times its visible enemy count.
 - Need is rounded to ten-soldier cohorts, capped at 20. Excess reinforcement is recalled when need falls; a stable-free request must persist for 3 coordination intervals before the remaining detachment returns.
 - Tests cover the implemented geometry, company/formation separation, donor security, support routing, returning cohorts, elimination absorption, team isolation, reset/battle-end cleanup, and sector patrol. CI on the latest commit is the source of truth for final pass/fail status.
 
 Known gaps that must not be hidden by the current implementation:
-- Enemy-position-based encirclement/flank-gap detection and emergency sector widening before a company is eliminated are not implemented; the aggregate understrength warning is explicitly not described as completing this work.
+- Enemy-position-based encirclement/flank-gap detection and emergency sector widening before a company is eliminated are not implemented; the aggregate understrength warning and friendly-network graph are explicitly not described as completing this work.
 - More geometry tests are still needed for rotated, scattered, map-edge and uneven-team deployments.
 - Integration tests for simultaneous requests, several donors, lost leaders, and extensive casualty/return combinations remain to be added.
 - The rule thresholds are initial deterministic tuning values and need gameplay observation/tuning; they are not claimed to be universally optimal.

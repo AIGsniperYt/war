@@ -27,6 +27,14 @@ function supportOrders(state, team = TEAM_RED) {
   return orders;
 }
 
+function offsetCompany(state, team, companyId, dx, dy) {
+  for (let soldier = 0; soldier < state.count; soldier++) {
+    if (state.team[soldier] !== team || state.companyId[soldier] !== companyId) continue;
+    state.x[soldier] += dx;
+    state.y[soldier] += dy;
+  }
+}
+
 function setCompanyAliveCount(state, team, companyId, targetAlive) {
   const members = [];
   for (let soldier = 0; soldier < state.count; soldier++) {
@@ -102,6 +110,73 @@ test('understrength alone does not request support without visible opposition', 
 
   assert.equal(state.redCompanySectorNeed[1], 0);
   assert.ok(Array.from(supportOrders(state)).every(target => target === -1));
+});
+
+test('an isolated sector receives a friendly-network recovery objective', () => {
+  const state = createThreeCompanyBattle();
+  offsetCompany(state, TEAM_RED, 2, 0, 400);
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorIsolated[0], 0);
+  assert.equal(state.redCompanySectorIsolated[1], 0);
+  assert.equal(state.redCompanySectorIsolated[2], 1);
+  assert.ok(
+    state.blueCompanySectorIsolated.every(value => value === 0),
+    'network isolation is team-local'
+  );
+  assert.equal(state.redCompanyObjectiveX[2], state.redCompanySectorLiveCenterX[1]);
+  assert.equal(state.redCompanyObjectiveY[2], state.redCompanySectorLiveCenterY[1]);
+
+  const soldier = Array.from({ length: state.count }, (_, index) => index).find(
+    index =>
+      state.alive[index] &&
+      state.team[index] === TEAM_RED &&
+      state.companyId[index] === 2 &&
+      state.companySlot[index] < 80
+  );
+  assert.notEqual(soldier, undefined);
+  const dx = state.redCompanyObjectiveX[2] - state.x[soldier];
+  const dy = state.redCompanyObjectiveY[2] - state.y[soldier];
+  const result = applyCompanySteer(state, soldier, 0, 0, true);
+  assert.ok(
+    result.steerX * dx + result.steerY * dy > 0,
+    'target-free members receive a steering influence toward the network anchor'
+  );
+});
+
+test('network recovery uses a smaller reconnect radius to prevent status oscillation', () => {
+  const state = createThreeCompanyBattle();
+  offsetCompany(state, TEAM_RED, 2, 0, 400);
+  updateCompanySectorCoordination(state, 0.5);
+  assert.equal(state.redCompanySectorIsolated[2], 1);
+
+  // The sector is now within the normal link distance (220) but outside the
+  // recovery distance (180), so it must remain isolated for this interval.
+  offsetCompany(state, TEAM_RED, 2, 0, -275);
+  updateCompanySectorCoordination(state, 0.5);
+  assert.equal(state.redCompanySectorIsolated[2], 1);
+
+  // At 175 units from the anchor it reconnects and its isolation state clears.
+  offsetCompany(state, TEAM_RED, 2, 0, -25);
+  updateCompanySectorCoordination(state, 0.5);
+  assert.equal(state.redCompanySectorIsolated[2], 0);
+});
+
+test('isolated sectors under visible pressure request support from a connected safe donor', () => {
+  const state = createThreeCompanyBattle();
+  offsetCompany(state, TEAM_RED, 2, 0, 400);
+  state.redCompanyVisibleEnemyCount[2] = 6;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorIsolated[2], 1);
+  assert.equal(state.redCompanySectorNeed[2], 10);
+  assert.equal(
+    state.redCompanySubunitSupportSector[18],
+    2,
+    'the central connected company dispatches one reserve cohort'
+  );
 });
 
 test('a company under pressure cannot donate reserves even when it has available headcount', () => {
@@ -213,6 +288,8 @@ test('sector coordination resets with company assignments', () => {
   assert.ok(state.redCompanySubunitSupportSector.every(target => target === -1));
   assert.ok(state.blueCompanySubunitSupportSector.every(target => target === -1));
   assert.ok(state.redCompanySectorNeed.every(need => need === 0));
+  assert.ok(state.redCompanySectorIsolated.every(value => value === 0));
+  assert.ok(state.blueCompanySectorIsolated.every(value => value === 0));
   assert.equal(state.companySectorCoordinationTimer, 0);
 });
 

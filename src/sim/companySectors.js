@@ -20,6 +20,8 @@ import {
   COMPANY_SECTOR_UPDATE_INTERVAL,
   COMPANY_SECTOR_MIN_VISIBLE_ENEMIES,
   COMPANY_SECTOR_UNDERSTRENGTH_RATIO,
+  COMPANY_SECTOR_NETWORK_LINK_DISTANCE,
+  COMPANY_SECTOR_NETWORK_RECOVERY_DISTANCE,
   COMPANY_SECTOR_OUTNUMBERED_RATIO,
   COMPANY_SECTOR_ENGAGED_RATIO,
   COMPANY_SECTOR_DONOR_ENGAGED_RATIO,
@@ -54,11 +56,17 @@ let _subunitLateral = new Float64Array(0);
 let _incoming = new Uint16Array(0);
 let _committed = new Uint16Array(0);
 let _requestIds = [];
+let _networkVisited = new Uint8Array(0);
+let _networkQueue = new Int16Array(0);
 
 function ensureScratch(maxCompanies) {
   const companyCapacity = maxCompanies * 2;
   const subunitCapacity = companyCapacity * SUBUNITS_PER_COMPANY;
-  if (_companyAlive.length >= companyCapacity && _subunitAlive.length >= subunitCapacity) {
+  if (
+    _companyAlive.length >= companyCapacity &&
+    _subunitAlive.length >= subunitCapacity &&
+    _networkVisited.length >= maxCompanies
+  ) {
     return;
   }
   _companyAlive = new Uint16Array(companyCapacity);
@@ -72,6 +80,8 @@ function ensureScratch(maxCompanies) {
   _incoming = new Uint16Array(companyCapacity);
   _committed = new Uint16Array(companyCapacity);
   _requestIds = new Array(maxCompanies);
+  _networkVisited = new Uint8Array(maxCompanies);
+  _networkQueue = new Int16Array(maxCompanies);
 }
 
 function teamData(state, team) {
@@ -93,6 +103,7 @@ function teamData(state, team) {
     engaged: red ? state.redCompanySectorEngagedCount : state.blueCompanySectorEngagedCount,
     averageMorale: red ? state.redCompanySectorAverageMorale : state.blueCompanySectorAverageMorale,
     need: red ? state.redCompanySectorNeed : state.blueCompanySectorNeed,
+    isolated: red ? state.redCompanySectorIsolated : state.blueCompanySectorIsolated,
     retreating: red ? state.redCompanySectorRetreating : state.blueCompanySectorRetreating,
     stagnant: red ? state.redCompanySectorStagnantTicks : state.blueCompanySectorStagnantTicks,
     stable: red ? state.redCompanySectorStableTicks : state.blueCompanySectorStableTicks,
@@ -359,10 +370,162 @@ function trimExcessIncoming(data, maxCompanies) {
   }
 }
 
+
+/**
+ * Return the team's central active company as its abstract network anchor.
+ * If that sector is no longer active, choose the closest surviving company ID.
+ *
+ * @param {ReturnType<typeof teamData>} data
+ * @returns {number}
+ */
+function findNetworkAnchor(data) {
+  const preferred = Math.floor((data.count - 1) / 2);
+  let bestId = -1;
+  let bestOffset = Infinity;
+  for (let companyId = 0; companyId < data.count; companyId++) {
+    if (
+      data.alive[companyId] === 0 ||
+      data.assigned[companyId] === 0 ||
+      data.abandoned[companyId]
+    ) {
+      continue;
+    }
+    const offset = Math.abs(companyId - preferred);
+    if (offset < bestOffset || (offset === bestOffset && companyId < bestId)) {
+      bestOffset = offset;
+      bestId = companyId;
+    }
+  }
+  return bestId;
+}
+
+/**
+ * A network edge is an abstract friendly-sector connection. It uses only
+ * living friendly company centres; no opposing-unit coordinates are read.
+ *
+ * @param {ReturnType<typeof teamData>} data
+ * @param {number} first
+ * @param {number} second
+ * @returns {boolean}
+ */
+function hasNetworkLink(data, first, second) {
+  if (
+    first === second ||
+    data.alive[first] === 0 ||
+    data.alive[second] === 0 ||
+    data.abandoned[first] ||
+    data.abandoned[second]
+  ) {
+    return false;
+  }
+  const dx = data.liveX[first] - data.liveX[second];
+  const dy = data.liveY[first] - data.liveY[second];
+  const reconnecting = data.isolated[first] || data.isolated[second];
+  const maxDistance = reconnecting
+    ? COMPANY_SECTOR_NETWORK_RECOVERY_DISTANCE
+    : COMPANY_SECTOR_NETWORK_LINK_DISTANCE;
+  return dx * dx + dy * dy <= maxDistance * maxDistance;
+}
+
+/**
+ * Mark living sectors that cannot reach the central active sector through
+ * friendly-centre links. The smaller reconnect radius provides hysteresis.
+ *
+ * @param {ReturnType<typeof teamData>} data
+ * @returns {number} Team-local network anchor, or -1 when no sector is active.
+ */
+function updateSectorNetworkIsolation(data) {
+  const anchor = findNetworkAnchor(data);
+  _networkVisited.fill(0, 0, data.count);
+  if (anchor < 0) {
+    data.isolated.fill(0, 0, data.count);
+    return -1;
+  }
+
+  let head = 0;
+  let tail = 0;
+  _networkQueue[tail++] = anchor;
+  _networkVisited[anchor] = 1;
+
+  while (head < tail) {
+    const current = _networkQueue[head++];
+    for (let candidate = 0; candidate < data.count; candidate++) {
+      if (_networkVisited[candidate]) continue;
+      if (!hasNetworkLink(data, current, candidate)) continue;
+      _networkVisited[candidate] = 1;
+      _networkQueue[tail++] = candidate;
+    }
+  }
+
+  for (let companyId = 0; companyId < data.count; companyId++) {
+    const active =
+      data.alive[companyId] > 0 && data.assigned[companyId] > 0 && !data.abandoned[companyId];
+    data.isolated[companyId] = active && !_networkVisited[companyId] ? 1 : 0;
+  }
+  return anchor;
+}
+
+/**
+ * An isolated sector with visible opposition requests one useful cohort at
+ * minimum. With no visible opposition, recovery is a high-level objective
+ * toward the team's network anchor; ordinary company commands still take
+ * priority whenever the existing perception cache reports opposition.
+ *
+ * @param {ReturnType<typeof teamData>} data
+ */
+function updateIsolationSupportNeed(data) {
+  const minimumNeed = Math.min(COMPANY_SUBUNIT_SIZE, data.assigned[0] || COMPANY_SUBUNIT_SIZE);
+  for (let companyId = 0; companyId < data.count; companyId++) {
+    if (
+      !data.isolated[companyId] ||
+      data.alive[companyId] === 0 ||
+      data.abandoned[companyId] ||
+      data.visible[companyId] < COMPANY_SECTOR_MIN_VISIBLE_ENEMIES
+    ) {
+      continue;
+    }
+    const requested = Math.min(COMPANY_SECTOR_MAX_SUPPORT_TROOPS, minimumNeed);
+    data.need[companyId] = Math.max(data.need[companyId], requested);
+    data.stable[companyId] = 0;
+  }
+}
+
+/**
+ * Set isolated sectors' non-combat recovery objective toward the network
+ * anchor. No enemy position or route information is involved.
+ *
+ * @param {WorldState} state
+ * @param {ReturnType<typeof teamData>} data
+ * @param {number} anchor
+ */
+function updateIsolationRecoveryObjectives(state, data, anchor) {
+  if (anchor < 0) return;
+  const objectiveX =
+    data.team === TEAM_RED ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
+  const objectiveY =
+    data.team === TEAM_RED ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
+  const targetX = data.liveX[anchor];
+  const targetY = data.liveY[anchor];
+  if (!Number.isFinite(targetX) || !Number.isFinite(targetY)) return;
+
+  for (let companyId = 0; companyId < data.count; companyId++) {
+    if (
+      !data.isolated[companyId] ||
+      data.alive[companyId] === 0 ||
+      data.visible[companyId] > 0
+    ) {
+      continue;
+    }
+    objectiveX[companyId] = targetX;
+    objectiveY[companyId] = targetY;
+  }
+}
+
 function canDonate(data, donorId, cohortSize, committed) {
   const alive = data.alive[donorId];
   if (
     alive === 0 ||
+    data.isolated[donorId] ||
     data.need[donorId] > 0 ||
     data.retreating[donorId] ||
     data.stagnant[donorId] >= COMPANY_SECTOR_STAGNANT_INTERVALS ||
@@ -536,6 +699,7 @@ function updatePatrolObjectives(state, data) {
       data.alive[companyId] === 0 ||
       data.assigned[companyId] === 0 ||
       data.abandoned[companyId] ||
+      data.isolated[companyId] ||
       data.visible[companyId] > 0 ||
       data.need[companyId] > 0
     ) {
@@ -603,6 +767,9 @@ export function updateCompanySectorCoordination(state, dt) {
     absorbEliminatedSectors(data);
     updateReturnsAndIncoming(data, maxCompanies);
     trimExcessIncoming(data, maxCompanies);
+    const networkAnchor = updateSectorNetworkIsolation(data);
+    updateIsolationSupportNeed(data);
+    updateIsolationRecoveryObjectives(state, data, networkAnchor);
 
     let requestCount = 0;
     for (let companyId = 0; companyId < data.count; companyId++) {
@@ -625,7 +792,12 @@ export function updateCompanySectorCoordination(state, dt) {
         for (const donorId of [requestId - 1, requestId + 1]) {
           if (donorId < 0 || donorId >= data.count) continue;
           const donorAlive = data.alive[donorId];
-          if (donorAlive === 0 || data.need[donorId] > 0 || data.abandoned[donorId]) {
+          if (
+            donorAlive === 0 ||
+            data.isolated[donorId] ||
+            data.need[donorId] > 0 ||
+            data.abandoned[donorId]
+          ) {
             continue;
           }
 

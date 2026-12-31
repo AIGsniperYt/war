@@ -193,6 +193,8 @@ export class WorldState {
     this.blueCompanySectorAverageMorale = new Float32Array(this.maxCompaniesPerTeam);
     this.redCompanySectorNeed = new Uint16Array(this.maxCompaniesPerTeam);
     this.blueCompanySectorNeed = new Uint16Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorIsolated = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorIsolated = new Uint8Array(this.maxCompaniesPerTeam);
     this.redCompanySectorRetreating = new Uint8Array(this.maxCompaniesPerTeam);
     this.blueCompanySectorRetreating = new Uint8Array(this.maxCompaniesPerTeam);
     this.redCompanySectorStagnantTicks = new Uint8Array(this.maxCompaniesPerTeam);
@@ -493,6 +495,8 @@ export class WorldState {
     this.blueCompanySectorAverageMorale.fill(0);
     this.redCompanySectorNeed.fill(0);
     this.blueCompanySectorNeed.fill(0);
+    this.redCompanySectorIsolated.fill(0);
+    this.blueCompanySectorIsolated.fill(0);
     this.redCompanySectorRetreating.fill(0);
     this.blueCompanySectorRetreating.fill(0);
     this.redCompanySectorStagnantTicks.fill(0);
