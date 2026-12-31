@@ -1,7 +1,7 @@
 # Company Sectors and Reinforcement Coordination
 
 **Phase:** 5D  
-**Status:** Gameplay principles approved; implementation design subject to the dependency and geometry checks below.  
+**Status:** Approved gameplay principles; core implementation present on PR #6. Remaining validation and known gaps are recorded in Section 13 and the companion checklist.  
 **Scope:** Company sector responsibilities, reserve/patrol behaviour, reinforcement requests, donor eligibility, temporary detachments, and emergency sector reorganisation.
 
 ## 1. Purpose
@@ -60,21 +60,23 @@ Sector and reinforcement steering must be additive guidance, not a hard position
 - The sector state is rebuilt on a fresh battle and cleared on reset, clear, or deployment edits.
 - Emergency reassignment is a separate, explicit operation; it must not silently compact company IDs or rewrite stable company member slots.
 
-### 5.2 Geometry prerequisite
+### 5.2 Implemented deployment geometry
 
-Do not assume that a company ID already represents a geographic lane. The existing company assignment sorts team members by distance to the opposing-team centroid before allocating 100-member companies. The existing formation assignment instead groups soldiers in team state-array order. These are independent membership layers.
+Company assignment establishes sector lanes at battle start:
 
-Before committing to a geometric mapping, tests must measure company centroid positions and within-company lateral spread for representative deployments (front lines, deep formations, scattered deployments, partial companies, and unequal teams). A mapping based only on company ID or a centroid tie-break must not be mistaken for evidence of spatial separation.
+1. Calculate each team's deployment centroid and the opposing deployment centroid.
+2. Derive a unit forward axis from the friendly centroid toward the opposing centroid. If the opposing team is empty or the centroids coincide, use the deterministic fallback (red +X, blue -X).
+3. Derive a canonical perpendicular lateral axis, with a deterministic sign convention shared by both teams. If lateral variance is less than 10% of the deployment's principal spread variance, use the principal spread axis as a fallback.
+4. Project team members onto the lateral axis, sort them into contiguous groups of at most 100, then order members within each company front-to-back along the forward axis.
+5. Set adjacent company sector boundaries halfway between their lateral extents. Each company also stores its initial sector centre and assigned count.
 
-The final geometry must:
-- Work for either team and for deployments with arbitrary orientation where practical.
-- Use a deterministic team-local frame derived from deployment geometry, with a documented fallback for degenerate or one-dimensional deployments.
-- Keep sector regions non-overlapping for ownership purposes while allowing movement/support across boundaries.
-- Avoid assigning a sector using information unavailable to the relevant command logic during the battle.
-- Handle one company, more companies than nominal sectors, partial companies, and uneven teams.
-- Keep boundaries and calculations within the supported map/grid range.
+This makes company IDs correspond to contiguous lateral areas rather than the previous depth/echelon ordering. The first company slots remain the front-to-back vanguard cohort used by Phase 5B. The sector frame is team-local and deterministic; the canonical lateral direction keeps equivalent lanes aligned for red/blue mirrored deployments.
 
-If current company membership cannot support coherent sector ownership, implement an explicit stable sector/subunit mapping rather than silently changing the meaning of existing company or formation IDs.
+Company membership and formation membership are separate. Existing 10-soldier formations are still allocated independently and may contain soldiers from more than one company. Reinforcement therefore uses stable ten-slot company cohorts, not formation IDs. A soldier's permanent company ID and company slot never change when temporarily reinforcing another sector.
+
+Current tests cover a standard mirrored frontline, sector interval adjacency, a partial final company, a formation/company membership mismatch, opposing-team-empty fallback, and mirrored patrol objectives. Arbitrary-angle, heavily scattered, map-edge and broad uneven-team geometry tests remain in the checklist.
+
+The sector boundaries are guidance regions, not movement barriers. A single-company team has no neighbouring sector boundary to maintain and keeps the existing central-objective fallback.
 
 ## 6. Assessing whether a sector needs assistance
 
@@ -109,47 +111,38 @@ A potential donor must independently pass all of these checks:
 
 ### 7.3 Selecting the detachment
 
-- Choose the smallest suitable deterministic detachment that meets the assessed support deficit.
-- Prefer intact existing tactical groups where the membership trace proves they belong to the donor company.
-- Do not split or reassign existing formations merely to make the reinforcement algorithm convenient.
-- Current formation membership is independent from company membership; code must verify this explicitly. If intact formation ownership cannot be guaranteed, use a separately tracked stable company subunit/detachment identity, or introduce a deliberate and fully tested assignment relationship.
-- A soldier's original company identity and stable company slot remain unchanged during temporary support.
+- Choose the smallest suitable deterministic detachment that meets the assessed support deficit. The current implementation uses contiguous ten-slot company cohorts (floor(companySlot / 10)), with stable IDs independent of the 10-soldier formation assignment.
+- The rear 20% of a company’s cohorts form its initial reserve pool (at least one cohort when a company has more than one cohort). Smaller partial companies use their final cohort as their reserve.
+- The donor-security gate is recalculated before each cohort is assigned. Active orders and returning troops count against the donor's committed strength.
+- A soldier's original company identity, stable company slot and existing formation membership remain unchanged during temporary support.
 
 ### 7.4 Avoiding duplicate or excessive support
 
-- A requesting sector must not receive multiple overlapping assignments that exceed its assessed need.
-- A donor must not dispatch the same troops twice or accept conflicting support orders.
-- Resolve simultaneous requests deterministically (need/urgency first, then stable team-local IDs as tie-breakers).
-- Reassess after dispatch and after any relevant company/leader lifecycle change.
+- A requesting sector must not receive multiple overlapping assignments that exceed its assessed need. When its calculated need falls but remains non-zero, excess cohorts are put into the return state; they are not left committed at the old strength.
+- A donor must not dispatch the same troops twice or accept conflicting support orders. A company cohort has one team-local order slot, and an active/returning cohort cannot be selected again.
+- Resolve simultaneous requests deterministically: higher need first, then lower stable team-local company ID; donor and cohort ties use stable IDs.
+- Reassess at the sector coordination interval after dispatch and after relevant company/leader lifecycle changes.
 
 ## 8. Reserve, patrol, and return behaviour
 
-- Reserve troops remain within their owner's responsibility and available for valid support requests.
-- Non-reserve troops patrol or hold within the designated sector, awaiting further instructions.
-- A reserve formation/detachment must not be considered available if taking it would leave the donor's sector insecure.
-- Reinforcement orders are temporary and have explicit origin and destination sector identities.
-- Return uses hysteresis: the threshold to recall a detachment should be lower than the threshold that caused it to be sent, and the stable condition should persist for a defined period.
-- On return, restore the detachment's previous reserve/patrol state, unless a newer valid order supersedes it.
-- Reset, deployment edit, battle end, or loss of the owning company must clear or resolve every temporary assignment.
+- Reserve troops remain within their owner's sector and available for valid support requests. Current reserve membership is derived from the rear 20% of the company's stable ten-slot cohorts.
+- Non-reserve troops follow deterministic patrol waypoints inside their sector when their leader has no visible enemies and no active company command. Waypoints cycle every 6 seconds, are staggered by company ID, use a lateral offset of 20% of sector width and a forward offset of ±48 world units, and mirror across teams. A single-company deployment retains its central fallback.
+- A reserve cohort is not dispatched unless the donor-security invariant passes after that cohort leaves.
+- Reinforcement orders store the origin company and destination sector in the cohort's team-local order slot; permanent company identity is unchanged.
+- A request must remain stable-free for three coordination intervals before the assigned detachment is ordered home. If a sector's need shrinks while remaining non-zero, excess cohorts are returned immediately. This is temporal debounce rather than a separate numerical recall threshold.
+- A returning cohort is released back to its reserve status once its lateral centroid is back inside its original sector interval. Reset/deployment clear rebuilds all sector state; battle end clears temporary orders while preserving geometry for inspection.
 
 ## 9. Emergency sector reorganisation and encirclement risk
 
-Ordinary attrition does not trigger wholesale sector redistribution. Reorganisation is considered only when:
-- A company is eliminated or its sector no longer has a valid owner; or
-- The existing sector layout leaves a severe uncovered gap or a credible encirclement risk.
+Ordinary attrition does not trigger sector redistribution. Implemented today: when a company is eliminated, its adjacent surviving companies are evaluated; a safe adjacent company absorbs the abandoned interval using a deterministic safety-margin comparison. Existing company IDs and member slots are not compacted. An active destination in an abandoned sector is cancelled and its detachment is sent home.
 
-Reorganisation must be:
-- Team-local and deterministic.
-- Minimal: change only the ownership needed to restore coverage.
-- Stable after the change; do not continuously reshuffle boundaries.
-- Aware of active detachments and outstanding requests.
-- Tested for map edges, partial companies, empty sectors, simultaneous losses, and unequal team sizes.
+Not yet implemented: proactive detection of an enemy-created flank gap or encirclement risk while the original sector owner is still alive. The current eliminated-company absorption is a coverage fallback, not a complete encirclement detector. This must remain an explicit Phase 5D follow-up rather than being described as complete.
 
-A company that takes over an abandoned responsibility must still pass the donor-security invariant before sending any of its own troops elsewhere.
+Any future reorganisation must be team-local, deterministic, minimal and stable; account for active detachments and outstanding requests; and be tested for map edges, partial companies, simultaneous losses and unequal team sizes. A company that takes over an abandoned responsibility must still pass the donor-security invariant before sending any of its own troops elsewhere.
 
 ## 10. Refactor boundary
 
-The current `src/sim/companyAI.js` combines three unrelated hot-path responsibilities:
+The former `src/sim/companyAI.js` combined three unrelated hot-path responsibilities:
 
 - Company command selection and command-state updates.
 - Leader behind-vanguard anchor calculation and application.
@@ -163,7 +156,7 @@ The intended split is:
 | `companyLeadership.js` | Vanguard accumulation, leader anchor refresh and leader steering. |
 | `companyMovement.js` | Member-level company objective steering and Skirmisher flank routes. |
 | `companySectors.js` | Sector lifecycle, need assessment, donor eligibility, reserve/patrol and reinforcement assignments. |
-| `companyAI.js` | Removed or retained only as a documented compatibility barrel; all in-repository consumers must import the owning module directly. |
+| `companyAI.js` | Small compatibility barrel only; all in-repository consumers import the owning module directly. |
 
 WorldState remains the owner of mutable typed-array state. Company identity and leader replacement remain in `companies.js`; formation identity and leader replacement remain in `formations.js`. The split must not create duplicate state owners or circular dependencies.
 
@@ -188,3 +181,23 @@ Every implementation stage must complete the checklist in `company-sector-reinfo
 - Per-soldier spatial queries for sector decisions.
 - Reassigning every company after each casualty.
 - Changing a soldier's permanent company identity when temporarily reinforcing another sector.
+
+
+## 13. Current implementation status and known gaps
+
+The refactor and core behaviour have been implemented on the existing PR #6 branch:
+
+- companyCommands.js, companyLeadership.js, and companyMovement.js now own the three former companyAI.js responsibilities. companyAI.js remains a compatibility barrel; in-repository consumers import the owning modules directly.
+- companySectors.js owns sector coordination. Mutable sector and cohort state remains in WorldState; company leader replacement remains in companies.js, and formation leadership remains in formations.js.
+- The company command pass stores each leader's visible-enemy count from its normal perception. Sector pressure uses that cached count, living company strength, valid active targets, average morale and forward progress.
+- Current tuning values: coordination every 0.5 seconds; minimum visible opposition 6; outnumbered ratio 0.4; engaged ratio 0.25; low-morale threshold 0.65; retreat threshold 10 forward units per interval; stagnation after 3 intervals; support cap 20; minimum useful cohort 5; donor engaged-ratio ceiling 0.45; donor morale floor 0.65; and donor post-departure remaining strength at least the maximum of 10, 50% of assigned company strength, or 1.5 times its visible enemy count.
+- Need is rounded to ten-soldier cohorts, capped at 20. Excess reinforcement is recalled when need falls; a stable-free request must persist for 3 coordination intervals before the remaining detachment returns.
+- Tests cover the implemented geometry, company/formation separation, donor security, support routing, returning cohorts, elimination absorption, team isolation, reset/battle-end cleanup, and sector patrol. CI on the latest commit is the source of truth for final pass/fail status.
+
+Known gaps that must not be hidden by the current implementation:
+- Proactive encirclement/flank-gap detection and emergency sector widening before a company is eliminated are not implemented.
+- More geometry tests are still needed for rotated, scattered, map-edge and uneven-team deployments.
+- Integration tests for simultaneous requests, several donors, lost leaders, and extensive casualty/return combinations remain to be added.
+- The rule thresholds are initial deterministic tuning values and need gameplay observation/tuning; they are not claimed to be universally optimal.
+
+See company-sector-reinforcement-checklist.md for the evidence-based completion state.
