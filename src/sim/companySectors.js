@@ -765,8 +765,14 @@ export function updateCompanySectorCoordination(state, dt) {
     if (data.count === 0) continue;
     updateTeamMeasurements(state, data, maxCompanies);
     absorbEliminatedSectors(data);
-    const networkAnchor = updateSectorNetworkIsolation(data);
-    updateIsolationSupportNeed(data);
+    let networkAnchor = -1;
+    if (data.count > 1) {
+      networkAnchor = updateSectorNetworkIsolation(data);
+      updateIsolationSupportNeed(data);
+    } else {
+      // A single company cannot lose connectivity to another company.
+      data.isolated.fill(0, 0, data.count);
+    }
     updateReturnsAndIncoming(data, maxCompanies);
     trimExcessIncoming(data, maxCompanies);
     updateIsolationRecoveryObjectives(state, data, networkAnchor);

@@ -53,6 +53,22 @@ function setCompanyAliveCount(state, team, companyId, targetAlive) {
   if (casualties % 2 === 1) state.alive[members[Math.floor(members.length / 2)]] = 0;
 }
 
+test('single-company teams do not run network isolation or receive recovery flags', () => {
+  const state = new WorldState(100);
+  for (let i = 0; i < 50; i++) {
+    state.addSoldier(-100, i, TEAM_RED, 0);
+    state.addSoldier(100, i, TEAM_BLUE, Math.PI);
+  }
+  state.assignCompanies();
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanyCount, 1);
+  assert.equal(state.blueCompanyCount, 1);
+  assert.ok(state.redCompanySectorIsolated.every(value => value === 0));
+  assert.ok(state.blueCompanySectorIsolated.every(value => value === 0));
+});
+
 test('sector coordination requests the minimum useful support from an adjacent secure company', () => {
   const state = createThreeCompanyBattle();
   state.redCompanyVisibleEnemyCount[1] = 40;
