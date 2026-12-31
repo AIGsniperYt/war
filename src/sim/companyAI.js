@@ -314,6 +314,7 @@ export function updateCompanyLeaderAnchors(state) {
   state.blueCompanyLeaderAnchorY.fill(0);
   state.redCompanyLeaderAnchorValid.fill(0);
   state.blueCompanyLeaderAnchorValid.fill(0);
+  state.companyLeaderStationValid.fill(0);
 
   // One O(N) pass accumulates the live first-rank cohort for each company.
   for (let i = 0; i < state.count; i++) {
@@ -389,6 +390,9 @@ export function updateCompanyLeaderAnchors(state) {
       anchorX[companyId] = centerX - directionX * LEADER_OFFSET_DIST;
       anchorY[companyId] = centerY - directionY * LEADER_OFFSET_DIST;
       anchorValid[companyId] = 1;
+      state.companyLeaderStationX[leader] = anchorX[companyId];
+      state.companyLeaderStationY[leader] = anchorY[companyId];
+      state.companyLeaderStationValid[leader] = 1;
     }
   }
 }
