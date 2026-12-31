@@ -183,10 +183,18 @@ export const COMPANIES_PER_SIDE = 5; // Standard 500-member side: 500 / 100
 export const MAX_COMPANIES_PER_TEAM = Math.ceil(MAX_SOLDIERS / COMPANY_SIZE);
 export const COMPANY_SLOT_RADIUS = 14; // Slot spacing within company line
 
-// Leader intellect tiers (0-255)
-export const INTELLECT_LOW = 85; // 0-84: Aggressive charge
-export const INTELLECT_MID = 170; // 85-169: Standard advance
-export const INTELLECT_HIGH = 170; // 170-255: Tactical/flanking
+// Company command intellect tiers use inclusive lower-bound thresholds.
+export const INTELLECT_LOW = 0; // 0-84: Charge toward the nearest visible enemy
+export const INTELLECT_MID = 85; // 85-169: Advance toward the visible enemy centroid
+export const INTELLECT_HIGH = 170; // 170-255: Flank toward a lateral objective
+
+// Company command state. Commands are evaluated by the company pass, not per soldier.
+export const COMPANY_COMMAND_NONE = 0;
+export const COMPANY_COMMAND_CHARGE = 1;
+export const COMPANY_COMMAND_ADVANCE = 2;
+export const COMPANY_COMMAND_FLANK = 3;
+export const COMPANY_COMMAND_UPDATE_INTERVAL = 0.5; // Re-evaluate at 2 Hz unless leader changes
+export const COMPANY_FLANK_OFFSET = 80; // Lateral offset beyond the visible enemy centroid
 
 // Leader behavior
 export const LEADER_DEATH_MORALE_HIT = 0.15; // Morale hit on leader death

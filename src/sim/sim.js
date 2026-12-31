@@ -16,14 +16,15 @@
  *
  * TICK PIPELINE (per fixed step):
  * 1. spatial.rebuild()           - O(N) spatial hash rebuild
- * 2. updateAI()                  - Perception, targeting, actions, steering
- * 3. updateCombat()              - Action state machine, damage, knockback
- * 4. updatePhysics()             - Velocity integration, soft collision
- * 5. decayStrategicGrids()       - Exponential decay + capture/casualty accumulation
- * 6. decayThreatGrids()          - Exponential decay of threat maps
- * 7. updateMorale()              - Casualty penalties + recovery
- * 8. hitFlash decay              - Visual feedback decay
- * 9. checkWinner()               - Alive count per team
+ * 2. updateCompanyCommands()      - One due decision per company
+ * 3. updateAI()                  - Perception, targeting, actions, steering
+ * 4. updateCombat()              - Action state machine, damage, knockback
+ * 5. updatePhysics()             - Velocity integration, soft collision
+ * 6. decayStrategicGrids()       - Exponential decay + capture/casualty accumulation
+ * 7. decayThreatGrids()          - Exponential decay of threat maps
+ * 8. updateMorale()              - Casualty penalties + recovery
+ * 9. hitFlash decay              - Visual feedback decay
+ * 10. checkWinner()              - Alive count per team
  *
  * @module sim/sim
  */
@@ -49,6 +50,7 @@ import {
 import { SpatialHash } from './spatial.js';
 import { WorldState } from './state.js';
 import { updateAI, assignFormations } from './ai.js';
+import { updateCompanyCommands } from './companyAI.js';
 import { updateCombat } from './combat.js';
 import { updatePhysics } from './physics.js';
 import { worldToGridIndex } from './grid.js';
@@ -184,7 +186,10 @@ export class Simulation {
     // 1. Rebuild spatial hash for this tick
     this.spatial.rebuild(s);
 
-    // 2-4. Core simulation systems
+    // 2. Company decisions run once per company, before member-level decisions.
+    updateCompanyCommands(s, this.spatial, dt);
+
+    // 3-5. Individual soldier systems remain independent of company command state.
     updateAI(s, this.spatial, dt);
     updateCombat(s, this.spatial, dt);
     updatePhysics(s, this.spatial, dt);

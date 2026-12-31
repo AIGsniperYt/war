@@ -43,6 +43,7 @@ import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
 import { worldToGridCoord, worldToGridIndex } from './grid.js';
 import { formationLeaderIndex, reassignFormationLeader } from './formations.js';
+import { canSee } from './perception.js';
 
 const DIR_COUNT = 16;
 const DIRS = [];
@@ -58,17 +59,6 @@ const _enemies = [];
 const TWO_PI = Math.PI * 2;
 const STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ =
   STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS * STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS;
-
-function canSee(state, i, j) {
-  const cfg = state.configOf(i);
-  const dx = state.x[j] - state.x[i];
-  const dy = state.y[j] - state.y[i];
-  const d2 = dx * dx + dy * dy;
-  const r = cfg.perceptionRange;
-  if (d2 > r * r) return false;
-  const ang = Math.atan2(dy, dx);
-  return Math.abs(angleDiff(state.facing[i], ang)) <= cfg.fov * 0.5;
-}
 
 function normalizeAngle(a) {
   let r = a % TWO_PI;

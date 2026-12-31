@@ -32,6 +32,7 @@ import {
   ARCHETYPE_INFANTRY,
   MAX_FORMATIONS_PER_TEAM,
   COMPANY_SIZE,
+  COMPANY_COMMAND_NONE,
 } from './constants.js';
 import { DEFAULT_CONFIG } from './actions.js';
 
@@ -160,6 +161,22 @@ export class WorldState {
     this.blueCompanyLeader = new Int32Array(this.maxCompaniesPerTeam);
     fillArray(this.redCompanyLeader, -1);
     fillArray(this.blueCompanyLeader, -1);
+
+    // Command state is team-local and indexed by company ID.
+    this.redCompanyCommandIntent = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanyCommandIntent = new Uint8Array(this.maxCompaniesPerTeam);
+    fillArray(this.redCompanyCommandIntent, COMPANY_COMMAND_NONE);
+    fillArray(this.blueCompanyCommandIntent, COMPANY_COMMAND_NONE);
+    this.redCompanyObjectiveX = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyObjectiveX = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyCommandTimer = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyCommandTimer = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyCommandLeader = new Int32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyCommandLeader = new Int32Array(this.maxCompaniesPerTeam);
+    fillArray(this.redCompanyCommandLeader, -1);
+    fillArray(this.blueCompanyCommandLeader, -1);
 
     /** @type {'deployment'|'running'|'ended'} */
     this.phase = PHASE_DEPLOYMENT;
@@ -373,6 +390,16 @@ export class WorldState {
     this.intellect.fill(0);
     this.redCompanyLeader.fill(-1);
     this.blueCompanyLeader.fill(-1);
+    this.redCompanyCommandIntent.fill(COMPANY_COMMAND_NONE);
+    this.blueCompanyCommandIntent.fill(COMPANY_COMMAND_NONE);
+    this.redCompanyObjectiveX.fill(0);
+    this.blueCompanyObjectiveX.fill(0);
+    this.redCompanyObjectiveY.fill(0);
+    this.blueCompanyObjectiveY.fill(0);
+    this.redCompanyCommandTimer.fill(0);
+    this.blueCompanyCommandTimer.fill(0);
+    this.redCompanyCommandLeader.fill(-1);
+    this.blueCompanyCommandLeader.fill(-1);
     this.redCompanyCount = 0;
     this.blueCompanyCount = 0;
   }
