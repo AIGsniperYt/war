@@ -1,19 +1,19 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stage 0, Stage 1 and Stage 2 company assignment are complete and verified on this branch. Full CI passed on final head `b67af3516ea8ef502be90ca1a6ea548ebe740eac` in run [#52856966741](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856966741).  
+**Status:** Stages 0–3 are implemented on this branch. Stage 3 code verification passed on commit `8842a83998968e502ed32c10e477fab2a065b16a` in [GitHub Actions run #52952091740](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52952091740): 168 Node tests, blocking typecheck, lint, formatting, benchmarks and browser tests.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
 
-This document records the architecture baseline, verifies the proposed company/leader feature against the code, separates confirmed defects from design decisions, and records the conditions for completing Stage 1 and entering Stage 2.
+This document records the architecture baseline, verifies the proposed company/leader feature against the code, separates confirmed defects from design decisions, and tracks implementation through Stage 3. It also records the remaining boundaries for future company-command work.
 
 ## 1. Executive summary
 
 WAR already has a useful foundation: a fixed-step simulation, a structure-of-arrays world state, spatial queries, per-soldier perception and steering, local formations, collision handling, and a rendering layer that is separate from simulation logic.
 
-The original audit found several movement-foundation defects: inconsistent strategic/threat grid mapping, disabled movement for isolated soldiers, and incorrect blue-team formation-leader lookup. Stage 1A–1C corrected those issues. Stage 1 hardening also clears influence grids at lifecycle boundaries, rebuilds formation slots after leader promotion, and tests objective arrival with incoming momentum. Stage 2 now builds deterministic company membership, initial leaders and per-soldier intellect at battle startup. Company command behaviour, enhanced perception, leader replacement and rendering remain unimplemented.
+The original audit found several movement-foundation defects: inconsistent strategic/threat grid mapping, disabled movement for isolated soldiers, and incorrect blue-team formation-leader lookup. Stage 1A–1C corrected those issues. Stage 1 hardening also clears influence grids at lifecycle boundaries, rebuilds formation slots after leader promotion, and tests objective arrival with incoming momentum. Stage 2 builds deterministic company membership, initial leaders and per-soldier intellect at battle startup. Stage 3 adds same-company leader replacement, empty-company handling and index-safe deployment removal. Company command behaviour, enhanced perception and leader rendering remain unimplemented.
 
-Company assignment is now part of battle startup, but company metadata is not yet consumed by the AI. There is no company command loop, enhanced leader perception, company-leader death replacement, or leader rendering. The code therefore implements the assignment foundation, not the complete company/leader system described in some project documentation.
+Company assignment and leader lifecycle are now part of the simulation, but company metadata is not yet consumed by the AI. There is no company command loop, enhanced leader perception, company movement objective or leader rendering. The code therefore implements the assignment and lifecycle foundations, not the complete company/leader system described in some project documentation.
 
 **Recommendation:** retain the verified movement/grid/formation foundations while integrating companies as a higher-level command layer above the existing 10-soldier formation layer. A company command should give members a shared intent/objective; it should not make every member blindly chase the leader's exact position or remove each soldier's individual perception and local movement.
 
@@ -27,11 +27,11 @@ Company assignment is now part of battle startup, but company metadata is not ye
 | Simulation lifecycle | `Simulation` in `src/sim/sim.js` | Start/reset/clear, fixed-step timing, system order, win conditions |
 | Local neighbourhood queries | `SpatialHash` in `src/sim/spatial.js` | Rebuild and query nearby soldiers |
 | Individual decision-making | `src/sim/ai.js` | Perception, target selection, action choice, steering, formation bias, threat scoring |
-| Action/death processing | `src/sim/combat.js` | Action state machine, hits, deaths, threat-grid writes, formation-leader replacement |
+| Action/death processing | `src/sim/combat.js` | Action state machine, hits, deaths, threat-grid writes, formation and company leader replacement |
 | Movement integration | `src/sim/physics.js` | Velocity, facing, separation, collision corrections, position integration |
 | Visual representation | `src/render/*` | Draw soldiers, selection/inspection overlays, debug information |
 
-The simulation is mostly data-oriented: soldier properties are held in typed arrays and indexed by the soldier's current array position. Leader references in the current implementation are also soldier indices, not stable unit identifiers.
+The simulation is mostly data-oriented: soldier properties are held in typed arrays and indexed by the soldier's current array position. Leader references are also soldier indices, not stable unit identifiers. This is safe during a battle because combat deaths retain their array slots; physical swap-removal is now restricted to deployment, where all derived company, formation and target references are invalidated and rebuilt at the next battle start. UI selection and hover indices are separately remapped for the swapped soldier.
 
 ### 2.2 Current battle lifecycle
 
@@ -143,9 +143,9 @@ Severity is based on impact on the requested movement/company feature, not on ge
 | F-08 | **High** | Company assignment dropped small remainders. | **Resolved in Stage 2:** every non-empty remainder from one to 99 soldiers becomes a final partial company; every living soldier on a valid team is assigned exactly once. |
 | F-09 | **High** | Company metadata only had room for five companies per team. | **Resolved in Stage 2:** leader arrays are sized from `WorldState.capacity`; the default 6,000-soldier world supports up to 60 companies on one team. A standard 500-member side still creates five companies. |
 | F-10 | **High** | Company intellect assignment used uncontrolled randomness. | **Resolved in Stage 2:** each soldier receives a deterministic 0–255 intellect value derived from deployment index and team. Intellect is stored per soldier; later command AI can read the designated leader's value without duplicated per-company intellect arrays. |
-| F-11 | **High** | Company commander death/replacement is not implemented. | `combat.js` replaces formation leaders on death, but contains no company leader replacement or company-empty handling. |
+| F-11 | **High** | Company commander death/replacement was not implemented. | **Resolved in Stage 3:** `combat.js` checks whether the victim is the current leader and invokes `reassignCompanyLeader()` for that same team and company only. A living replacement is selected by the lowest surviving original `companySlot`, then current soldier index. An empty company stores leader `-1` while retaining its company ID and team company count. |
 | F-12 | **High** | Company commanders have no special perception or rendering. | `canSee()` uses the normal per-soldier config; `drawSoldiers()` draws only team-coloured soldier triangles. There is no company leader marker or commander inspector data. |
-| F-13 | **Medium** | The original tests did not assert several critical behaviours. | Original gaps: threat avoidance, grid mapping, isolated movement and blue follower leader lookup lacked behavioural assertions. **Addressed in Stage 1A–1C:** regression tests now exercise threat avoidance, coordinate reads/writes, isolated movement, objective arrival and blue follower steering. |
+| F-13 | **Medium** | The original tests did not assert several critical behaviours. | Original gaps: threat avoidance, grid mapping, isolated movement and blue follower leader lookup lacked behavioural assertions. **Addressed in Stage 1A–1C:** regression tests now exercise threat avoidance, coordinate reads/writes, isolated movement, objective arrival and blue follower steering. **Stage 3 adds** combat-death replacement for both teams, non-leader death, empty companies, team-local lookup, reset/restart, deployment compaction and UI index remapping tests. |
 | F-14 | **Medium** | A strategic integration test was labelled 500v500 despite creating 50v50. | **Resolved in Stage 1 hardening:** the test is accurately named `50v50`; 500v500 performance remains covered by the separate headless benchmark. |
 | F-15 | **Medium** | Project-wide documentation has historically overstated or contradicted implementation status. | The original audit found inconsistent README, `docs/todo.md` and `PHASE2_CHECKLIST.md` status. This audit now records Stage 1 implementation and hardening accurately; remaining project-wide roadmap reconciliation is a separate documentation task, not a Stage 1 movement blocker. |
 | F-16 | **Low** | `WorldState` constructor contained duplicate typed-array initialisation blocks. | **Resolved in Stage 1 hardening:** each soldier state array is now allocated once in the constructor. |
@@ -162,7 +162,7 @@ Before Stage 1A, threat-grid writes and samples used unshifted coordinates, omit
 - The original CI baseline for audited commit `b646d87180c5f4b6bc59519cbd17304e5e0d1790` completed successfully on 30 December 2026: [baseline CI run](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52821726507).
 - This audit did not execute tests locally. The green CI result is recorded as the repository's latest remote verification, not as a test run performed during this audit.
 - The original audit had no dedicated company-assignment tests. Stage 2 adds `tests/ai/companyAssignment.test.js` for partitioning, remainders, team isolation, leader selection, deterministic intellect, reset behaviour and maximum-capacity assignment.
-- Company leader replacement, command-intent, enhanced perception and commander-rendering tests remain future-stage work.
+- Stage 3 now covers company-leader replacement and index-reference lifecycle. Command-intent, enhanced-perception and commander-rendering tests remain future-stage work.
 
 ## 6. Recommended target architecture
 
@@ -335,7 +335,7 @@ Implementation decisions:
 - The standard 500-member side still produces five companies. `MAX_COMPANIES_PER_TEAM` supports the entire global `MAX_SOLDIERS = 6000` capacity on one side (60 companies); each `WorldState` sizes its leader arrays from its configured capacity.
 - Each soldier receives an 8-bit `intellect` rating from 0 to 255 using a deterministic integer hash of deployment index and team. There is no `Math.random()` call. Later command AI should read `intellect[companyLeader]`; duplicate company-intellect arrays were removed.
 - `Simulation.startBattle()` rebuilds formations and then companies before the first tick. Deployment reset and `clearAll()` clear company IDs, slots, intellect values, leader references and company counts. Restarting a battle rebuilds the same assignments from the same ordered deployment.
-- Company membership is not rebalanced during the battle. Company-leader death replacement, stable identity through swap-removal, and dead-company handling remain Stage 3.
+- Company membership is not rebalanced during the battle. Stage 3 now handles leader replacement without changing surviving members' company IDs or original slots; empty companies retain their team-local ID and count with leader `-1`. Deployment swap-removal invalidates derived leader/group/target references before the next battle rebuilds them.
 
 ```mermaid
 flowchart TD
@@ -358,6 +358,53 @@ flowchart TD
 
 **Verification:** GitHub Actions run [#52856966741](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856966741) passed on final PR head `b67af3516ea8ef502be90ca1a6ea548ebe740eac`: blocking TypeScript `checkJs`, ESLint, 156 Node tests (156 passed, 0 failed), headless benchmarks, Prettier, and Playwright browser tests. Benchmark results were 100v100 **2.950 ms/step**, 200v200 **5.883 ms/step**, and 500v500 **13.001 ms/step**. All results remained within the existing regression thresholds; none were lowered.
 
+### Stage 3 — Company leader lifecycle and index-safe deployment removal
+
+**Objective:** maintain correct company leadership after casualties while preserving the deterministic company membership established in Stage 2 and keeping array-index references safe.
+
+Implementation decisions:
+
+- `src/sim/companies.js` centralises team-local company leader lookup and replacement. Red and blue company IDs may overlap because their leader arrays are separate.
+- When combat marks a soldier dead, `src/sim/combat.js` checks whether that soldier is the current leader of their company. Only that team's matching company is reassigned; a same-numbered company on the opposing team is unaffected.
+- Replacement is the living member of the same team and company with the lowest original `companySlot`. A tie is resolved by the lower current state-array index. This is deterministic and does not reshuffle the company.
+- Surviving members retain their `companyId`, `companySlot` and intellect. Slots are not compacted after deaths. The team company count is not reduced when a company becomes empty; its leader reference becomes `-1`, preserving the local company ID and preventing later companies from being renumbered.
+- Combat deaths do not physically remove soldiers from the arrays. A soldier's array index therefore remains stable for the duration of the battle.
+- `WorldState.removeAt()` now enforces deployment-only removal and rejects invalid/non-integer indices. After swap-remove it clears all company and formation membership/leader metadata plus `targetId` and `actionTargetId`; the next battle rebuilds those derived references.
+- The UI remaps both selected and hovered soldier indices after a successful swap-remove: references to the removed soldier are cleared, references to the moved last soldier follow it to the removed slot, and unrelated references remain unchanged. Reset, clear and preset loading clear stale UI indices.
+- `WorldState.clearFormationAssignments()` is the shared formation-reset operation used by formation assignment, deployment restoration, clear and deployment removal. This keeps the independent 10-soldier formation system consistent with company lifecycle resets.
+
+**Company leader death flow:**
+
+```mermaid
+flowchart TD
+    A[Combat marks soldier dead] --> B{Was the soldier this company's leader?}
+    B -->|No| C[Keep company leader unchanged]
+    B -->|Yes| D[Find living members of the same team and company]
+    D --> E{Any living member remains?}
+    E -->|Yes| F[Choose lowest original companySlot]
+    F --> G[Use lower state index for a tie]
+    G --> H[Update only that team's leader reference]
+    E -->|No| I[Set leader to -1]
+    I --> J[Preserve company ID and team company count]
+```
+
+**Deployment swap-remove flow:**
+
+```mermaid
+flowchart TD
+    A[Deployment removal request] --> B{Deployment phase and valid integer index?}
+    B -->|No| C[Return false without changing state]
+    B -->|Yes| D[Swap last soldier into removed slot when needed]
+    D --> E[Clear company and formation assignments]
+    E --> F[Clear target and action-target indices]
+    F --> G[Remap selected and hovered UI indices]
+    G --> H[Next battle rebuilds formations and companies]
+```
+
+**Regression coverage:** `tests/ai/companyLifecycle.test.js` adds eight tests for team-local leader lookup, deterministic same-company replacement, empty-company handling, actual red/blue combat leader deaths, non-leader death, deployment swap-remove, invalid removal and running/ended phase guards, and reset/restart/clear. `tests/input.test.js` adds four tests for selected/hovered index remapping. Together with Stage 2, the suite contains **168 passing Node tests**.
+
+**Verification:** GitHub Actions run [#52952091740](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52952091740) passed on implementation commit `8842a83998968e502ed32c10e477fab2a065b16a`: blocking TypeScript `checkJs`, ESLint, 168 Node tests, headless benchmarks, Prettier and Playwright browser tests. Benchmarks were 100v100 **2.910 ms/step**, 200v200 **6.410 ms/step**, and 500v500 **12.910 ms/step**. All stayed within existing regression thresholds; none were changed.
+
 ## 8. Quality gate for every later stage
 
 A feature is not complete merely because code compiles or a test passes. Each stage must include:
@@ -373,10 +420,8 @@ A feature is not complete merely because code compiles or a test passes. Each st
 
 ## 9. Remaining project documentation cleanup
 
-These items remain separate from Stage 2 assignment and should be handled deliberately rather than expanding this milestone:
+These items remain separate from the completed Stage 0–3 implementation and should be handled deliberately rather than expanding this milestone:
 
-- Update README status so it distinguishes implemented company assignment from the not-yet-implemented company command system.
-- Correct stale CI/typecheck statements against the latest workflow results.
 - Reconcile `docs/todo.md` and `PHASE2_CHECKLIST.md`; use one canonical roadmap/status source.
 - Fix duplicated file entries in the README project tree.
 
@@ -390,4 +435,4 @@ These items remain separate from Stage 2 assignment and should be handled delibe
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stage 1 implementation and foundation hardening are complete and verified. Stage 2 deterministic company assignment is also complete and verified.** Stage 2 now assigns all living soldiers on valid teams to team-local companies of up to 100, selects initial leaders from each company's leading edge, assigns deterministic per-soldier intellect and rebuilds the same assignments on an identical deployment. Stage 3 leader lifecycle (including replacement and stable references through swap-removal), followed by command AI, company movement and visualisation, remains out of scope.
+**Stages 1–3 are complete and verified on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns all living soldiers on valid teams to deterministic team-local companies of up to 100, selects initial leaders from each company's leading edge, assigns deterministic per-soldier intellect and rebuilds identical assignments from an unchanged deployment. Stage 3 replaces company leaders after death, preserves team-local company identities and surviving slots, marks empty companies with leader `-1`, restricts swap-removal to deployment, invalidates derived index references and remaps UI selection/hover state. Company command AI, enhanced perception, company movement objectives and leader visualisation remain future work.

@@ -212,16 +212,16 @@ Headless bench: `npm run bench:headless`
 
 ## Status
 
-**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stage 2 company assignment is implemented**: deterministic team-local companies of up to 100 soldiers, initial leading-edge leaders, and deterministic per-soldier intellect. Company-leader replacement, command AI/perception, company movement objectives and leader visualisation are not implemented yet.
+**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stages 2–3 company foundations are implemented**: deterministic team-local companies of up to 100 soldiers, initial leader selection, per-soldier deterministic intellect, same-company leader replacement, empty-company handling and safe deployment swap-removal. Company command AI, enhanced perception, company movement objectives and leader visualisation are not implemented yet.
 
 **Quality Status:**
-- ✅ 156 Node.js tests (unit, property-based, integration, and performance) passed in the latest full CI run.
+- ✅ 168 Node.js tests (unit, property-based, integration, and performance) passed in Stage 3 verification.
 - ✅ Deterministic simulation (fixed 60Hz timestep; no uncontrolled random values).
 - ✅ Blocking TypeScript `checkJs` source check passes. `noImplicitAny` remains intentionally disabled.
 - ✅ ESLint and Prettier formatting checks pass.
 - ✅ Playwright Chromium browser tests pass.
 - ✅ Headless performance benchmarks pass at 100v100, 200v200, and 500v500.
-- ✅ Latest full verification: [GitHub Actions run #52856966741](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52856966741).
+- ✅ Stage 3 full verification: [GitHub Actions run #52952091740](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52952091740) (typecheck, lint, tests, benchmarks, formatting and Playwright).
 - ℹ️ Run `npm audit` to check current development-dependency advisories; the lockfile contains no production dependencies.
 
 See `CHANGELOG.md` for detailed history, `docs/todo.md` for planned features (terrain, commanders, morale visualizers, campaign layer).
