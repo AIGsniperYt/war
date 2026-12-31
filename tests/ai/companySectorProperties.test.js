@@ -273,8 +273,8 @@ function assertAllSectorInvariants(state) {
   }
 }
 
-test('property: randomized sector ownership conserves coverage through simultaneous losses', () => {
-  fc.assert(
+test('property: randomized sector ownership conserves coverage through simultaneous losses', async () => {
+  await fc.assert(
     fc.property(scenarioArbitrary, input => {
       const state = createScenario(input);
       for (const team of [TEAM_RED, TEAM_BLUE]) {
@@ -292,8 +292,8 @@ test('property: randomized sector ownership conserves coverage through simultane
   );
 });
 
-test('property: randomized pressure and casualty traces keep reinforcement orders valid', () => {
-  fc.assert(
+test('property: randomized pressure and casualty traces keep reinforcement orders valid', async () => {
+  await fc.assert(
     fc.property(scenarioArbitrary, input => {
       const state = createScenario(input);
       for (let interval = 0; interval < 6; interval++) {
