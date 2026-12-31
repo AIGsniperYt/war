@@ -44,7 +44,7 @@ The intended order of responsibilities is:
 1. A valid individual target and immediate tactical response remain authoritative.
 2. Close-range threat repulsion and valid strategic-grid guidance retain their existing priority.
 3. An explicit reinforcement order supplies a temporary company-level destination to the assigned detachment.
-4. Otherwise, the company's current tactical command (Charge, Advance, or Flank) guides its members.
+4. Otherwise, the company's current tactical command guides its members. Charge / Advance / Flank describes the existing implementation baseline; the four-mode redesign target is documented in `company-command-design.md` and is not implemented yet.
 5. When no immediate engagement requires movement, patrol/reserve behaviour guides members within their assigned responsibility.
 6. Existing morale scaling, formation behaviour, Skirmisher specialist routing, and final threat-direction scoring remain active in their established order unless a documented priority change is required and tested.
 
