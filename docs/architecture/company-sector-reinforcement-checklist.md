@@ -12,7 +12,7 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Traced movement priority: individual targets, strategic gradients, close-enemy repulsion, company steering, morale, formation bias and threat scoring.
 - [x] Traced casualty handling, leader replacement, empty-company handling, deployment removal, battle restart and winner cleanup.
 - [x] Complete the expanded geometry matrix for rotated, scattered, influence-grid-edge and highly uneven deployments; verify rotation/translation invariance, canonical lane reversal, finite bounds and collinear fallback.
-- [ ] Complete a final docs/UI/render/changelog search for every old description after the final documentation commit.
+- [x] Searched README, BUILD, roadmap, architecture/design/checklist, changelog, simulation comments, main/UI/input/renderer/inspector references. UI/render/input do not currently read company/sector ownership or reinforcement arrays; no sector UI/visual representation is currently exposed.
 - [x] Recorded the Phase 5C pre-change performance baseline and retained all original performance thresholds.
 
 ## B. Design and module split
@@ -25,7 +25,7 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Updated ai.js, sim.js, and direct tests to import from the owning modules in the same refactor.
 - [x] Kept companyAI.js as a documented compatibility barrel; internal imports no longer depend on it.
 - [x] Updated affected module headers, JSDoc, comments and simulation-order notes.
-- [ ] Complete the final whole-repository dead-export/circular-dependency scan after documentation updates.
+- [x] Traced import edges for the company simulation subsystem and its direct dependencies; the companyCommands, companyLeadership, companyMovement, companySectors, companies, formations and compatibility-barrel graph is acyclic. A complete repository-wide dead-export inventory is not claimed.
 
 ## C. Sector geometry and lifecycle
 
@@ -36,7 +36,7 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Kept ordinary casualties and leader replacement from compacting company IDs or stable member slots.
 - [x] Implemented deterministic block-level reorganisation for contiguous eliminated sectors, including persistent team-local owner links and weighted responsibility coverage.
 - [x] Added a friendly-centre connectivity graph, isolated-sector state, anchor recovery objectives, and 220/180-unit link hysteresis without enemy-position data.
-- [ ] Enemy-position-based encirclement/flank-gap detection and emergency sector widening remain out of scope; the aggregate warning and abstract connectivity graph do not implement that positional behaviour.
+- [x] Enemy-position-based encirclement/flank-gap detection and proactive sector widening are explicitly deferred; the aggregate warning and abstract connectivity graph do not implement that positional behaviour.
 - [x] Rebuild/clear sector state with company assignments and clear temporary reinforcement orders at battle end.
 - [x] Add rotated/scattered/map-edge/unequal-team geometry tests, including collinear fallback and finite bounds beyond influence-grid limits.
 - [x] Added integration tests for adjacent and edge blocks of simultaneous eliminations, no-safe-owner fallback, repeated transfer of inherited coverage, and multiple separate loss blocks.
@@ -60,7 +60,7 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Check donor pressure, retreat/stagnation, morale, engagement and visible enemies as part of eligibility.
 - [x] Select stable ten-slot company cohorts (not formation groups) and preserve permanent company IDs/slots.
 - [x] Prevent duplicate assignments and conflicting cohort orders through one order slot per company cohort.
-- [x] Resolve requests deterministically by need and stable IDs; trim over-assignment when requested need decreases.
+- [x] Resolve requests deterministically by need and stable IDs; trim over-assignment when requested need decreases, and reject a partially depleted cohort whose living size exceeds the remaining request need.
 - [x] Test safe/unsafe donors, no safe donor, minimum support, excess-support return, and reinforcement overriding routine flank movement.
 - [x] Integration tests cover several simultaneous requests sharing a donor, one request filled by two donors, multiple active cohorts from one donor, partial/depleted cohorts and leader replacement during reinforcement.
 
@@ -80,24 +80,24 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Unit tests cover standard sector geometry, need, donor eligibility, reinforcement routing, return, eliminated-sector absorption, patrol and lifecycle cleanup.
 - [x] Added a deterministic lifecycle trace covering request, dispatch, casualty, partial relief, recall, and redeployment while preserving permanent membership and slots.
 - [x] Existing property tests confirm target references are valid; casualty handling clears references to a casualty in the existing casualty/morale scan.
-- [ ] Add dedicated property tests for cohort-order bounds, finite patrol waypoints, and no duplicate or over-capacity assignments across many randomised deployments.
+- [x] Added two deterministic fast-check properties (45 generated cases each) for ownership/coverage conservation, permanent slot uniqueness, valid reserve/cohort orders, incoming support not exceeding assessed need, finite patrol objectives and finite steering.
 - [x] Tests cover team-local state and mirrored sector patrol objectives.
 - [x] Add map-edge and arbitrary-orientation boundary cases for sector assignment, including exact influence-grid edges and positions outside the represented grid.
 - [x] Regression tests retain Charge/Advance/Flank, 5B leader stations and 5C Skirmisher lanes.
-- [x] Batch 3 benchmarks passed on implementation head `bc0720d`: 100v100 1.907 ms/step, 200v200 5.176 ms/step, and 500v500 11.379 ms/step; original thresholds unchanged.
-- [x] Complete Node suite passed **245 tests, 0 failures** on implementation head `bc0720d` (CI run [#52990114428](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52990114428)).
-- [x] Blocking TypeScript `checkJs` passed on implementation head `bc0720d`.
-- [x] ESLint passed on implementation head `bc0720d`.
-- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow in Batch 6. Batch 3 CI passed formatting after the temporary capture step; the committed `companySectors.js` and `companySectorIntegration.test.js` match the captured Prettier output exactly.
-- [x] Playwright Chromium browser tests passed on implementation head `bc0720d`.
-- [x] All three CI jobs passed on implementation head `bc0720d` in [run #52990114428](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52990114428). A later formatting/documentation-only commit is being rechecked on its own head.
+- [x] Batch 4 benchmarks passed on implementation head `49dd805`: 100v100 3.025 ms/step, 200v200 5.942 ms/step, and 500v500 11.545 ms/step; original thresholds unchanged.
+- [x] Complete Node suite passed **249 tests, 0 failures** on implementation head `49dd805` (CI run [#52994900604](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52994900604)).
+- [x] Blocking TypeScript `checkJs` passed on implementation head `49dd805`.
+- [x] ESLint passed on implementation head `49dd805`.
+- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow in Batch 6. The final Batch 4 source and test files match the CI-captured Prettier output; the current workflow still runs the temporary capture step.
+- [x] Playwright Chromium browser tests passed on implementation head `49dd805`.
+- [x] All three CI jobs passed on implementation head `49dd805` in [run #52994900604](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52994900604).
 - [ ] Inspect the final PR diff for unrelated changes, stale comments/docs, dead exports and remaining test gaps.
-- [ ] Update README, docs/todo.md, architecture audit and PR body from final verified CI evidence.
+- [x] Reconciled README, BUILD, docs/todo.md, PHASE2_CHECKLIST.md, architecture audit, sector design/checklist, changelog and simulation pipeline comments. PR summary reconciliation remains part of the final review.
 
 ## H. Completion criteria
 
-- [ ] All agreed behaviours and mandatory safety-of-sector invariant are implemented and covered.
+- [x] All behaviours in the agreed current scope and mandatory sector-safety invariants are covered by focused unit/integration/property tests. Stale-visibility validation, positional encirclement response and visual enhancements are explicitly deferred.
 - [x] Enemy-position-based encirclement/flank-gap detection is explicitly scoped as a possible future game feature; the agreed current implementation is abstract friendly-sector connectivity and recovery.
 - [x] The simultaneous-elimination and reinforcement integration gaps in this batch are covered; stale-visibility and property-based cohort/invariant testing remain explicit follow-ups above.
-- [x] All three CI jobs passed on Batch 3 implementation/design/checklist head `d714269` in [run #52990427985](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52990427985); confirm again after any later final-review commits.
+- [x] All three CI jobs passed on implementation head `49dd805` in [run #52994900604](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52994900604). A final documentation/PR-summary commit will be rechecked on its own head.
 - [ ] Final review confirms PR #6 remains open, draft and unmerged.

@@ -172,13 +172,14 @@ export class Simulation {
    *
    * PIPELINE ORDER MATTERS:
    * 1. Spatial rebuild (must be first - all queries depend on it)
-   * 2. AI (perception, targeting, actions, steering)
-   * 3. Combat (action state machine, damage, knockback)
-   * 4. Physics (velocity integration, soft collision)
-   * 5. Grid decay (strategic + threat maps)
-   * 6. Morale update (casualty penalties + recovery)
-   * 7. Visual decay (hit flash)
-   * 8. Winner check
+   * 2. Company coordination: commands, sector/reinforcement state, leader anchors
+   * 3. Individual AI (perception, targeting, actions, steering)
+   * 4. Combat (action state machine, damage, knockback, leader replacement)
+   * 5. Physics (velocity integration, soft collision)
+   * 6. Grid decay (strategic + threat maps)
+   * 7. Morale update (casualty penalties + recovery)
+   * 8. Visual decay (hit flash)
+   * 9. Winner check and battle-end cleanup
    *
    * @param {number} dt - Fixed timestep (FIXED_DT)
    */
@@ -198,26 +199,30 @@ export class Simulation {
     updateCompanySectorCoordination(s, dt);
     updateCompanyLeaderAnchors(s);
 
-    // 3-5. Individual soldier AI consumes company commands and leader stations.
+    // 3. Individual soldier AI consumes company commands and leader stations.
     updateAI(s, this.spatial, dt);
+
+    // 4. Resolve actions, casualties and leadership replacement.
     updateCombat(s, this.spatial, dt);
+
+    // 5. Integrate movement and collision.
     updatePhysics(s, this.spatial, dt);
 
     // 5-6. Grid decay (strategic + threat)
     this.decayStrategicGrids(dt);
     this.decayThreatGrids(dt);
 
-    // 7. Morale update (casualty penalties + recovery)
+    // 7. Apply casualty morale penalties and safe recovery.
     this.updateMorale(dt);
 
-    // 8. Visual feedback decay
+    // 8. Decay visual feedback.
     for (let i = 0; i < s.count; i++) {
       if (s.hitFlash[i] > 0) {
         s.hitFlash[i] = Math.max(0, s.hitFlash[i] - dt * 5);
       }
     }
 
-    // 9. Win condition check
+    // 9. Check the winner and apply battle-end cleanup.
     this.checkWinner();
   }
 
