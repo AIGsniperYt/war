@@ -27,6 +27,24 @@ function supportOrders(state, team = TEAM_RED) {
   return orders;
 }
 
+function setCompanyAliveCount(state, team, companyId, targetAlive) {
+  const members = [];
+  for (let soldier = 0; soldier < state.count; soldier++) {
+    if (state.team[soldier] === team && state.companyId[soldier] === companyId) {
+      members.push(soldier);
+    }
+  }
+  assert.ok(targetAlive >= 0 && targetAlive <= members.length);
+  members.sort((left, right) => state.companySlot[left] - state.companySlot[right]);
+  const casualties = members.length - targetAlive;
+  const pairs = Math.floor(casualties / 2);
+  for (let i = 0; i < pairs; i++) {
+    state.alive[members[i]] = 0;
+    state.alive[members[members.length - 1 - i]] = 0;
+  }
+  if (casualties % 2 === 1) state.alive[members[Math.floor(members.length / 2)]] = 0;
+}
+
 test('sector coordination requests the minimum useful support from an adjacent secure company', () => {
   const state = createThreeCompanyBattle();
   state.redCompanyVisibleEnemyCount[1] = 40;
@@ -42,6 +60,48 @@ test('sector coordination requests the minimum useful support from an adjacent s
 
   const activeOrders = Array.from(supportOrders(state).slice(0, 30)).filter(target => target === 1);
   assert.equal(activeOrders.length, 1, 'one ten-slot cohort meets the assessed need');
+});
+
+test('an understrength sector requests support when normal perception reports opposition', () => {
+  const state = createThreeCompanyBattle();
+  setCompanyAliveCount(state, TEAM_RED, 1, 75);
+  state.redCompanyVisibleEnemyCount[1] = 20;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorAliveCount[1], 75);
+  assert.equal(state.redCompanySectorAssignedCount[1], 100);
+  assert.equal(state.redCompanySectorNeed[1], 10);
+  assert.equal(
+    state.redCompanySubunitSupportSector[8],
+    1,
+    'the existing donor gate dispatches one reserve cohort to the understrength sector'
+  );
+});
+
+test('a company just above the understrength threshold does not request support from that signal', () => {
+  const state = createThreeCompanyBattle();
+  setCompanyAliveCount(state, TEAM_RED, 1, 76);
+  state.redCompanyVisibleEnemyCount[1] = 20;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[1], 0);
+  assert.ok(
+    Array.from(supportOrders(state)).every(target => target === -1),
+    'no support is dispatched solely because a company is slightly below full strength'
+  );
+});
+
+test('understrength alone does not request support without visible opposition', () => {
+  const state = createThreeCompanyBattle();
+  setCompanyAliveCount(state, TEAM_RED, 1, 70);
+  state.redCompanyVisibleEnemyCount[1] = 0;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[1], 0);
+  assert.ok(Array.from(supportOrders(state)).every(target => target === -1));
 });
 
 test('a company under pressure cannot donate reserves even when it has available headcount', () => {

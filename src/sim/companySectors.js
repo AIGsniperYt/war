@@ -19,6 +19,7 @@ import {
   COMPANY_SUBUNIT_SIZE,
   COMPANY_SECTOR_UPDATE_INTERVAL,
   COMPANY_SECTOR_MIN_VISIBLE_ENEMIES,
+  COMPANY_SECTOR_UNDERSTRENGTH_RATIO,
   COMPANY_SECTOR_OUTNUMBERED_RATIO,
   COMPANY_SECTOR_ENGAGED_RATIO,
   COMPANY_SECTOR_DONOR_ENGAGED_RATIO,
@@ -198,9 +199,12 @@ function updateTeamMeasurements(state, data, maxCompanies) {
     const losingGround =
       data.retreating[companyId] !== 0 ||
       data.stagnant[companyId] >= COMPANY_SECTOR_STAGNANT_INTERVALS;
+    const understrength =
+      data.assigned[companyId] > 0 &&
+      alive <= data.assigned[companyId] * COMPANY_SECTOR_UNDERSTRENGTH_RATIO;
     const rawNeed =
       visibleEnemies >= COMPANY_SECTOR_MIN_VISIBLE_ENEMIES &&
-      (outnumbered || heavilyEngaged || moraleLow || losingGround);
+      (outnumbered || heavilyEngaged || moraleLow || losingGround || understrength);
 
     if (rawNeed) {
       const deficit = Math.max(1, visibleEnemies - Math.floor(alive * 0.6));

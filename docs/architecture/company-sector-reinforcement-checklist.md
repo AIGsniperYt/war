@@ -35,13 +35,14 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Covered mirrored frontline geometry, adjacent sector boundaries, partial final companies and company/formation membership independence in tests.
 - [x] Kept ordinary casualties and leader replacement from compacting company IDs or stable member slots.
 - [x] Implemented deterministic adjacent-sector absorption when a company is eliminated.
-- [ ] Implement proactive encirclement/flank-gap detection and emergency sector widening before an owner company is eliminated.
+- [ ] Implement enemy-position-based encirclement/flank-gap detection and emergency sector widening before an owner company is eliminated; the aggregate understrength warning does not complete this item.
 - [x] Rebuild/clear sector state with company assignments and clear temporary reinforcement orders at battle end.
 - [ ] Add rotated/scattered/map-edge/unequal-team and multiple-simultaneous-elimination geometry/reorganisation tests.
 
 ## D. Sector need and support requests
 
 - [x] Implemented a combined pressure assessment using leader-visible enemy count, friendly engagement, average morale and forward progress/stagnation.
+- [x] Added an aggregate understrength pressure signal at 75% or less of assigned company strength, gated by existing normal-perception visibility; no enemy-position geometry is used.
 - [x] Used cached normal leader perception; no omniscient enemy positions/counts are introduced.
 - [x] Reused the 0.5-second company command cadence.
 - [x] Create/update need values, reduce excess support when need falls, and recall remaining support after 3 stable-free coordination intervals.

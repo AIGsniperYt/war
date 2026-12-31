@@ -208,6 +208,7 @@ export const COMPANY_OBJECTIVE_ARRIVAL_RADIUS = 40; // Smoothly taper command st
 // Sector coordination is a company-level pass, refreshed at the command cadence.
 export const COMPANY_SECTOR_UPDATE_INTERVAL = COMPANY_COMMAND_UPDATE_INTERVAL;
 export const COMPANY_SECTOR_MIN_VISIBLE_ENEMIES = 6;
+export const COMPANY_SECTOR_UNDERSTRENGTH_RATIO = 0.75; // Aggregate friendly-strength warning threshold
 export const COMPANY_SECTOR_OUTNUMBERED_RATIO = 0.4;
 export const COMPANY_SECTOR_ENGAGED_RATIO = 0.25;
 export const COMPANY_SECTOR_DONOR_ENGAGED_RATIO = 0.45;

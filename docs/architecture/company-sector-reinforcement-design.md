@@ -134,9 +134,11 @@ A potential donor must independently pass all of these checks:
 
 ## 9. Emergency sector reorganisation and encirclement risk
 
-Ordinary attrition does not trigger sector redistribution. Implemented today: when a company is eliminated, its adjacent surviving companies are evaluated; a safe adjacent company absorbs the abandoned interval using a deterministic safety-margin comparison. Existing company IDs and member slots are not compacted. An active destination in an abandoned sector is cancelled and its detachment is sent home.
+Ordinary attrition does not trigger geometric sector redistribution. Implemented today: when a company is eliminated, its adjacent surviving companies are evaluated; a safe adjacent company absorbs the abandoned interval using a deterministic safety-margin comparison. Existing company IDs and member slots are not compacted. An active destination in an abandoned sector is cancelled and its detachment is sent home.
 
-Not yet implemented: proactive detection of an enemy-created flank gap or encirclement risk while the original sector owner is still alive. The current eliminated-company absorption is a coverage fallback, not a complete encirclement detector. This must remain an explicit Phase 5D follow-up rather than being described as complete.
+The pressure assessment now also has an **aggregate understrength warning**: when living company strength falls to or below 75% of its original assigned size, the warning can contribute to a support request if the company's normal perception already reports at least the configured minimum visible opposition. This uses aggregate friendly strength and the existing cached visible-enemy count only. It does not inspect enemy positions, infer approach routes, or identify a flank crossing.
+
+Not implemented: enemy-position-based flank-gap or encirclement detection while the original sector owner is still alive, and proactive geometric sector widening. The understrength warning is not a substitute for those behaviours; eliminated-company absorption remains a separate coverage fallback. These positional behaviours remain out of scope for this implementation.
 
 Any future reorganisation must be team-local, deterministic, minimal and stable; account for active detachments and outstanding requests; and be tested for map edges, partial companies, simultaneous losses and unequal team sizes. A company that takes over an abandoned responsibility must still pass the donor-security invariant before sending any of its own troops elsewhere.
 
@@ -175,6 +177,7 @@ Every implementation stage must complete the checklist in `company-sector-reinfo
 ## 12. Explicit non-goals
 
 - Enhanced or omniscient commander perception.
+- Enemy-position-based encirclement, flank-crossing inference, or tactical route/position selection. The aggregate understrength warning is not an encirclement or flank-gap detector.
 - Visual leader/sector overlays.
 - Hard movement walls at sector boundaries.
 - Random tactical decisions.
@@ -190,12 +193,13 @@ The refactor and core behaviour have been implemented on the existing PR #6 bran
 - companyCommands.js, companyLeadership.js, and companyMovement.js now own the three former companyAI.js responsibilities. companyAI.js remains a compatibility barrel; in-repository consumers import the owning modules directly.
 - companySectors.js owns sector coordination. Mutable sector and cohort state remains in WorldState; company leader replacement remains in companies.js, and formation leadership remains in formations.js.
 - The company command pass stores each leader's visible-enemy count from its normal perception. Sector pressure uses that cached count, living company strength, valid active targets, average morale and forward progress.
+- An aggregate understrength signal joins the pressure assessment at 75% or less of assigned company strength, but only while the normal perception cache reports the minimum visible opposition. No enemy positional data is used for this signal.
 - Current tuning values: coordination every 0.5 seconds; minimum visible opposition 6; outnumbered ratio 0.4; engaged ratio 0.25; low-morale threshold 0.65; retreat threshold 10 forward units per interval; stagnation after 3 intervals; support cap 20; minimum useful cohort 5; donor engaged-ratio ceiling 0.45; donor morale floor 0.65; and donor post-departure remaining strength at least the maximum of 10, 50% of assigned company strength, or 1.5 times its visible enemy count.
 - Need is rounded to ten-soldier cohorts, capped at 20. Excess reinforcement is recalled when need falls; a stable-free request must persist for 3 coordination intervals before the remaining detachment returns.
 - Tests cover the implemented geometry, company/formation separation, donor security, support routing, returning cohorts, elimination absorption, team isolation, reset/battle-end cleanup, and sector patrol. CI on the latest commit is the source of truth for final pass/fail status.
 
 Known gaps that must not be hidden by the current implementation:
-- Proactive encirclement/flank-gap detection and emergency sector widening before a company is eliminated are not implemented.
+- Enemy-position-based encirclement/flank-gap detection and emergency sector widening before a company is eliminated are not implemented; the aggregate understrength warning is explicitly not described as completing this work.
 - More geometry tests are still needed for rotated, scattered, map-edge and uneven-team deployments.
 - Integration tests for simultaneous requests, several donors, lost leaders, and extensive casualty/return combinations remain to be added.
 - The rule thresholds are initial deterministic tuning values and need gameplay observation/tuning; they are not claimed to be universally optimal.
