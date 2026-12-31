@@ -119,6 +119,98 @@ function chooseCommand(
 }
 
 /**
+ * Resolve the objective shared by company-member movement and leader positioning.
+ *
+ * Explicit command objectives win. Sector patrol/recovery is used when no command
+ * is active, or as the no-visible-enemy Advance fallback for multi-company teams.
+ * Reinforcement / return / reserve orders remain resolved separately in
+ * companyMovement.js and retain their existing priority.
+ *
+ * @param {WorldState} state
+ */
+export function resolveCompanyObjectives(state) {
+  for (const team of [TEAM_RED, TEAM_BLUE]) {
+    const isRed = team === TEAM_RED;
+    const companyCount = isRed ? state.redCompanyCount : state.blueCompanyCount;
+    const leaders = isRed ? state.redCompanyLeader : state.blueCompanyLeader;
+    const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
+    const commandLeaders = isRed
+      ? state.redCompanyCommandLeader
+      : state.blueCompanyCommandLeader;
+    const visibleEnemyCounts = isRed
+      ? state.redCompanyVisibleEnemyCount
+      : state.blueCompanyVisibleEnemyCount;
+    const commandObjectiveX = isRed
+      ? state.redCompanyCommandObjectiveX
+      : state.blueCompanyCommandObjectiveX;
+    const commandObjectiveY = isRed
+      ? state.redCompanyCommandObjectiveY
+      : state.blueCompanyCommandObjectiveY;
+    const sectorObjectiveX = isRed
+      ? state.redCompanySectorObjectiveX
+      : state.blueCompanySectorObjectiveX;
+    const sectorObjectiveY = isRed
+      ? state.redCompanySectorObjectiveY
+      : state.blueCompanySectorObjectiveY;
+    const sectorObjectiveValid = isRed
+      ? state.redCompanySectorObjectiveValid
+      : state.blueCompanySectorObjectiveValid;
+    const objectiveX = isRed ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
+    const objectiveY = isRed ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
+
+    const limit = Math.min(
+      companyCount,
+      leaders.length,
+      intents.length,
+      commandLeaders.length,
+      visibleEnemyCounts.length,
+      commandObjectiveX.length,
+      commandObjectiveY.length,
+      sectorObjectiveX.length,
+      sectorObjectiveY.length,
+      sectorObjectiveValid.length,
+      objectiveX.length,
+      objectiveY.length
+    );
+
+    for (let companyId = 0; companyId < limit; companyId++) {
+      const leader = leaders[companyId];
+      if (
+        leader < 0 ||
+        leader >= state.count ||
+        !state.alive[leader] ||
+        state.team[leader] !== team ||
+        state.companyId[leader] !== companyId
+      ) {
+        objectiveX[companyId] = 0;
+        objectiveY[companyId] = 0;
+        continue;
+      }
+
+      const hasCurrentCommand =
+        intents[companyId] !== COMPANY_COMMAND_NONE && commandLeaders[companyId] === leader;
+      const useSectorFallback =
+        sectorObjectiveValid[companyId] !== 0 &&
+        (!hasCurrentCommand ||
+          (intents[companyId] === COMPANY_COMMAND_ADVANCE &&
+            visibleEnemyCounts[companyId] === 0 &&
+            companyCount > 1));
+
+      if (useSectorFallback) {
+        objectiveX[companyId] = sectorObjectiveX[companyId];
+        objectiveY[companyId] = sectorObjectiveY[companyId];
+      } else if (hasCurrentCommand) {
+        objectiveX[companyId] = commandObjectiveX[companyId];
+        objectiveY[companyId] = commandObjectiveY[companyId];
+      } else {
+        objectiveX[companyId] = 0;
+        objectiveY[companyId] = 0;
+      }
+    }
+  }
+}
+
+/**
  * Update command state for one team.
  *
  * @param {WorldState} state
@@ -270,8 +362,8 @@ export function updateCompanyCommands(state, spatial, dt) {
     state.redCompanyCount,
     state.redCompanyLeader,
     state.redCompanyCommandIntent,
-    state.redCompanyObjectiveX,
-    state.redCompanyObjectiveY,
+    state.redCompanyCommandObjectiveX,
+    state.redCompanyCommandObjectiveY,
     state.redCompanyFlankDirX,
     state.redCompanyFlankDirY,
     state.redCompanyCommandTimer,
@@ -286,12 +378,13 @@ export function updateCompanyCommands(state, spatial, dt) {
     state.blueCompanyCount,
     state.blueCompanyLeader,
     state.blueCompanyCommandIntent,
-    state.blueCompanyObjectiveX,
-    state.blueCompanyObjectiveY,
+    state.blueCompanyCommandObjectiveX,
+    state.blueCompanyCommandObjectiveY,
     state.blueCompanyFlankDirX,
     state.blueCompanyFlankDirY,
     state.blueCompanyCommandTimer,
     state.blueCompanyCommandLeader,
     state.blueCompanyVisibleEnemyCount
   );
+  resolveCompanyObjectives(state);
 }

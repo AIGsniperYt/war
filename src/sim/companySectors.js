@@ -586,9 +586,13 @@ function updateIsolationSupportNeed(data) {
 function updateIsolationRecoveryObjectives(state, data, anchor) {
   if (anchor < 0) return;
   const objectiveX =
-    data.team === TEAM_RED ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
+    data.team === TEAM_RED ? state.redCompanySectorObjectiveX : state.blueCompanySectorObjectiveX;
   const objectiveY =
-    data.team === TEAM_RED ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
+    data.team === TEAM_RED ? state.redCompanySectorObjectiveY : state.blueCompanySectorObjectiveY;
+  const objectiveValid =
+    data.team === TEAM_RED
+      ? state.redCompanySectorObjectiveValid
+      : state.blueCompanySectorObjectiveValid;
   const targetX = data.liveX[anchor];
   const targetY = data.liveY[anchor];
   if (!Number.isFinite(targetX) || !Number.isFinite(targetY)) return;
@@ -599,6 +603,7 @@ function updateIsolationRecoveryObjectives(state, data, anchor) {
     }
     objectiveX[companyId] = targetX;
     objectiveY[companyId] = targetY;
+    objectiveValid[companyId] = 1;
   }
 }
 
@@ -767,9 +772,13 @@ function updatePatrolObjectives(state, data) {
   if (data.count <= 1) return;
 
   const objectiveX =
-    data.team === TEAM_RED ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
+    data.team === TEAM_RED ? state.redCompanySectorObjectiveX : state.blueCompanySectorObjectiveX;
   const objectiveY =
-    data.team === TEAM_RED ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
+    data.team === TEAM_RED ? state.redCompanySectorObjectiveY : state.blueCompanySectorObjectiveY;
+  const objectiveValid =
+    data.team === TEAM_RED
+      ? state.redCompanySectorObjectiveValid
+      : state.blueCompanySectorObjectiveValid;
   const axisX = state.companySectorAxisX[data.team];
   const axisY = state.companySectorAxisY[data.team];
   const forwardX = state.companyForwardAxisX[data.team];
@@ -807,6 +816,7 @@ function updatePatrolObjectives(state, data) {
       data.centerX[companyId] + axisX * lateralOffset + forwardX * forwardOffset;
     objectiveY[companyId] =
       data.centerY[companyId] + axisY * lateralOffset + forwardY * forwardOffset;
+    objectiveValid[companyId] = 1;
   }
 }
 
@@ -838,6 +848,13 @@ export function updateCompanySectorCoordination(state, dt) {
   state.companySectorCoordinationTimer = Math.max(0, state.companySectorCoordinationTimer - dt);
   if (state.companySectorCoordinationTimer > 0) return;
   state.companySectorCoordinationTimer = COMPANY_SECTOR_UPDATE_INTERVAL;
+
+  state.redCompanySectorObjectiveX.fill(0);
+  state.blueCompanySectorObjectiveX.fill(0);
+  state.redCompanySectorObjectiveY.fill(0);
+  state.blueCompanySectorObjectiveY.fill(0);
+  state.redCompanySectorObjectiveValid.fill(0);
+  state.blueCompanySectorObjectiveValid.fill(0);
 
   const maxCompanies = state.maxCompaniesPerTeam;
   ensureScratch(maxCompanies);

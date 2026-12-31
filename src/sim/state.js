@@ -233,10 +233,23 @@ export class WorldState {
     this.blueCompanyCommandIntent = new Uint8Array(this.maxCompaniesPerTeam);
     fillArray(this.redCompanyCommandIntent, COMPANY_COMMAND_NONE);
     fillArray(this.blueCompanyCommandIntent, COMPANY_COMMAND_NONE);
+    // Resolved objective consumed by member movement and leader positioning.
     this.redCompanyObjectiveX = new Float32Array(this.maxCompaniesPerTeam);
     this.blueCompanyObjectiveX = new Float32Array(this.maxCompaniesPerTeam);
     this.redCompanyObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
     this.blueCompanyObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
+    // Command and sector systems own separate proposals; the command pass resolves
+    // them into the effective objective after sector coordination has run.
+    this.redCompanyCommandObjectiveX = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyCommandObjectiveX = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyCommandObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyCommandObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorObjectiveX = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorObjectiveX = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorObjectiveValid = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorObjectiveValid = new Uint8Array(this.maxCompaniesPerTeam);
     // Stable perpendicular axis from the last Flank command decision.
     this.redCompanyFlankDirX = new Float32Array(this.maxCompaniesPerTeam);
     this.blueCompanyFlankDirX = new Float32Array(this.maxCompaniesPerTeam);
@@ -529,6 +542,16 @@ export class WorldState {
     this.blueCompanyObjectiveX.fill(0);
     this.redCompanyObjectiveY.fill(0);
     this.blueCompanyObjectiveY.fill(0);
+    this.redCompanyCommandObjectiveX.fill(0);
+    this.blueCompanyCommandObjectiveX.fill(0);
+    this.redCompanyCommandObjectiveY.fill(0);
+    this.blueCompanyCommandObjectiveY.fill(0);
+    this.redCompanySectorObjectiveX.fill(0);
+    this.blueCompanySectorObjectiveX.fill(0);
+    this.redCompanySectorObjectiveY.fill(0);
+    this.blueCompanySectorObjectiveY.fill(0);
+    this.redCompanySectorObjectiveValid.fill(0);
+    this.blueCompanySectorObjectiveValid.fill(0);
     this.redCompanyFlankDirX.fill(0);
     this.blueCompanyFlankDirX.fill(0);
     this.redCompanyFlankDirY.fill(0);

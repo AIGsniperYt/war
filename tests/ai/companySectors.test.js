@@ -6,6 +6,7 @@ import {
   clearCompanyReinforcementOrders,
 } from '../../src/sim/companySectors.js';
 import { applyCompanySteer } from '../../src/sim/companyMovement.js';
+import { resolveCompanyObjectives } from '../../src/sim/companyCommands.js';
 import { TEAM_RED, TEAM_BLUE, COMPANY_SIZE } from '../../src/sim/constants.js';
 
 function createThreeCompanyBattle() {
@@ -62,6 +63,7 @@ test('single-company teams do not run network isolation or receive recovery flag
   state.assignCompanies();
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanyCount, 1);
   assert.equal(state.blueCompanyCount, 1);
@@ -74,6 +76,7 @@ test('sector coordination requests the minimum useful support from an adjacent s
   state.redCompanyVisibleEnemyCount[1] = 40;
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorNeed[1], 10);
   assert.equal(state.redCompanySubunitSupportSector[8], 1);
@@ -92,6 +95,7 @@ test('an understrength sector requests support when normal perception reports op
   state.redCompanyVisibleEnemyCount[1] = 20;
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorAliveCount[1], 75);
   assert.equal(state.redCompanySectorAssignedCount[1], 100);
@@ -109,6 +113,7 @@ test('a company just above the understrength threshold does not request support 
   state.redCompanyVisibleEnemyCount[1] = 20;
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorNeed[1], 0);
   assert.ok(
@@ -123,6 +128,7 @@ test('understrength alone does not request support without visible opposition', 
   state.redCompanyVisibleEnemyCount[1] = 0;
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorNeed[1], 0);
   assert.ok(Array.from(supportOrders(state)).every(target => target === -1));
@@ -133,6 +139,7 @@ test('an isolated sector receives a friendly-network recovery objective', () => 
   offsetCompany(state, TEAM_RED, 2, 0, 400);
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorIsolated[0], 0);
   assert.equal(state.redCompanySectorIsolated[1], 0);
@@ -165,17 +172,20 @@ test('network recovery uses a smaller reconnect radius to prevent status oscilla
   const state = createThreeCompanyBattle();
   offsetCompany(state, TEAM_RED, 2, 0, 400);
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanySectorIsolated[2], 1);
 
   // The sector is now within the normal link distance (220) but outside the
   // recovery distance (180), so it must remain isolated for this interval.
   offsetCompany(state, TEAM_RED, 2, 0, -275);
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanySectorIsolated[2], 1);
 
   // At 175 units from the anchor it reconnects and its isolation state clears.
   offsetCompany(state, TEAM_RED, 2, 0, -25);
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanySectorIsolated[2], 0);
 });
 
@@ -185,6 +195,7 @@ test('isolated sectors under visible pressure request support from a connected s
   state.redCompanyVisibleEnemyCount[2] = 6;
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorIsolated[2], 1);
   assert.equal(state.redCompanySectorNeed[2], 10);
@@ -202,6 +213,7 @@ test('a company under pressure cannot donate reserves even when it has available
   state.redCompanyVisibleEnemyCount[2] = 0;
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.ok(state.redCompanySectorNeed[0] > 0);
   assert.equal(state.redCompanySubunitSupportSector[8], -1);
@@ -216,6 +228,7 @@ test('no reinforcement is dispatched when every adjacent company would become in
   state.redCompanyVisibleEnemyCount[2] = 30;
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorNeed[1], 10);
   assert.ok(
@@ -228,6 +241,7 @@ test('reinforcing cohorts follow the receiving sector and override routine flank
   const state = createThreeCompanyBattle();
   state.redCompanyVisibleEnemyCount[1] = 40;
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   const donor = Array.from(state.companyId.slice(0, state.count)).findIndex(
     (companyId, soldier) =>
@@ -251,16 +265,21 @@ test('stable sectors trigger a return order, then restore the cohort to reserve 
   const state = createThreeCompanyBattle();
   state.redCompanyVisibleEnemyCount[1] = 40;
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanySubunitSupportSector[8], 1);
 
   state.redCompanyVisibleEnemyCount[1] = 0;
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanySectorNeed[1], 0);
   assert.equal(state.redCompanySubunitSupportSector[8], -2);
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanySubunitSupportSector[8], -1);
 });
 
@@ -274,6 +293,7 @@ test('eliminated sectors are absorbed by a secure neighbour without changing com
   }
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorAbandoned[1], 1);
   assert.equal(state.redCompanySectorExpanded[0], 1);
@@ -287,6 +307,7 @@ test('sector coordination is team-local and leaves the opposing team unchanged',
   state.redCompanyVisibleEnemyCount[1] = 40;
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorNeed[1], 10);
   assert.ok(Array.from(state.blueCompanySubunitSupportSector).every(target => target === -1));
@@ -297,6 +318,7 @@ test('sector coordination resets with company assignments', () => {
   const state = createThreeCompanyBattle();
   state.redCompanyVisibleEnemyCount[1] = 40;
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanySubunitSupportSector[8], 1);
 
   state.clearCompanyAssignments();
@@ -313,6 +335,7 @@ test('battle-end cleanup clears temporary orders but preserves sector geometry',
   const state = createThreeCompanyBattle();
   state.redCompanyVisibleEnemyCount[1] = 40;
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   assert.notEqual(state.redCompanySubunitSupportSector[8], -1);
   const originalSectorMin = state.redCompanySectorMin[0];
 
@@ -332,6 +355,7 @@ test('target-free members follow sector patrol waypoints when no command is acti
   state.redCompanyObjectiveY.fill(0);
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   const companyId = 1;
   const soldier = Array.from({ length: state.count }, (_, index) => index).find(
@@ -357,6 +381,7 @@ test('companies without visible opposition patrol distinct waypoints inside thei
   state.blueCompanyObjectiveY.fill(0);
 
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   for (let companyId = 0; companyId < state.redCompanyCount; companyId++) {
     const x = state.redCompanyObjectiveX[companyId];
@@ -387,6 +412,7 @@ test('reinforcement strength is reduced when sector need drops before disappeari
   const state = createThreeCompanyBattle();
   state.redCompanyVisibleEnemyCount[1] = 80;
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
   assert.equal(state.redCompanySectorNeed[1], 20);
 
   const activeBefore = Array.from(state.redCompanySubunitSupportSector).filter(
@@ -396,6 +422,7 @@ test('reinforcement strength is reduced when sector need drops before disappeari
 
   state.redCompanyVisibleEnemyCount[1] = 70;
   updateCompanySectorCoordination(state, 0.5);
+  resolveCompanyObjectives(state);
 
   assert.equal(state.redCompanySectorNeed[1], 10);
   assert.equal(

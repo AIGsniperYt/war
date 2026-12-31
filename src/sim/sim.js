@@ -52,7 +52,7 @@ import {
 import { SpatialHash } from './spatial.js';
 import { WorldState } from './state.js';
 import { updateAI, assignFormations } from './ai.js';
-import { updateCompanyCommands } from './companyCommands.js';
+import { updateCompanyCommands, resolveCompanyObjectives } from './companyCommands.js';
 import { updateCompanyLeaderAnchors } from './companyLeadership.js';
 import {
   updateCompanySectorCoordination,
@@ -197,6 +197,7 @@ export class Simulation {
     // 2. Company decisions run once per company, before member-level decisions.
     updateCompanyCommands(s, this.spatial, dt);
     updateCompanySectorCoordination(s, dt);
+    resolveCompanyObjectives(s);
     updateCompanyLeaderAnchors(s);
 
     // 3. Individual soldier AI consumes company commands and leader stations.
