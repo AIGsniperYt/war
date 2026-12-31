@@ -63,6 +63,16 @@ function killCohort(state, companyId, subunitId) {
   }
 }
 
+function setCohortAliveCount(state, companyId, subunitId, targetAlive) {
+  const members = companyMembers(state, TEAM_RED, companyId)
+    .filter(soldier => Math.floor(state.companySlot[soldier] / COMPANY_SUBUNIT_SIZE) === subunitId)
+    .sort((left, right) => state.companySlot[left] - state.companySlot[right]);
+  assert.ok(targetAlive >= 0 && targetAlive <= members.length);
+  for (let i = targetAlive; i < members.length; i++) {
+    state.alive[members[i]] = 0;
+  }
+}
+
 function moveCohortIntoSector(state, donorId, subunitId, destinationId) {
   const x = state.redCompanySectorCenterX[destinationId];
   const y = state.redCompanySectorCenterY[destinationId];
@@ -230,6 +240,34 @@ test('one request can be filled by two distinct adjacent donors', () => {
       .sort((a, b) => a - b),
     [1, 3]
   );
+});
+
+test('partially depleted cohorts cannot overfill the remaining support need', () => {
+  const state = createBattle(250);
+  setCohortAliveCount(state, 0, 8, 8);
+  setCohortAliveCount(state, 0, 9, 8);
+  setCompanyMorale(state, 2, 0.2);
+  state.redCompanyVisibleEnemyCount[1] = 40;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[1], 10);
+  assert.equal(state.redCompanySubunitSupportSector[orderIndex(0, 8)], 1);
+  assert.equal(
+    state.redCompanySubunitSupportSector[orderIndex(0, 9)],
+    -1,
+    'the second eight-member cohort cannot be added to a request with only two members remaining'
+  );
+  const incoming = activeOrdersFor(state, 1).reduce((sum, order) => {
+    const cohortMembers = companyMembers(state, TEAM_RED, order.companyId).filter(
+      soldier =>
+        state.alive[soldier] &&
+        Math.floor(state.companySlot[soldier] / COMPANY_SUBUNIT_SIZE) === order.subunitId
+    );
+    return sum + cohortMembers.length;
+  }, 0);
+  assert.equal(incoming, 8);
+  assert.ok(incoming <= state.redCompanySectorNeed[1]);
 });
 
 test('a fully depleted dispatched cohort is released and cannot remain stale incoming support', () => {
