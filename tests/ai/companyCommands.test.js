@@ -297,7 +297,10 @@ test('Phase 5C: only the selected skirmisher slot receives a perpendicular flank
   assert.equal(COMPANY_FLANKER_SLOT_PHASE, 2);
   assert.ok(routed.steerX > 0);
   assert.ok(routed.steerY > 0, 'selected skirmisher takes the upper perpendicular lane');
-  assert.ok(regularSkirmisher.steerY < 0, 'unselected skirmisher follows the base company objective');
+  assert.ok(
+    regularSkirmisher.steerY < 0,
+    'unselected skirmisher follows the base company objective'
+  );
   assert.ok(regularInfantry.steerY < 0, 'infantry is not assigned a skirmisher route');
   assert.ok(Math.abs(routed.steerY) > Math.abs(regularSkirmisher.steerY));
   assert.equal(COMPANY_FLANKER_ROUTE_OFFSET, 48);
@@ -334,7 +337,12 @@ test('Phase 5C: red and blue skirmisher routes are team-local and mirrored', () 
   const blueSkirmisher = state.addSoldier(0, 20, TEAM_BLUE, Math.PI, 0, ARCHETYPE_SKIRMISHER);
   state.redCompanyCount = 1;
   state.blueCompanyCount = 1;
-  for (const [soldier, slot] of [[redLeader, 0], [redSkirmisher, 2], [blueLeader, 0], [blueSkirmisher, 2]]) {
+  for (const [soldier, slot] of [
+    [redLeader, 0],
+    [redSkirmisher, 2],
+    [blueLeader, 0],
+    [blueSkirmisher, 2],
+  ]) {
     state.companyId[soldier] = 0;
     state.companySlot[soldier] = slot;
   }
@@ -389,8 +397,12 @@ test('Phase 5C: flank direction is persisted by command decisions and cleared on
   const flankDirY = state.redCompanyFlankDirY[0];
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
   assert.ok(Math.abs(Math.hypot(flankDirX, flankDirY) - 1) < 1e-6);
-  assert.ok(Math.abs(state.redCompanyObjectiveX[0] - (75 + flankDirX * COMPANY_FLANK_OFFSET)) < 1e-4);
-  assert.ok(Math.abs(state.redCompanyObjectiveY[0] - (10 + flankDirY * COMPANY_FLANK_OFFSET)) < 1e-4);
+  assert.ok(
+    Math.abs(state.redCompanyObjectiveX[0] - (75 + flankDirX * COMPANY_FLANK_OFFSET)) < 1e-4
+  );
+  assert.ok(
+    Math.abs(state.redCompanyObjectiveY[0] - (10 + flankDirY * COMPANY_FLANK_OFFSET)) < 1e-4
+  );
   sim.resetToDeployment();
   assert.equal(state.redCompanyFlankDirX[0], 0);
   assert.equal(state.redCompanyFlankDirY[0], 0);
