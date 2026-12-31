@@ -47,6 +47,20 @@ let inputState = {
   hoverId: -1,
 };
 
+/**
+ * Remap a UI-held soldier index after WorldState performs swap-remove.
+ *
+ * @param {number} soldierIndex
+ * @param {number} removedIndex
+ * @param {number} previousLastIndex
+ * @returns {number} Updated index, or -1 when the referenced soldier was removed.
+ */
+export function remapIndexAfterSwapRemove(soldierIndex, removedIndex, previousLastIndex) {
+  if (soldierIndex === removedIndex) return -1;
+  if (soldierIndex === previousLastIndex) return removedIndex;
+  return soldierIndex;
+}
+
 const PHASE_DEPLOYMENT = 'deployment';
 const TEAM_RED = 0;
 
@@ -108,11 +122,18 @@ export function setupInputHandlers(canvas, camera, world, uiState, inputState, c
       }
     }
     if (best >= 0) {
-      world.removeAt(best);
-      if (inputState.selectedId === best) {
-        inputState.selectedId = -1;
-      } else if (inputState.selectedId === world.count) {
-        inputState.selectedId = best;
+      const previousLastIndex = world.count - 1;
+      if (world.removeAt(best)) {
+        inputState.selectedId = remapIndexAfterSwapRemove(
+          inputState.selectedId,
+          best,
+          previousLastIndex
+        );
+        inputState.hoverId = remapIndexAfterSwapRemove(
+          inputState.hoverId,
+          best,
+          previousLastIndex
+        );
       }
     }
   }

@@ -5,7 +5,7 @@ import { WorldState } from './sim/state.js';
 import { Simulation } from './sim/sim.js';
 import { PHASE_DEPLOYMENT } from './sim/constants.js';
 import { COMMIT_HASH } from './version.js';
-import { setupInputHandlers, inputState } from './input.js';
+import { setupInputHandlers, inputState, remapIndexAfterSwapRemove } from './input.js';
 import { loadPreset } from './brush.js';
 import { collectBenchmarkData, logBenchmark, createWarBenchAPI } from './benchmark.js';
 import { createPerfMetrics, runGameLoop, resizeRenderer } from './loop.js';
@@ -49,12 +49,14 @@ function handlePause() {
 function handleReset() {
   sim.resetToDeployment();
   inputState.selectedId = -1;
+  inputState.hoverId = -1;
   currentScenario = 'custom';
 }
 
 function handleClear() {
   sim.clearAll();
   inputState.selectedId = -1;
+  inputState.hoverId = -1;
   currentScenario = 'custom';
 }
 
@@ -68,6 +70,8 @@ function handleClearSelection() {
 
 function handleLoadPreset(name) {
   loadPreset(name, world, sim, camera);
+  inputState.selectedId = -1;
+  inputState.hoverId = -1;
   currentScenario = name;
 }
 
@@ -122,11 +126,18 @@ function onRemoveAt(wx, wy) {
     }
   }
   if (best >= 0) {
-    world.removeAt(best);
-    if (inputState.selectedId === best) {
-      inputState.selectedId = -1;
-    } else if (inputState.selectedId === world.count) {
-      inputState.selectedId = best;
+    const previousLastIndex = world.count - 1;
+    if (world.removeAt(best)) {
+      inputState.selectedId = remapIndexAfterSwapRemove(
+        inputState.selectedId,
+        best,
+        previousLastIndex
+      );
+      inputState.hoverId = remapIndexAfterSwapRemove(
+        inputState.hoverId,
+        best,
+        previousLastIndex
+      );
     }
   }
 }
