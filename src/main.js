@@ -133,11 +133,7 @@ function onRemoveAt(wx, wy) {
         best,
         previousLastIndex
       );
-      inputState.hoverId = remapIndexAfterSwapRemove(
-        inputState.hoverId,
-        best,
-        previousLastIndex
-      );
+      inputState.hoverId = remapIndexAfterSwapRemove(inputState.hoverId, best, previousLastIndex);
     }
   }
 }

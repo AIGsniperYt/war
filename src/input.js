@@ -129,11 +129,7 @@ export function setupInputHandlers(canvas, camera, world, uiState, inputState, c
           best,
           previousLastIndex
         );
-        inputState.hoverId = remapIndexAfterSwapRemove(
-          inputState.hoverId,
-          best,
-          previousLastIndex
-        );
+        inputState.hoverId = remapIndexAfterSwapRemove(inputState.hoverId, best, previousLastIndex);
       }
     }
   }

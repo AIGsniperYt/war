@@ -21,11 +21,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Temporary formatting preview
-        run: |
-          npx prettier --write src/input.js src/main.js tests/ai/companyLifecycle.test.js
-          git diff -- src/input.js src/main.js tests/ai/companyLifecycle.test.js
-
       - name: Run linter
         run: npm run lint
 

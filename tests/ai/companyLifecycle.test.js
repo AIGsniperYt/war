@@ -168,11 +168,7 @@ test('combat: death replaces the correct red or blue company leader', () => {
     assert.equal(state.companySlot[victimLeader], 0);
     assert.equal(state.intellect[victimLeader], 17);
     assert.equal(state.companySlot[successor], 1);
-    assert.equal(
-      state.intellect[successor],
-      84,
-      'promotion does not overwrite soldier intellect'
-    );
+    assert.equal(state.intellect[successor], 84, 'promotion does not overwrite soldier intellect');
     assert.equal(victimTeam === TEAM_RED ? state.redCompanyCount : state.blueCompanyCount, 2);
   }
 });
@@ -221,9 +217,18 @@ test('deployment removal: swap-remove clears index-based group and target refere
   assert.equal(state.removeAt(1), true);
   assert.equal(state.count, 3);
   assert.equal(state.team[1], TEAM_BLUE, 'last soldier is moved into the removed array slot');
-  assert.equal(state.companyId.slice(0, state.count).every(value => value === -1), true);
-  assert.equal(state.companySlot.slice(0, state.count).every(value => value === -1), true);
-  assert.equal(state.intellect.slice(0, state.count).every(value => value === 0), true);
+  assert.equal(
+    state.companyId.slice(0, state.count).every(value => value === -1),
+    true
+  );
+  assert.equal(
+    state.companySlot.slice(0, state.count).every(value => value === -1),
+    true
+  );
+  assert.equal(
+    state.intellect.slice(0, state.count).every(value => value === 0),
+    true
+  );
   assert.equal(state.redCompanyCount, 0);
   assert.equal(state.blueCompanyCount, 0);
   assert.ok(state.redCompanyLeader.every(value => value === -1));
@@ -236,11 +241,7 @@ test('deployment removal: swap-remove clears index-based group and target refere
   assert.ok(state.targetId.slice(0, state.count).every(value => value === -1));
   assert.ok(state.actionTargetId.slice(0, state.count).every(value => value === -1));
 
-  assert.equal(
-    state.removeAt(state.count - 1),
-    true,
-    'removing the last slot should also succeed'
-  );
+  assert.equal(state.removeAt(state.count - 1), true, 'removing the last slot should also succeed');
   assert.equal(state.count, 2);
 });
 
