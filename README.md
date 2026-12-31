@@ -213,16 +213,16 @@ Headless bench: `npm run bench:headless`
 
 ## Status
 
-**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stages 2–3 and Phase 4 company foundations are implemented**: deterministic team-local companies of up to 100, initial leaders, deterministic intellect, same-company leader replacement, safe deployment removal, and tiered Charge/Advance/Flank command decisions based on each leader's normal field of view. Company orders do not yet influence member movement; enhanced commander perception and leader visualisation are also future work.
+**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stages 2–3 and Phases 4–5B company AI are implemented**: deterministic team-local companies of up to 100, stable membership and intellect, same-company leader replacement, safe deployment removal, tiered Charge/Advance/Flank commands based on normal leader perception, movement integration for target-free members, and company-leader positioning behind an independent vanguard. Company and formation leadership remain separate. **Still planned:** deterministic skirmisher routes (5C), company-sector coordination (5D), enhanced commander perception and leader visualisation.
 
 **Quality Status:**
-- ✅ 180 Node.js tests (unit, property-based, integration, command-AI, and performance) passed in Phase 4 verification.
+- ✅ 198 Node.js tests (unit, property-based, integration, command-AI, movement and performance) passed in Phase 5B verification.
 - ✅ Deterministic simulation (fixed 60Hz timestep; no uncontrolled random values).
 - ✅ Blocking TypeScript `checkJs` source check passes. `noImplicitAny` remains intentionally disabled.
 - ✅ ESLint and Prettier formatting checks pass.
 - ✅ Playwright Chromium browser tests pass.
-- ✅ Headless performance benchmarks pass at 100v100, 200v200, and 500v500.
-- ✅ Phase 4 full verification: [GitHub Actions run #52953888539](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52953888539) (attempt 2; typecheck, lint, tests, benchmarks, formatting and Playwright).
+- ✅ Headless performance benchmarks pass at 100v100 (**1.82 ms/step**), 200v200 (**4.27 ms/step**) and 500v500 (**15.57 ms/step**).
+- ✅ Phase 5B full verification: [GitHub Actions run #52961979225](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52961979225) (attempt 2; all three jobs passed with the original benchmark thresholds).
 - ℹ️ Run `npm audit` to check current development-dependency advisories; the lockfile contains no production dependencies.
 
 See `CHANGELOG.md` for detailed history, `docs/todo.md` for planned features (terrain, commanders, morale visualizers, campaign layer).
