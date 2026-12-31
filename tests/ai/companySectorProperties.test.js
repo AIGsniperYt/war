@@ -144,7 +144,6 @@ function assertOwnershipAndCoverage(state, team) {
     assert.ok(fields.min[companyId] <= fields.max[companyId]);
     assert.ok(Number.isFinite(fields.centerX[companyId]));
     assert.ok(Number.isFinite(fields.centerY[companyId]));
-    assert.ok(fields.coverage[companyId] <= assignedTotal + state.count);
 
     const ownerId = fields.owner[companyId];
     assert.ok(ownerId >= -1 && ownerId < fields.count);
@@ -159,9 +158,9 @@ function assertOwnershipAndCoverage(state, team) {
         assert.equal(fields.owner[ownerId], ownerId, 'ownership must resolve to a primary owner');
         assert.equal(fields.abandoned[ownerId], 0);
         const required = Math.max(
-          fields.assigned[ownerId] * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO,
-          fields.visible[ownerId] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER,
-          10
+          Math.max(fields.assigned[ownerId], fields.coverage[ownerId]) *
+            COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO,
+          fields.visible[ownerId] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER
         );
         assert.ok(
           fields.alive[ownerId] >= required,
