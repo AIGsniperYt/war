@@ -212,7 +212,17 @@ test('battle end: clears live target and action-target references to dead soldie
 
   strike(state, attacker, victim, 1);
   assert.equal(state.alive[victim], 0);
-  assert.notEqual(state.targetId[redObserver], -1, 'reference remains until battle-end cleanup');
+  assert.equal(
+    state.targetId[redObserver],
+    -1,
+    'casualty handling clears live target references immediately'
+  );
+  assert.equal(state.targetCommit[redObserver], 0);
+  assert.equal(
+    state.actionTargetId[redActionObserver],
+    -1,
+    'casualty handling clears action-target references immediately'
+  );
 
   sim.checkWinner();
   assert.equal(state.phase, PHASE_ENDED);

@@ -323,6 +323,38 @@ function updateReturnsAndIncoming(data, maxCompanies) {
   }
 }
 
+function trimExcessIncoming(data, maxCompanies) {
+  const teamOffset = data.team * maxCompanies;
+  const subunitOffset = teamOffset * SUBUNITS_PER_COMPANY;
+
+  for (let targetId = 0; targetId < data.count; targetId++) {
+    let excess = _incoming[teamOffset + targetId] - data.need[targetId];
+    if (excess <= 0) continue;
+
+    // Keep the closest/lowest-ID donor commitment where possible. Return
+    // higher-ID adjacent donors first, and later cohorts before earlier ones.
+    for (let donorId = data.count - 1; donorId >= 0 && excess > 0; donorId--) {
+      for (
+        let subunitId = SUBUNITS_PER_COMPANY - 1;
+        subunitId >= 0 && excess > 0;
+        subunitId--
+      ) {
+        const orderIndex = donorId * SUBUNITS_PER_COMPANY + subunitId;
+        if (data.subunitOrders[orderIndex] !== targetId) continue;
+
+        const sKey = subunitOffset + donorId * SUBUNITS_PER_COMPANY + subunitId;
+        const cohortSize = _subunitAlive[sKey];
+        data.subunitOrders[orderIndex] = -2;
+        _incoming[teamOffset + targetId] = Math.max(
+          0,
+          _incoming[teamOffset + targetId] - cohortSize
+        );
+        excess -= cohortSize;
+      }
+    }
+  }
+}
+
 function canDonate(data, donorId, cohortSize, committed) {
   const alive = data.alive[donorId];
   if (
@@ -566,6 +598,7 @@ export function updateCompanySectorCoordination(state, dt) {
     updateTeamMeasurements(state, data, maxCompanies);
     absorbEliminatedSectors(data);
     updateReturnsAndIncoming(data, maxCompanies);
+    trimExcessIncoming(data, maxCompanies);
 
     let requestCount = 0;
     for (let companyId = 0; companyId < data.count; companyId++) {

@@ -205,3 +205,30 @@ test('companies without visible opposition patrol distinct waypoints inside thei
     );
   }
 });
+
+test('reinforcement strength is reduced when sector need drops before disappearing', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyVisibleEnemyCount[1] = 80;
+  updateCompanySectorCoordination(state, 0.5);
+  assert.equal(state.redCompanySectorNeed[1], 20);
+
+  const activeBefore = Array.from(state.redCompanySubunitSupportSector).filter(
+    target => target === 1
+  ).length;
+  assert.equal(activeBefore, 2);
+
+  state.redCompanyVisibleEnemyCount[1] = 70;
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[1], 10);
+  assert.equal(
+    Array.from(state.redCompanySubunitSupportSector).filter(target => target === 1).length,
+    1,
+    'one cohort remains assigned to match the reduced need'
+  );
+  assert.equal(
+    Array.from(state.redCompanySubunitSupportSector).filter(target => target === -2).length,
+    1,
+    'the excess cohort is ordered home'
+  );
+});
