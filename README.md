@@ -212,16 +212,16 @@ Headless bench: `npm run bench:headless`
 
 ## Status
 
-**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stages 2–3 company foundations are implemented**: deterministic team-local companies of up to 100 soldiers, initial leader selection, per-soldier deterministic intellect, same-company leader replacement, empty-company handling and safe deployment swap-removal. Company command AI, enhanced perception, company movement objectives and leader visualisation are not implemented yet.
+**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stages 2–3 and Phase 4 company foundations are implemented**: deterministic team-local companies of up to 100, initial leaders, deterministic intellect, same-company leader replacement, safe deployment removal, and tiered Charge/Advance/Flank command decisions based on each leader's normal field of view. Company orders do not yet influence member movement; enhanced commander perception and leader visualisation are also future work.
 
 **Quality Status:**
-- ✅ 168 Node.js tests (unit, property-based, integration, and performance) passed in Stage 3 verification.
+- ✅ 180 Node.js tests (unit, property-based, integration, command-AI, and performance) passed in Phase 4 verification.
 - ✅ Deterministic simulation (fixed 60Hz timestep; no uncontrolled random values).
 - ✅ Blocking TypeScript `checkJs` source check passes. `noImplicitAny` remains intentionally disabled.
 - ✅ ESLint and Prettier formatting checks pass.
 - ✅ Playwright Chromium browser tests pass.
 - ✅ Headless performance benchmarks pass at 100v100, 200v200, and 500v500.
-- ✅ Stage 3 full verification: [GitHub Actions run #52952091740](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52952091740) (typecheck, lint, tests, benchmarks, formatting and Playwright).
+- ✅ Phase 4 full verification: [GitHub Actions run #52953888539](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52953888539) (attempt 2; typecheck, lint, tests, benchmarks, formatting and Playwright).
 - ℹ️ Run `npm audit` to check current development-dependency advisories; the lockfile contains no production dependencies.
 
 See `CHANGELOG.md` for detailed history, `docs/todo.md` for planned features (terrain, commanders, morale visualizers, campaign layer).

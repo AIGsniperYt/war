@@ -1,19 +1,19 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stages 0–3 are implemented on this branch. Stage 3 code verification passed on commit `8842a83998968e502ed32c10e477fab2a065b16a` in [GitHub Actions run #52952091740](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52952091740): 168 Node tests, blocking typecheck, lint, formatting, benchmarks and browser tests.  
+**Status:** Stages 0–4 are implemented on this branch. Phase 4 verification passed on commit `60e1df84ba6b1b81d4dedfc5fb26de4dee2f2f73` in [GitHub Actions run #52953888539](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52953888539), attempt 2: 180 Node tests, blocking typecheck, lint, formatting, benchmarks and browser tests.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
 
-This document records the architecture baseline, verifies the proposed company/leader feature against the code, separates confirmed defects from design decisions, and tracks implementation through Stage 3. It also records the remaining boundaries for future company-command work.
+This document records the architecture baseline, verifies the proposed company/leader feature against the code, separates confirmed defects from design decisions, and tracks implementation through Phase 4. It also records the remaining boundaries for future company-movement and presentation work.
 
 ## 1. Executive summary
 
 WAR already has a useful foundation: a fixed-step simulation, a structure-of-arrays world state, spatial queries, per-soldier perception and steering, local formations, collision handling, and a rendering layer that is separate from simulation logic.
 
-The original audit found several movement-foundation defects: inconsistent strategic/threat grid mapping, disabled movement for isolated soldiers, and incorrect blue-team formation-leader lookup. Stage 1A–1C corrected those issues. Stage 1 hardening also clears influence grids at lifecycle boundaries, rebuilds formation slots after leader promotion, and tests objective arrival with incoming momentum. Stage 2 builds deterministic company membership, initial leaders and per-soldier intellect at battle startup. Stage 3 adds same-company leader replacement, empty-company handling and index-safe deployment removal. Company command behaviour, enhanced perception and leader rendering remain unimplemented.
+The original audit found several movement-foundation defects: inconsistent strategic/threat grid mapping, disabled movement for isolated soldiers, and incorrect blue-team formation-leader lookup. Stage 1A–1C corrected those issues. Stage 1 hardening also clears influence grids at lifecycle boundaries, rebuilds formation slots after leader promotion, and tests objective arrival with incoming momentum. Stage 2 builds deterministic company membership, initial leaders and per-soldier intellect at battle startup. Stage 3 adds same-company leader replacement, empty-company handling and index-safe deployment removal. Phase 4 adds deterministic company-level command decisions and objectives based on leader intellect and normal field of view. Applying those orders to member movement, enhanced commander perception and leader rendering remain future work.
 
-Company assignment and leader lifecycle are now part of the simulation, but company metadata is not yet consumed by the AI. There is no company command loop, enhanced leader perception, company movement objective or leader rendering. The code therefore implements the assignment and lifecycle foundations, not the complete company/leader system described in some project documentation.
+Company assignment, leader lifecycle and company command decisions are now part of the simulation. The command pass reads team-local membership, the current leader and that leader's intellect, then stores an intent and objective from enemies visible under the leader's normal perception rules. Individual movement, target selection and action selection do not consume these orders yet. Enhanced commander perception and leader rendering also remain future work; this is a command-decision foundation, not the complete company system.
 
 **Recommendation:** retain the verified movement/grid/formation foundations while integrating companies as a higher-level command layer above the existing 10-soldier formation layer. A company command should give members a shared intent/objective; it should not make every member blindly chase the leader's exact position or remove each soldier's individual perception and local movement.
 
@@ -26,6 +26,8 @@ Company assignment and leader lifecycle are now part of the simulation, but comp
 | Mutable simulation data | `WorldState` in `src/sim/state.js` | Typed arrays for soldier positions, velocity, team, alive state, targets, actions, morale, formations, company membership, per-soldier intellect and leader references |
 | Simulation lifecycle | `Simulation` in `src/sim/sim.js` | Start/reset/clear, fixed-step timing, system order, win conditions |
 | Local neighbourhood queries | `SpatialHash` in `src/sim/spatial.js` | Rebuild and query nearby soldiers |
+| Company command decisions | `src/sim/companyAI.js` | Periodic team-local leader observation, intellect-tier command selection and objective storage |
+| Shared visibility | `src/sim/perception.js` | Shared soldier-range and field-of-view visibility rule |
 | Individual decision-making | `src/sim/ai.js` | Perception, target selection, action choice, steering, formation bias, threat scoring |
 | Action/death processing | `src/sim/combat.js` | Action state machine, hits, deaths, threat-grid writes, formation and company leader replacement |
 | Movement integration | `src/sim/physics.js` | Velocity, facing, separation, collision corrections, position integration |
@@ -44,18 +46,19 @@ flowchart TD
     D --> D2[WorldState.assignCompanies]
     D2 --> E[Running battle]
     E --> F[SpatialHash rebuild]
-    F --> G[updateAI]
-    G --> H[updateCombat]
-    H --> I[updatePhysics]
-    I --> J[Decay strategic and threat grids]
-    J --> K[Update morale and visual timers]
-    K --> L{Winner?}
-    L -->|No| F
-    L -->|Yes| M[Battle ended]
-    M --> N[Reset to deployment and clear influence grids]
+    F --> G[updateCompanyCommands for due companies]
+    G --> H[updateAI for individual soldiers]
+    H --> I[updateCombat]
+    I --> J[updatePhysics]
+    J --> K[Decay strategic and threat grids]
+    K --> L[Update morale and visual timers]
+    L --> M{Winner?}
+    M -->|No| F
+    M -->|Yes| N[Battle ended]
+    N --> O[Reset to deployment and clear influence grids]
 ```
 
-`Simulation.startBattle()` now calls `assignFormations(state)` followed by `WorldState.assignCompanies()` before the first simulation tick. Company membership and initial leaders are therefore created as part of battle setup. The individual AI still does not consume company data; that is reserved for later stages.
+`Simulation.startBattle()` calls `assignFormations(state)` followed by `WorldState.assignCompanies()` before the first simulation tick. The first fixed simulation tick rebuilds the spatial hash, evaluates each due company's command once, then runs the individual soldier AI. The command pass only writes company intent/objective state; the individual AI still does not consume those orders, which is reserved for the next movement stage.
 
 ### 2.3 Current individual movement path
 
@@ -76,7 +79,7 @@ flowchart TD
     L --> M[Physics integrates velocity and position]
 ```
 
-The current steering influences include target approach, ally cohesion/alignment, separation, nearby-enemy avoidance, momentum, morale, formation bias, strategic-grid bias, and threat scoring. There is no company command or company objective in this path.
+The current steering influences include target approach, ally cohesion/alignment, separation, nearby-enemy avoidance, momentum, morale, formation bias, strategic-grid bias, and threat scoring. Phase 4 creates a command objective in a separate company-level pass, but this individual movement path does not consume it yet.
 
 ## 3. Requirements baseline for the company/leader feature
 
@@ -134,7 +137,7 @@ Severity is based on impact on the requested movement/company feature, not on ge
 | ID | Severity | Finding | Evidence / consequence / current status |
 |---|---|---|---|
 | F-01 | **Blocker** | Company assignment was not wired into battle startup. | **Resolved in Stage 2:** `Simulation.startBattle()` now invokes `assignCompanies()` after formation assignment and before the first simulation tick. |
-| F-02 | **Blocker** | Company data is not consumed by the AI. | The current AI update/steering path does not read `companyId`, `companySlot`, company leaders, or company intellect. The fields currently have no gameplay effect. |
+| F-02 | **Blocker** | Company data was not consumed by the AI. | **Decision layer implemented in Phase 4:** `companyAI.js` reads team-local company membership, the current leader and leader intellect, then stores a command and objective. **Still outstanding:** individual soldier steering, targeting and actions do not consume those orders; that is Phase 5 work. |
 | F-03 | **High** | Strategic movement was disabled when a soldier had neither a target nor nearby allies. | Original defect: `computeSteering()` computed a steering direction but set `moveMag = 0`. **Resolved in Stage 1C:** isolated soldiers receive a deterministic central-objective fallback when no strategic gradient exists; zero steering no longer creates arbitrary movement. |
 | F-04 | **High** | Strategic grid writer and reader used different coordinate origins. | Original defect: strategic reads and writes could address different cells. **Resolved in Stage 1A:** shared centred conversion is used for strategic reads and writes. |
 | F-05 | **High** | Threat grids did not cover negative world coordinates. | Original defect: negative-space threat writes were omitted. **Resolved in Stage 1A:** threat writes and samples use the shared centred mapping; out-of-grid candidate directions remain eligible. |
@@ -162,7 +165,7 @@ Before Stage 1A, threat-grid writes and samples used unshifted coordinates, omit
 - The original CI baseline for audited commit `b646d87180c5f4b6bc59519cbd17304e5e0d1790` completed successfully on 30 December 2026: [baseline CI run](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52821726507).
 - This audit did not execute tests locally. The green CI result is recorded as the repository's latest remote verification, not as a test run performed during this audit.
 - The original audit had no dedicated company-assignment tests. Stage 2 adds `tests/ai/companyAssignment.test.js` for partitioning, remainders, team isolation, leader selection, deterministic intellect, reset behaviour and maximum-capacity assignment.
-- Stage 3 now covers company-leader replacement and index-reference lifecycle. Command-intent, enhanced-perception and commander-rendering tests remain future-stage work.
+- Stage 3 covers company-leader replacement and index-reference lifecycle. Phase 4 adds tiered command selection, normal-FOV visibility, team-local command storage, objective selection, command timing, leader-change refresh, empty-company clearing, deterministic behaviour and reset coverage. Company-movement, enhanced-perception and commander-rendering tests remain future-stage work.
 
 ## 6. Recommended target architecture
 
@@ -405,6 +408,51 @@ flowchart TD
 
 **Verification:** GitHub Actions run [#52952091740](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52952091740) passed on implementation commit `8842a83998968e502ed32c10e477fab2a065b16a`: blocking TypeScript `checkJs`, ESLint, 168 Node tests, headless benchmarks, Prettier and Playwright browser tests. Benchmarks were 100v100 **2.910 ms/step**, 200v200 **6.410 ms/step**, and 500v500 **12.910 ms/step**. All stayed within existing regression thresholds; none were changed.
 
+### Stage 4 / Phase 4 — Deterministic company command AI
+
+**Objective:** turn the Stage 2/3 company and leader metadata into explainable, deterministic company-level decisions, without yet changing individual soldier movement.
+
+Implementation decisions:
+
+- `src/sim/companyAI.js` owns a dedicated company decision pass. It runs once per fixed tick after `SpatialHash.rebuild()` and before `updateAI()`; each non-empty company is actually re-evaluated only when its command timer expires or its leader changes.
+- `src/sim/perception.js` contains the shared `canSee()` rule used by both individual AI and company command AI. A commander currently uses their normal soldier perception range and field of view; this phase does not grant enhanced perception.
+- Intellect boundaries are explicit lower bounds: Low starts at 0, Mid at 85, and High at 170. The resulting ranges are Low **0–84**, Mid **85–169**, and High **170–255**.
+- Low intellect issues **Charge** toward the nearest visible enemy. Equal-distance targets use the lower soldier index as a deterministic tie-breaker.
+- Mid intellect issues **Advance** toward the centroid of enemies visible to that company's current leader.
+- High intellect issues **Flank** toward a lateral objective offset from the visible enemy centroid by `COMPANY_FLANK_OFFSET`. Company IDs alternate the flank side so adjacent companies do not all choose the same side.
+- If the leader has no visible enemies, the company receives **Advance** toward the existing central capture objective at `(0, 0)`. No omniscient opposing-team centroid is read by the command pass.
+- The command update interval is **0.5 seconds**. A changed company leader forces an immediate decision refresh rather than waiting for the previous leader's timer.
+- Red and blue command state is stored in separate per-team arrays: intent, objective X/Y, update timer and the soldier index that issued the current order. Command state is initialized and cleared with company assignments, deployment restoration, deployment removal and reset.
+- This phase records orders only. It does not modify soldier movement vectors, targets, action choices, formation membership or combat behaviour. Phase 5 will consume the stored objectives in the existing movement pipeline while preserving personal target selection, formation cohesion and threat avoidance.
+
+**Command-decision flow:**
+
+```mermaid
+flowchart TD
+    A[SpatialHash rebuilt] --> B[Visit each team-local company]
+    B --> C{Valid living company leader?}
+    C -->|No| D[Clear stale command and objective]
+    C -->|Yes| E{Leader changed or command timer expired?}
+    E -->|No| F[Keep current order]
+    E -->|Yes| G[Query enemies within normal perception range]
+    G --> H[Filter with the shared field-of-view rule]
+    H --> I{Any visible enemies?}
+    I -->|No| J[Advance to central objective]
+    I -->|Yes| K{Leader intellect tier}
+    K -->|Low 0–84| L[Charge nearest visible enemy]
+    K -->|Mid 85–169| M[Advance to visible-enemy centroid]
+    K -->|High 170–255| N[Flank to deterministic lateral objective]
+    J --> O[Store team-local intent and objective]
+    L --> O
+    M --> O
+    N --> O
+    O --> P[Individual soldier AI runs unchanged]
+```
+
+**Regression coverage:** `tests/ai/companyCommands.test.js` adds 12 tests covering shared field-of-view/range visibility, exact tier boundaries, Low/Mid/High command selection, nearest-enemy selection, visible-enemy centroid, lateral flank geometry, no-visible-enemy fallback, independent red/blue commands for the same local company ID, timer-based reevaluation, immediate refresh after leader replacement, empty-company clearing, reset/restart/clear, deterministic outputs and the guarantee that command generation does not modify movement.
+
+**Verification:** GitHub Actions run [#52953888539](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52953888539), attempt 2, passed on implementation commit `60e1df84ba6b1b81d4dedfc5fb26de4dee2f2f73`: blocking TypeScript `checkJs`, ESLint, **180 Node tests** (180 passed, 0 failed), headless benchmarks, Prettier and Playwright browser tests. Benchmarks were 100v100 **2.449 ms/step**, 200v200 **4.757 ms/step**, and 500v500 **9.691 ms/step**. Existing regression thresholds were preserved.
+
 ## 8. Quality gate for every later stage
 
 A feature is not complete merely because code compiles or a test passes. Each stage must include:
@@ -420,7 +468,7 @@ A feature is not complete merely because code compiles or a test passes. Each st
 
 ## 9. Remaining project documentation cleanup
 
-These items remain separate from the completed Stage 0–3 implementation and should be handled deliberately rather than expanding this milestone:
+These items remain separate from the completed Stage 0–4 implementation and should be handled deliberately rather than expanding this milestone:
 
 - Reconcile `docs/todo.md` and `PHASE2_CHECKLIST.md`; use one canonical roadmap/status source.
 - Fix duplicated file entries in the README project tree.
@@ -435,4 +483,4 @@ These items remain separate from the completed Stage 0–3 implementation and sh
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stages 1–3 are complete and verified on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns all living soldiers on valid teams to deterministic team-local companies of up to 100, selects initial leaders from each company's leading edge, assigns deterministic per-soldier intellect and rebuilds identical assignments from an unchanged deployment. Stage 3 replaces company leaders after death, preserves team-local company identities and surviving slots, marks empty companies with leader `-1`, restricts swap-removal to deployment, invalidates derived index references and remaps UI selection/hover state. Company command AI, enhanced perception, company movement objectives and leader visualisation remain future work.
+**Stages 1–3 and Phase 4 are complete and verified on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns all living soldiers on valid teams to deterministic team-local companies of up to 100, selects initial leaders from each company's leading edge and assigns deterministic per-soldier intellect. Stage 3 replaces company leaders after death, preserves team-local company identities and surviving slots, marks empty companies with leader `-1`, restricts swap-removal to deployment, invalidates derived index references and remaps UI selection/hover state. Phase 4 records deterministic Charge, Advance and Flank orders from leader intellect and visible enemies. Phase 5 must apply those objectives to member movement; enhanced commander perception and leader visualisation remain future work.

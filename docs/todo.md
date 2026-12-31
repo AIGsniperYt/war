@@ -30,14 +30,24 @@
 - [x] Formation stamp presets as deployment templates (line, wedge, column)
 - [x] Configurable soldier archetypes in UI (speed/reaction/aggression etc.)
 
+### Phase 4 — Company Command AI ✅
+- [x] **Leader Intellect Tiers** — Low (0–84) Charge, Mid (85–169) Advance, High (170–255) Flank
+- [x] **Company command state** — Team-local intent, objective, command timer and issuing leader
+- [x] **Leader observation** — Use the leader's normal range and field of view; no omniscient enemy data
+- [x] **Deterministic command decisions** — Nearest visible enemy, visible-enemy centroid, and lateral flank objective
+- [x] **Leader lifecycle** — Refresh immediately after leader replacement; clear commands for empty companies
+- [x] **Separate command pass** — Evaluate each company once per timer interval without changing individual movement
+
 ## Next / Planned
 
-### Phase 3 — Tactical Depth
-- [ ] **Leader Intellect Tiers** — Low (charge), Mid (advance), High (flank) behaviors
-- [ ] **Leader Visuals** — Crown ring + command radius (debug)
-- [ ] **Leader Positioning** — Behind vanguard, not solo charging
-- [ ] **Flanker Logic** — 20% skirmishers auto-flank perpendicular to enemy facing
-- [ ] **Loose Coordination** — 5 leaders pick different sectors, avoid crowding
+### Phase 5 — Company Movement & Coordination
+- [ ] **Apply company objectives** — Let members use Charge/Advance/Flank orders while retaining individual targets, formation cohesion and threat avoidance
+- [ ] **Leader Positioning** — Keep leaders behind the vanguard rather than sending them ahead alone
+- [ ] **Flanker Logic** — A deterministic subset of skirmishers can use perpendicular routes when the company is flanking
+- [ ] **Loose Coordination** — Assign companies distinct sectors and reduce overlap/crowding between their objectives
+
+### Phase 6 — Leader Visuals
+- [ ] **Leader Visuals** — Crown ring and optional command radius in debug mode
 
 ### Visuals & Polish
 - [ ] Terrain: hills, rivers, bridges, forests
