@@ -6,7 +6,7 @@ import {
   clearCompanyReinforcementOrders,
 } from '../../src/sim/companySectors.js';
 import { applyCompanySteer } from '../../src/sim/companyMovement.js';
-import { TEAM_RED, COMPANY_SIZE } from '../../src/sim/constants.js';
+import { TEAM_RED, TEAM_BLUE, COMPANY_SIZE } from '../../src/sim/constants.js';
 
 function createThreeCompanyBattle() {
   const state = new WorldState(500);

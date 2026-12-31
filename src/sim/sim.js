@@ -227,18 +227,33 @@ export class Simulation {
     if (s.phase !== PHASE_RUNNING) {
       return;
     }
-    let red = 0,
-      blue = 0;
+    let red = 0;
+    let blue = 0;
     for (let i = 0; i < s.count; i++) {
-      if (!s.alive[i]) {
-        continue;
+      if (!s.alive[i]) continue;
+
+      if (s.team[i] === TEAM_RED) red++;
+      else blue++;
+
+      // Combat runs before checkWinner. Clear references to casualties here
+      // so no living soldier exposes a dead target between fixed steps.
+      const target = s.targetId[i];
+      if (
+        target >= 0 &&
+        (target >= s.count || !s.alive[target] || s.team[target] === s.team[i])
+      ) {
+        s.targetId[i] = -1;
+        s.targetCommit[i] = 0;
       }
-      if (s.team[i] === TEAM_RED) {
-        red++;
-      } else {
-        blue++;
+      const actionTarget = s.actionTargetId[i];
+      if (
+        actionTarget >= 0 &&
+        (actionTarget >= s.count || !s.alive[actionTarget] || s.team[actionTarget] === s.team[i])
+      ) {
+        s.actionTargetId[i] = -1;
       }
     }
+
     if (red === 0 && blue === 0) {
       s.winner = -1;
       s.phase = PHASE_ENDED;
@@ -254,21 +269,6 @@ export class Simulation {
       // Preserve sector geometry for inspection, but clear all temporary
       // detachments and requests once the battle is complete.
       clearCompanyReinforcementOrders(s);
-
-      // Soldiers validate ordinary target references in their next AI tick.
-      // If this is the final tick, clear references once before exposing the
-      // completed battle state to inspectors, tests, and replay consumers.
-      for (let i = 0; i < s.count; i++) {
-        const target = s.targetId[i];
-        if (target >= 0 && (target >= s.count || !s.alive[target])) {
-          s.targetId[i] = -1;
-          s.targetCommit[i] = 0;
-        }
-        const actionTarget = s.actionTargetId[i];
-        if (actionTarget >= 0 && (actionTarget >= s.count || !s.alive[actionTarget])) {
-          s.actionTargetId[i] = -1;
-        }
-      }
     }
   }
 
