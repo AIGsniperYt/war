@@ -86,7 +86,9 @@ function commandData(state, team) {
     charge: red ? state.redCompanyChargeActive : state.blueCompanyChargeActive,
     sectorCenterX: red ? state.redCompanySectorCenterX : state.blueCompanySectorCenterX,
     sectorCenterY: red ? state.redCompanySectorCenterY : state.blueCompanySectorCenterY,
-    sectorAssigned: red ? state.redCompanySectorAssignedCount : state.blueCompanySectorAssignedCount,
+    sectorAssigned: red
+      ? state.redCompanySectorAssignedCount
+      : state.blueCompanySectorAssignedCount,
     sectorNeed: red ? state.redCompanySectorNeed : state.blueCompanySectorNeed,
     sectorStagnant: red
       ? state.redCompanySectorStagnantTicks
@@ -201,7 +203,10 @@ function measureDueCompanies(state, maxCompanies) {
     const team = state.team[soldier];
     if (team !== TEAM_RED && team !== TEAM_BLUE) continue;
     const companyId = state.companyId[soldier];
-    if (companyId < 0 || companyId >= (team === TEAM_RED ? state.redCompanyCount : state.blueCompanyCount)) {
+    if (
+      companyId < 0 ||
+      companyId >= (team === TEAM_RED ? state.redCompanyCount : state.blueCompanyCount)
+    ) {
       continue;
     }
     const key = team * maxCompanies + companyId;
@@ -225,7 +230,10 @@ function measureDueCompanies(state, maxCompanies) {
     const team = state.team[soldier];
     if (team !== TEAM_RED && team !== TEAM_BLUE) continue;
     const companyId = state.companyId[soldier];
-    if (companyId < 0 || companyId >= (team === TEAM_RED ? state.redCompanyCount : state.blueCompanyCount)) {
+    if (
+      companyId < 0 ||
+      companyId >= (team === TEAM_RED ? state.redCompanyCount : state.blueCompanyCount)
+    ) {
       continue;
     }
     const key = team * maxCompanies + companyId;
@@ -242,10 +250,8 @@ function measureDueCompanies(state, maxCompanies) {
       const key = teamOffset + companyId;
       if (!due[key]) continue;
       const count = _memberCount[key];
-      data.dispersion[companyId] =
-        count > 0 ? Math.sqrt(_sumSquaredDistance[key] / count) : 0;
-      data.aggression[companyId] =
-        count > 0 ? _sumAggression[key] / count : 0;
+      data.dispersion[companyId] = count > 0 ? Math.sqrt(_sumSquaredDistance[key] / count) : 0;
+      data.aggression[companyId] = count > 0 ? _sumAggression[key] / count : 0;
     }
   }
 }
@@ -325,7 +331,9 @@ function chooseCommand(state, data, companyId, leader, observation, key) {
   const visibleCount = observation.count;
 
   const validSectorCenter =
-    Number.isFinite(sectorCenterX) && Number.isFinite(sectorCenterY) && data.sectorAssigned[companyId] > 0;
+    Number.isFinite(sectorCenterX) &&
+    Number.isFinite(sectorCenterY) &&
+    data.sectorAssigned[companyId] > 0;
   const holdX = validSectorCenter ? sectorCenterX : centerX;
   const holdY = validSectorCenter ? sectorCenterY : centerY;
 
@@ -405,12 +413,15 @@ function chooseCommand(state, data, companyId, leader, observation, key) {
     );
     const forwardX = state.companyForwardAxisX[data.team];
     const forwardY = state.companyForwardAxisY[data.team];
-    const observedForward = (observation.centroidX - centerX) * forwardX +
-      (observation.centroidY - centerY) * forwardY;
+    const observedForward =
+      (observation.centroidX - centerX) * forwardX + (observation.centroidY - centerY) * forwardY;
     const stagnantTicks = data.sectorStagnant[companyId];
     const isolated = data.sectorIsolated[companyId] !== 0;
     const midEvaluation = intellect >= INTELLECT_MID && stagnantTicks >= 3;
-    const highEvaluation = intellect >= INTELLECT_HIGH && isolated && distanceToObservation < 2 * COMPANY_REPOSITION_NEAR_DISTANCE;
+    const highEvaluation =
+      intellect >= INTELLECT_HIGH &&
+      isolated &&
+      distanceToObservation < 2 * COMPANY_REPOSITION_NEAR_DISTANCE;
     const needsReposition =
       distanceToObservation <= COMPANY_REPOSITION_NEAR_DISTANCE ||
       observedForward < -COMPANY_REPOSITION_NEAR_DISTANCE ||
@@ -531,8 +542,7 @@ export function resolveCompanyObjectives(state) {
       }
 
       const hasCurrentCommand =
-        data.intent[companyId] !== COMPANY_COMMAND_NONE &&
-        data.commandLeader[companyId] === leader;
+        data.intent[companyId] !== COMPANY_COMMAND_NONE && data.commandLeader[companyId] === leader;
       const sectorFallback =
         data.sectorObjectiveValid[companyId] !== 0 &&
         (!hasCurrentCommand ||

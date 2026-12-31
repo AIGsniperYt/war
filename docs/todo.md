@@ -89,7 +89,7 @@ Excluded from this scope: commander-vision overlays, tactical routes, flank indi
 - [x] Playwright browser tests (five Chromium E2E tests) configured to run in CI on every push and pull request to `main`.
 - [x] Review the TypeScript `checkJs` diagnostics in simulation source files; the blocking source check passes in current CI and remains enabled.
 - [x] Add deterministic fast-check properties for randomized sector ownership/coverage, stable company slots, valid reserve/cohort orders, incoming-support ceilings, finite patrol objectives and finite steering (45 generated cases per property).
-- [x] Add bounded observation-age/validity tests, stale enemy-route invalidation, and unknown-observation donor/patrol safeguards. Broader refresh-boundary integration remains part of Stage 4C review.
+- [x] Add bounded observation-age/validity tests, stale enemy-route invalidation, and unknown-observation donor/patrol safeguards. Broader refresh-boundary integration remains unverified and is outside the completed 4C-S lifecycle subset.
 - [x] Restore the clean, non-mutating Prettier check; remove the temporary CI capture step and verify the standard check on PR head `541e807` (Batch 6, CI run [#52999363739](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52999363739)).
 - [ ] Mutation testing (Stryker)
 - [ ] Review remaining npm audit findings in development dependencies (3 critical, 7 moderate); assess safe, non-breaking remediations.

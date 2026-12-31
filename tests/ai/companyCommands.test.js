@@ -439,14 +439,12 @@ test('Phase 5C: flank direction is persisted by command decisions and cleared on
   const enemyCentreX = (state.x[2] + state.x[3]) / 2;
   const enemyCentreY = (state.y[2] + state.y[3]) / 2;
   assert.ok(
-    Math.abs(
-      state.redCompanyObjectiveX[0] - (enemyCentreX + flankDirX * COMPANY_FLANK_OFFSET)
-    ) < 1e-4
+    Math.abs(state.redCompanyObjectiveX[0] - (enemyCentreX + flankDirX * COMPANY_FLANK_OFFSET)) <
+      1e-4
   );
   assert.ok(
-    Math.abs(
-      state.redCompanyObjectiveY[0] - (enemyCentreY + flankDirY * COMPANY_FLANK_OFFSET)
-    ) < 1e-4
+    Math.abs(state.redCompanyObjectiveY[0] - (enemyCentreY + flankDirY * COMPANY_FLANK_OFFSET)) <
+      1e-4
   );
   sim.resetToDeployment();
   assert.equal(state.redCompanyFlankDirX[0], 0);

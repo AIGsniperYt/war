@@ -87,7 +87,11 @@ test('non-Advance command objectives remain authoritative over sector fallback',
   state.redCompanySectorObjectiveValid[0] = 1;
   state.redCompanyVisibleEnemyCount[0] = 0;
 
-  for (const intent of [COMPANY_COMMAND_HOLD, COMPANY_COMMAND_REGROUP, COMPANY_COMMAND_REPOSITION]) {
+  for (const intent of [
+    COMPANY_COMMAND_HOLD,
+    COMPANY_COMMAND_REGROUP,
+    COMPANY_COMMAND_REPOSITION,
+  ]) {
     state.redCompanyCommandIntent[0] = intent;
     state.redCompanyCommandObjectiveX[0] = 25 + intent;
     state.redCompanyCommandObjectiveY[0] = -50 - intent;

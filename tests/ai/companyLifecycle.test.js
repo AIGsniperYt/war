@@ -344,8 +344,7 @@ test('lifecycle: deployment restore and clear reset both company and formation l
   assert.ok(state.formationLeader.every(value => value === -1));
 });
 
-
-test('4C-S: clearing company assignments resets derived identity and inspection state idempotently', () => {
+test('4C-S clears derived company state idempotently', () => {
   const state = new WorldState(4);
   const red = state.addSoldier(-10, 0, TEAM_RED, 0);
   const blue = state.addSoldier(10, 0, TEAM_BLUE, Math.PI);

@@ -4,10 +4,7 @@ import { WorldState } from '../../src/sim/state.js';
 import { SpatialHash } from '../../src/sim/spatial.js';
 import { applyCompanySteer } from '../../src/sim/companyMovement.js';
 import { updateAI } from '../../src/sim/ai.js';
-import {
-  updateCompanyCommands,
-  resolveCompanyObjectives,
-} from '../../src/sim/companyCommands.js';
+import { updateCompanyCommands, resolveCompanyObjectives } from '../../src/sim/companyCommands.js';
 import {
   updateCompanyLeaderAnchors,
   applyCompanyLeaderSteer,
@@ -33,8 +30,14 @@ import {
 } from '../../src/sim/constants.js';
 
 function createBattle({
-  redPositions = [[-80, 0], [-100, -10]],
-  bluePositions = [[70, 0], [80, 20]],
+  redPositions = [
+    [-80, 0],
+    [-100, -10],
+  ],
+  bluePositions = [
+    [70, 0],
+    [80, 20],
+  ],
   redArchetype = ARCHETYPE_INFANTRY,
   blueArchetype = ARCHETYPE_INFANTRY,
 } = {}) {
@@ -89,20 +92,29 @@ test('all four primary modes remain selectable at every intellect boundary', () 
       {
         expected: COMPANY_COMMAND_HOLD,
         options: {
-          bluePositions: [[-30, 0], [-20, 10]],
+          bluePositions: [
+            [-30, 0],
+            [-20, 10],
+          ],
           redArchetype: ARCHETYPE_HEAVY,
         },
       },
       {
         expected: COMPANY_COMMAND_REGROUP,
         options: {
-          redPositions: [[-160, 0], [-20, -10]],
+          redPositions: [
+            [-160, 0],
+            [-20, -10],
+          ],
         },
       },
       {
         expected: COMPANY_COMMAND_REPOSITION,
         options: {
-          bluePositions: [[-65, 10], [-60, 0]],
+          bluePositions: [
+            [-65, 10],
+            [-60, 0],
+          ],
         },
       },
     ];
@@ -122,8 +134,15 @@ test('all four primary modes remain selectable at every intellect boundary', () 
 test('leader intellect alone controls evaluation depth; non-leader ratings do not change the result', () => {
   function decide(nonLeaderIntellect, leaderIntellect) {
     const { state, spatial, redMembers } = createBattle({
-      redPositions: [[-80, 0], [-100, -10], [-110, 10]],
-      bluePositions: [[40, 0], [50, 20]],
+      redPositions: [
+        [-80, 0],
+        [-100, -10],
+        [-110, 10],
+      ],
+      bluePositions: [
+        [40, 0],
+        [50, 20],
+      ],
     });
     const leader = state.redCompanyLeader[0];
     state.intellect[leader] = leaderIntellect;
@@ -144,8 +163,14 @@ test('leader intellect alone controls evaluation depth; non-leader ratings do no
 test('high intellect evaluates isolation context without making intellect a command selector', () => {
   function decide(intellect) {
     const { state, spatial } = createBattle({
-      redPositions: [[-80, 0], [-100, -10]],
-      bluePositions: [[-40, 0], [-50, 10]],
+      redPositions: [
+        [-80, 0],
+        [-100, -10],
+      ],
+      bluePositions: [
+        [-40, 0],
+        [-50, 10],
+      ],
     });
     const leader = state.redCompanyLeader[0];
     state.intellect[leader] = intellect;
@@ -196,7 +221,10 @@ test('low morale alone is not interpreted as physical dispersion', () => {
 
 test('Hold uses a fixed company area and does not drift with the enemy centroid', () => {
   const { state, spatial, redMembers, blueMembers } = createBattle({
-    bluePositions: [[-30, 0], [-20, 10]],
+    bluePositions: [
+      [-30, 0],
+      [-20, 10],
+    ],
     redArchetype: ARCHETYPE_HEAVY,
   });
   const expectedX = state.redCompanySectorCenterX[0];
@@ -222,7 +250,10 @@ test('Hold uses a fixed company area and does not drift with the enemy centroid'
 
 test('Hold does not disable individual target selection or self-defence', () => {
   const { state, spatial, redMembers, blueMembers } = createBattle({
-    bluePositions: [[-30, 0], [-20, 10]],
+    bluePositions: [
+      [-30, 0],
+      [-20, 10],
+    ],
     redArchetype: ARCHETYPE_HEAVY,
   });
   refresh(state, spatial);
@@ -284,7 +315,11 @@ test('Charge is selected from member archetype aggression independently of leade
 
 test('a Hold leader faces the fixed team-forward axis, not a changing objective centroid', () => {
   const { state, redMembers } = createBattle({
-    redPositions: [[-80, 0], [-100, -10], [-110, 10]],
+    redPositions: [
+      [-80, 0],
+      [-100, -10],
+      [-110, 10],
+    ],
   });
   const leader = state.redCompanyLeader[0];
   state.redCompanyCommandLeader[0] = leader;
@@ -303,7 +338,10 @@ test('a Hold leader faces the fixed team-forward axis, not a changing objective 
 
 test('an expired enemy observation cannot preserve an enemy-derived Reposition destination', () => {
   const { state, spatial, blueMembers } = createBattle({
-    bluePositions: [[-65, 10], [-60, 0]],
+    bluePositions: [
+      [-65, 10],
+      [-60, 0],
+    ],
   });
   refresh(state, spatial);
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_REPOSITION);
@@ -317,7 +355,11 @@ test('an expired enemy observation cannot preserve an enemy-derived Reposition d
   state.redCompanyCommandTimer[0] = 0.2;
   refresh(state, spatial, 0.02);
 
-  assert.equal(state.redCompanyObservationValid[0], 1, 'the expired cache is replaced by a fresh sample');
+  assert.equal(
+    state.redCompanyObservationValid[0],
+    1,
+    'the expired cache is replaced by a fresh sample'
+  );
   assert.equal(state.redCompanyVisibleEnemyCount[0], 0);
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
   assert.equal(state.redCompanyFlankDirX[0], 0);
@@ -352,6 +394,9 @@ test('observation ages are cleared with the company lifecycle', () => {
     'redCompanyChargeActive',
     'blueCompanyChargeActive',
   ]) {
-    assert.ok(state[field].every(value => value === 0), field);
+    assert.ok(
+      state[field].every(value => value === 0),
+      field
+    );
   }
 });

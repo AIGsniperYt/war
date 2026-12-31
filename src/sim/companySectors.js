@@ -90,9 +90,7 @@ function teamData(state, team) {
     team,
     count: red ? state.redCompanyCount : state.blueCompanyCount,
     visible: red ? state.redCompanyVisibleEnemyCount : state.blueCompanyVisibleEnemyCount,
-    observationValid: red
-      ? state.redCompanyObservationValid
-      : state.blueCompanyObservationValid,
+    observationValid: red ? state.redCompanyObservationValid : state.blueCompanyObservationValid,
     assigned: red ? state.redCompanySectorAssignedCount : state.blueCompanySectorAssignedCount,
     coverage: red ? state.redCompanySectorCoverageCount : state.blueCompanySectorCoverageCount,
     owner: red ? state.redCompanySectorOwner : state.blueCompanySectorOwner,
