@@ -154,12 +154,7 @@ export function getCompanyIntegritySummary(state) {
       company.alive++;
     }
 
-    if (
-      !Number.isInteger(slot) ||
-      slot < 0 ||
-      slot >= COMPANY_SIZE ||
-      company.slots.has(slot)
-    ) {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= COMPANY_SIZE || company.slots.has(slot)) {
       membershipIssues++;
     } else {
       company.slots.add(slot);

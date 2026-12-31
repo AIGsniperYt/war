@@ -16,8 +16,7 @@ export function getCompanyIdentity(state, soldierId) {
   }
 
   const team = state.team[soldierId];
-  const teamLabel =
-    team === TEAM_RED ? 'Red' : team === TEAM_BLUE ? 'Blue' : 'Unknown';
+  const teamLabel = team === TEAM_RED ? 'Red' : team === TEAM_BLUE ? 'Blue' : 'Unknown';
   const companyId = state.companyId[soldierId];
   if (!Number.isInteger(companyId) || companyId < 0) {
     return {
@@ -35,11 +34,7 @@ export function getCompanyIdentity(state, soldierId) {
         ? state.blueCompanyLeader
         : null;
   const companyCount =
-    team === TEAM_RED
-      ? state.redCompanyCount
-      : team === TEAM_BLUE
-        ? state.blueCompanyCount
-        : 0;
+    team === TEAM_RED ? state.redCompanyCount : team === TEAM_BLUE ? state.blueCompanyCount : 0;
 
   if (!leaders || companyId >= companyCount || companyId >= leaders.length) {
     return {

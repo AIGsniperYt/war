@@ -173,9 +173,7 @@ test.describe('WAR Gameplay', () => {
 
   test('data integrity panel updates after start, reset and clear', async ({ page }) => {
     await page.click('#battlefield', { position: { x: 120, y: 120 } });
-    await expect
-      .poll(() => page.evaluate(() => window.world?.stats?.().redTotal ?? 0))
-      .toBe(1);
+    await expect.poll(() => page.evaluate(() => window.world?.stats?.().redTotal ?? 0)).toBe(1);
 
     const button = page.locator('#integrity-btn');
     const panel = page.locator('#integrity-panel');

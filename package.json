@@ -16,7 +16,7 @@
     "build": "tsc",
     "ci": "npm run typecheck && npm run lint && npm test && npm run bench:headless && npm run format:check && npm run test:browser",
     "audit": "npm audit --audit-level=high",
-    "format:check": "prettier --write \"src/ui/companyIdentity.js\" \"src/ui/companyStatus.js\" \"tests/e2e/gameplay.spec.ts\" && git --no-pager diff -- src/ui/companyIdentity.js src/ui/companyStatus.js tests/e2e/gameplay.spec.ts"
+    "format:check": "prettier --check \"src/**/*.js\" \"tests/**/*.js\" \"tests/**/*.ts\" \"scripts/**/*.js\" \"styles.css\""
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
