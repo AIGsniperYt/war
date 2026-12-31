@@ -34,7 +34,7 @@ function strike(state, attacker, target, directionX) {
 }
 
 test('company leader lookup: team-local IDs resolve independently and invalid IDs are rejected', () => {
-  const state = new WorldState(4);
+  const state = new WorldState(200);
   state.redCompanyCount = 2;
   state.blueCompanyCount = 1;
 
@@ -48,7 +48,7 @@ test('company leader lookup: team-local IDs resolve independently and invalid ID
 });
 
 test('company leader replacement: chooses the lowest living company slot without changing membership', () => {
-  const state = new WorldState(6);
+  const state = new WorldState(200);
   const redLeader = state.addSoldier(0, 0, TEAM_RED, 0);
   const redLater = state.addSoldier(1, 0, TEAM_RED, 0);
   const redEarlier = state.addSoldier(2, 0, TEAM_RED, 0);
@@ -108,7 +108,7 @@ test('company leader replacement: an empty company keeps its ID and resolves to 
 
 test('combat: death replaces the correct red or blue company leader', () => {
   for (const victimTeam of [TEAM_RED, TEAM_BLUE]) {
-    const state = new WorldState(5);
+    const state = new WorldState(200);
     const attackerTeam = victimTeam === TEAM_RED ? TEAM_BLUE : TEAM_RED;
     const attackerX = victimTeam === TEAM_RED ? 20 : -20;
     const attackDirectionX = victimTeam === TEAM_RED ? -1 : 1;
