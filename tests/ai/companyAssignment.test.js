@@ -597,8 +597,9 @@ test('company sector geometry: 37-degree rotation preserves team-local grouping 
 });
 
 test('company sector geometry: quarter-turn rotation reverses canonical lane IDs consistently', () => {
-  const original = createWideFrontlineDeployment(250, 250);
-  const rotated = createWideFrontlineDeployment(250, 250);
+  // Use complete companies so a reversed canonical axis does not relocate a partial remainder.
+  const original = createWideFrontlineDeployment(200, 200);
+  const rotated = createWideFrontlineDeployment(200, 200);
   original.assignCompanies();
   rotateDeployment(rotated, Math.PI / 2);
   rotated.assignCompanies();
