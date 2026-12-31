@@ -83,20 +83,20 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Tests cover team-local state and mirrored sector patrol objectives.
 - [x] Add map-edge and arbitrary-orientation boundary cases for sector assignment, including exact influence-grid edges and positions outside the represented grid.
 - [x] Regression tests retain Charge/Advance/Flank, 5B leader stations and 5C Skirmisher lanes.
-- [x] Benchmarks pass on the final verified Batch 2 head: 100v100 2.213 ms/step, 200v200 5.876 ms/step, and 500v500 10.365 ms/step; original thresholds unchanged.
-- [x] Complete Node suite passed **231 tests, 0 failures** on final verified head `c67405b` (CI run #52986386218).
+- [x] Benchmarks pass on the final verified Batch 2 head: 100v100 3.339 ms/step, 200v200 8.107 ms/step, and 500v500 14.446 ms/step; original thresholds unchanged. The 200v200 result is close to its 8.125 ms threshold and should be watched in later performance runs.
+- [x] Complete Node suite passed **231 tests, 0 failures** on final verified head `f31aae5` (CI run #52986618790).
 - [x] Blocking TypeScript `checkJs` passed on the final verified head.
 - [x] ESLint passed on the final verified head.
-- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow; run #52986386218 passed formatting after the existing temporary capture step, and `companyAssignment.test.js` is committed in Prettier format.
+- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow; run #52986618790 passed formatting after the existing temporary capture step, and `companyAssignment.test.js` is committed in Prettier format.
 - [x] Playwright Chromium browser tests passed on the final verified head.
-- [x] Inspected the complete CI result on the exact final PR head; all three jobs passed in [run #52986386218](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52986386218).
+- [x] Inspected the complete CI result on the exact final PR head; all three jobs passed in [run #52986618790](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52986618790).
 - [ ] Inspect the final PR diff for unrelated changes, stale comments/docs, dead exports and remaining test gaps.
 - [ ] Update README, docs/todo.md, architecture audit and PR body from final verified CI evidence.
 
 ## H. Completion criteria
 
 - [ ] All agreed behaviours and mandatory safety-of-sector invariant are implemented and covered.
-- [ ] Proactive encirclement/flank-gap reassignment is implemented or explicitly scoped as a follow-up with the user's agreement.
+- [x] Enemy-position-based encirclement/flank-gap detection is explicitly scoped as a possible future game feature; the agreed current implementation is abstract friendly-sector connectivity and recovery.
 - [ ] Remaining geometry/integration coverage is complete or explicitly recorded as follow-up.
-- [ ] Full CI passes on the final PR head.
+- [x] Full CI passes on the final PR head (all three jobs passed in run #52986618790).
 - [ ] Final review confirms PR #6 remains open, draft and unmerged.
