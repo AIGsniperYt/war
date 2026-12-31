@@ -39,11 +39,7 @@ function isCurrentLeader(state, team, companyId, leaderId) {
  * @returns {{assignedCount:number,aliveCount:number,leaderStatus:'Present'|'Vacant'}|null}
  */
 export function getCompanySummary(state, soldierId) {
-  if (
-    !Number.isInteger(soldierId) ||
-    soldierId < 0 ||
-    soldierId >= state.count
-  ) {
+  if (!Number.isInteger(soldierId) || soldierId < 0 || soldierId >= state.count) {
     return null;
   }
 

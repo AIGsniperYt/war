@@ -127,9 +127,7 @@ export function createUI(root, callbacks) {
   const clearBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#clear-btn'));
   const debugBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#debug-btn'));
   const statsEl = requireElement(root, '#stats');
-  const integrityBtn = /** @type {HTMLButtonElement} */ (
-    requireElement(root, '#integrity-btn')
-  );
+  const integrityBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#integrity-btn'));
   const integrityPanel = requireElement(root, '#integrity-panel');
   const integritySummary = requireElement(root, '#integrity-summary');
   const perfEl = requireElement(root, '#perf');
@@ -312,8 +310,9 @@ export function createUI(root, callbacks) {
           `Assigned members: ${integrity.assignedMembers}`,
           `Unassigned members: ${integrity.unassignedMembers}`,
           `Membership issues: ${integrity.membershipIssues}`,
-          `Leader references: ${integrity.leaderReferencesValid} valid · ${integrity.leaderReferencesVacant} vacant · ${integrity.leaderReferencesInvalid} invalid`,
-        ].join('\\n');
+          'Leader references:',
+          `  ${integrity.leaderReferencesValid} valid · ${integrity.leaderReferencesVacant} vacant · ${integrity.leaderReferencesInvalid} invalid`,
+        ].join('\n');
         setTextIfChanged(integritySummary, integrityMarkup);
       }
 

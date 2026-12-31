@@ -171,7 +171,9 @@ test.describe('WAR Gameplay', () => {
     expect(inspectorWasPreserved).toBe(true);
   });
 
-  test('data-integrity panel refreshes membership checks after start, reset and clear', async ({ page }) => {
+  test(
+    'data-integrity panel refreshes membership checks after start, reset and clear',
+    async ({ page }) => {
     await page.click('#battlefield', { position: { x: 120, y: 120 } });
     await expect
       .poll(() => page.evaluate(() => window.world?.stats?.().redTotal ?? 0))
@@ -197,9 +199,10 @@ test.describe('WAR Gameplay', () => {
 
     await page.click('#clear-btn');
     await expect(panel).toContainText('Unassigned members: 0');
-    await button.click();
-    await expect(panel).toBeHidden();
-  });
+      await button.click();
+      await expect(panel).toBeHidden();
+    }
+  );
 
   test('logs one benchmark report per click', async ({ page }) => {
     let reportCount = 0;

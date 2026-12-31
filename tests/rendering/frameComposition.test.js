@@ -24,15 +24,9 @@ test('Renderer owns the top-level frame order and invokes each pass once', () =>
 
   renderer.renderFrame(frame);
 
-  const passNames = calls.map(call =>
-    Array.isArray(call) ? call[0] : call
-  );
-  const soldierCalls = calls.filter(
-    call => Array.isArray(call) && call[0] === 'soldiers'
-  );
-  const brushCalls = calls.filter(
-    call => Array.isArray(call) && call[0] === 'brush'
-  );
+  const passNames = calls.map(call => (Array.isArray(call) ? call[0] : call));
+  const soldierCalls = calls.filter(call => Array.isArray(call) && call[0] === 'soldiers');
+  const brushCalls = calls.filter(call => Array.isArray(call) && call[0] === 'brush');
 
   assert.deepEqual(passNames, ['clear', 'grid', 'soldiers', 'brush']);
   assert.equal(calls.filter(call => call === 'clear').length, 1);
