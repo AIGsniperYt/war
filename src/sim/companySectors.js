@@ -474,7 +474,6 @@ function updateSectorNetworkIsolation(data) {
  * @param {ReturnType<typeof teamData>} data
  */
 function updateIsolationSupportNeed(data) {
-  const minimumNeed = Math.min(COMPANY_SUBUNIT_SIZE, data.assigned[0] || COMPANY_SUBUNIT_SIZE);
   for (let companyId = 0; companyId < data.count; companyId++) {
     if (
       !data.isolated[companyId] ||
@@ -484,6 +483,7 @@ function updateIsolationSupportNeed(data) {
     ) {
       continue;
     }
+    const minimumNeed = Math.min(COMPANY_SUBUNIT_SIZE, data.assigned[companyId]);
     const requested = Math.min(COMPANY_SECTOR_MAX_SUPPORT_TROOPS, minimumNeed);
     data.need[companyId] = Math.max(data.need[companyId], requested);
     data.stable[companyId] = 0;
@@ -765,10 +765,10 @@ export function updateCompanySectorCoordination(state, dt) {
     if (data.count === 0) continue;
     updateTeamMeasurements(state, data, maxCompanies);
     absorbEliminatedSectors(data);
-    updateReturnsAndIncoming(data, maxCompanies);
-    trimExcessIncoming(data, maxCompanies);
     const networkAnchor = updateSectorNetworkIsolation(data);
     updateIsolationSupportNeed(data);
+    updateReturnsAndIncoming(data, maxCompanies);
+    trimExcessIncoming(data, maxCompanies);
     updateIsolationRecoveryObjectives(state, data, networkAnchor);
 
     let requestCount = 0;
