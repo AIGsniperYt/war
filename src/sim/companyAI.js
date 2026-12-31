@@ -1,9 +1,9 @@
 /**
  * Company command AI.
  *
- * Evaluates each company's current leader at a lower cadence than the
- * individual soldier AI. This phase records an intent and objective only;
- * later company-movement work will let living members act on these orders.
+ * Evaluates company leaders, stores deterministic orders, and derives their
+ * behind-vanguard movement stations. Individual soldiers retain their own
+ * perception, targeting, actions, formation behaviour, and threat avoidance.
  *
  * @module sim/companyAI
  */
@@ -32,6 +32,7 @@ const _teams = [TEAM_RED, TEAM_BLUE];
 let _vanguardX = new Float64Array(0);
 let _vanguardY = new Float64Array(0);
 let _vanguardCount = new Uint16Array(0);
+let _leaderFormationId = new Int32Array(0);
 
 function ensureVanguardScratch(maxCompaniesPerTeam) {
   const required = maxCompaniesPerTeam * 2;
@@ -39,6 +40,7 @@ function ensureVanguardScratch(maxCompaniesPerTeam) {
   _vanguardX = new Float64Array(required);
   _vanguardY = new Float64Array(required);
   _vanguardCount = new Uint16Array(required);
+  _leaderFormationId = new Int32Array(required);
 }
 
 function clearCompanyCommand(intents, objectiveX, objectiveY, timers, commandLeaders, companyId) {
@@ -279,6 +281,32 @@ export function updateCompanyLeaderAnchors(state) {
   _vanguardX.fill(0, 0, scratchLength);
   _vanguardY.fill(0, 0, scratchLength);
   _vanguardCount.fill(0, 0, scratchLength);
+  _leaderFormationId.fill(-2, 0, scratchLength);
+
+  // Resolve each active commander’s formation before collecting the vanguard.
+  for (const team of _teams) {
+    const isRed = team === TEAM_RED;
+    const companyCount = isRed ? state.redCompanyCount : state.blueCompanyCount;
+    const leaders = isRed ? state.redCompanyLeader : state.blueCompanyLeader;
+    const commandLeaders = isRed ? state.redCompanyCommandLeader : state.blueCompanyCommandLeader;
+    const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
+    const teamOffset = isRed ? 0 : maxCompanies;
+    const limit = Math.min(companyCount, leaders.length, commandLeaders.length, intents.length);
+    for (let companyId = 0; companyId < limit; companyId++) {
+      const leader = leaders[companyId];
+      if (
+        intents[companyId] !== COMPANY_COMMAND_NONE &&
+        leader >= 0 &&
+        leader < state.count &&
+        state.alive[leader] &&
+        state.team[leader] === team &&
+        state.companyId[leader] === companyId &&
+        commandLeaders[companyId] === leader
+      ) {
+        _leaderFormationId[teamOffset + companyId] = state.formationId[leader];
+      }
+    }
+  }
 
   state.redCompanyLeaderAnchorX.fill(0);
   state.blueCompanyLeaderAnchorX.fill(0);
@@ -301,6 +329,11 @@ export function updateCompanyLeaderAnchors(state) {
     }
 
     const key = (team === TEAM_BLUE ? maxCompanies : 0) + companyId;
+    const leaderFormationId = _leaderFormationId[key];
+    if (leaderFormationId === -2 || i === (team === TEAM_RED ? state.redCompanyLeader : state.blueCompanyLeader)[companyId]) {
+      continue;
+    }
+    if (leaderFormationId >= 0 && state.formationId[i] === leaderFormationId) continue;
     _vanguardX[key] += state.x[i];
     _vanguardY[key] += state.y[i];
     _vanguardCount[key]++;
