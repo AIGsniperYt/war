@@ -309,7 +309,7 @@ test('property: randomized sector ownership conserves coverage through simultane
       updateCompanySectorCoordination(state, 0.5);
       assertAllSectorInvariants(state);
     }),
-    { numRuns: PROPERTY_RUNS, seed: PROPERTY_SEED, endOnFailure: true }
+    { numRuns: PROPERTY_RUNS, seed: PROPERTY_SEED, endOnFailure: true, verbose: 2 }
   );
 });
 
@@ -336,6 +336,6 @@ test('property: randomized pressure and casualty traces keep reinforcement order
         assertAllSectorInvariants(state);
       }
     }),
-    { numRuns: PROPERTY_RUNS, seed: PROPERTY_SEED + 1, endOnFailure: true }
+    { numRuns: PROPERTY_RUNS, seed: PROPERTY_SEED + 1, endOnFailure: true, verbose: 2 }
   );
 });

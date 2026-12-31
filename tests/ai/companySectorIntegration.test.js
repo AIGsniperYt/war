@@ -93,7 +93,7 @@ function activeOrdersFor(state, destinationId) {
 
 test('simultaneous adjacent eliminations remain unowned when no company can safely inherit the full block', () => {
   const state = createBattle();
-  const oldMax = state.redCompanySectorMax[2];
+  const oldMax = state.redCompanySectorMax[0];
   const membership = Array.from(state.companyId.slice(0, state.count));
   const slots = Array.from(state.companySlot.slice(0, state.count));
 
@@ -122,7 +122,7 @@ test('simultaneous adjacent eliminations remain unowned when no company can safe
 
 test('simultaneous edge eliminations remain unowned when the sole boundary owner cannot staff the full block', () => {
   const state = createBattle();
-  const oldMin = state.redCompanySectorMin[0];
+  const oldMin = state.redCompanySectorMin[2];
 
   eliminateCompany(state, TEAM_RED, 0);
   eliminateCompany(state, TEAM_RED, 1);
@@ -158,7 +158,7 @@ test('an eliminated block remains explicitly unowned when neither boundary compa
 
 test('a later elimination leaves previously inherited coverage unowned when no successor can safely cover it', () => {
   const state = createBattle();
-  const oldMin = state.redCompanySectorMin[0];
+  const oldMin = state.redCompanySectorMin[2];
 
   eliminateCompany(state, TEAM_RED, 1);
   updateCompanySectorCoordination(state, 0.5);
