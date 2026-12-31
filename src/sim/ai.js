@@ -38,13 +38,14 @@ import {
   FORMATION_SLOT_RADIUS,
   FORMATION_BIAS_WEIGHT,
   FORMATION_MAX_DIST,
+  COMPANY_LEADER_ARRIVAL_RADIUS,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
 import { worldToGridCoord, worldToGridIndex } from './grid.js';
 import { formationLeaderIndex, reassignFormationLeader } from './formations.js';
 import { canSee } from './perception.js';
-import { applyCompanySteer } from './companyAI.js';
+import { applyCompanySteer, applyCompanyLeaderSteer } from './companyAI.js';
 
 const DIR_COUNT = 16;
 const DIRS = [];
@@ -57,6 +58,16 @@ const _perceive = [];
 const _allies = [];
 const _enemies = [];
 const _companySteering = { steerX: 0, steerY: 0 };
+const _companyLeaderSteering = {
+  isLeader: false,
+  steerX: 0,
+  steerY: 0,
+  anchorDx: 0,
+  anchorDy: 0,
+  anchorDistance: Infinity,
+  facingDx: 0,
+  facingDy: 0,
+};
 
 const TWO_PI = Math.PI * 2;
 const STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ =
@@ -552,6 +563,10 @@ function computeSteering(state, i, input) {
   } = input;
   const state_i = state; // alias for closure
 
+  const leaderSteering = applyCompanyLeaderSteer(state, i, 0, 0, _companyLeaderSteering);
+  const isCompanyLeader = leaderSteering.isLeader;
+  const leaderAnchorDistance = leaderSteering.anchorDistance;
+
   let steerX = 0,
     steerY = 0;
   let centerObjectiveDistanceSq = -1;
@@ -561,7 +576,12 @@ function computeSteering(state, i, input) {
   const curDirX = curSpeed > 1e-6 ? state.vx[i] / curSpeed : Math.cos(state.facing[i]);
   const curDirY = curSpeed > 1e-6 ? state.vy[i] / curSpeed : Math.sin(state.facing[i]);
 
-  if (hasTarget) {
+  if (isCompanyLeader) {
+    // Hold a station behind the vanguard instead of chasing a distant enemy.
+    // The target remains available for normal perception and tactical actions.
+    steerX = leaderSteering.steerX;
+    steerY = leaderSteering.steerY;
+  } else if (hasTarget) {
     const toTargetN = tdist > 1e-6 ? { x: tx / tdist, y: ty / tdist } : { x: 0, y: 0 };
     const desiredDist = 16;
     const distFactor =
@@ -600,7 +620,9 @@ function computeSteering(state, i, input) {
   const insideCenterObjective =
     centerObjectiveDistanceSq >= 0 &&
     centerObjectiveDistanceSq <= STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ;
-  if (curSpeed > 1 && !insideCenterObjective) {
+  const insideCompanyLeaderAnchor =
+    isCompanyLeader && leaderAnchorDistance <= COMPANY_LEADER_ARRIVAL_RADIUS;
+  if (curSpeed > 1 && !insideCenterObjective && !insideCompanyLeaderAnchor) {
     steerX += curDirX * 0.25;
     steerY += curDirY * 0.25;
   }
@@ -663,7 +685,7 @@ function computeSteering(state, i, input) {
   // Preserve explicit strategic gradients and urgent local enemy avoidance.
   // The central Advance fallback is already represented by the existing
   // isolated-soldier objective, so it is not added a second time.
-  if (!hasTarget && !hasStrategicGradient && !hasCloseEnemy) {
+  if (!isCompanyLeader && !hasTarget && !hasStrategicGradient && !hasCloseEnemy) {
     const companySteering = applyCompanySteer(
       state,
       i,
@@ -694,7 +716,18 @@ function computeSteering(state, i, input) {
 
   // Movement magnitude / facing
   let moveMag = 1;
-  if (hasTarget) {
+  if (isCompanyLeader) {
+    // Scale commander movement by remaining station correction. At the station,
+    // local separation and any applicable formation bias can still influence it.
+    moveMag = Math.min(1, Math.hypot(steerX, steerY));
+    if (hasTarget) {
+      state.desiredFacing[i] = Math.atan2(ty, tx);
+    } else if (Math.hypot(leaderSteering.facingDx, leaderSteering.facingDy) > 1e-6) {
+      state.desiredFacing[i] = Math.atan2(leaderSteering.facingDy, leaderSteering.facingDx);
+    } else {
+      state.desiredFacing[i] = state.facing[i];
+    }
+  } else if (hasTarget) {
     if (tdist < 14) moveMag = 0.15;
     else if (tdist < 20) moveMag = 0.45;
     else moveMag = 1;
