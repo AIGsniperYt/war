@@ -67,6 +67,17 @@ function assertTeamAssignments(state, team, expectedCompanies) {
 }
 
 
+function createWideFrontlineDeployment(redCount, blueCount) {
+  const state = new WorldState(redCount + blueCount);
+  for (let i = 0; i < redCount; i++) {
+    state.addSoldier(-1000 + (i % 50) * 2, Math.floor(i / 50) * 80, TEAM_RED, 0);
+  }
+  for (let i = 0; i < blueCount; i++) {
+    state.addSoldier(1000 - (i % 50) * 2, Math.floor(i / 50) * 80, TEAM_BLUE, Math.PI);
+  }
+  return state;
+}
+
 function membershipSnapshot(state, team) {
   return Array.from({ length: state.count }, (_, soldier) => {
     if (!state.alive[soldier] || state.team[soldier] !== team) return null;
@@ -537,8 +548,8 @@ test('company assignment: mirrored team-local roles receive matching intellect',
 
 
 test('company sector geometry: 37-degree rotation preserves team-local grouping and axes', () => {
-  const original = createDeployment(257, 193);
-  const rotated = createDeployment(257, 193);
+  const original = createWideFrontlineDeployment(257, 193);
+  const rotated = createWideFrontlineDeployment(257, 193);
   original.assignCompanies();
   rotateDeployment(rotated, (37 * Math.PI) / 180);
   rotated.assignCompanies();
@@ -564,8 +575,8 @@ test('company sector geometry: 37-degree rotation preserves team-local grouping 
 });
 
 test('company sector geometry: quarter-turn rotation reverses canonical lane IDs consistently', () => {
-  const original = createDeployment(257, 193);
-  const rotated = createDeployment(257, 193);
+  const original = createWideFrontlineDeployment(257, 193);
+  const rotated = createWideFrontlineDeployment(257, 193);
   original.assignCompanies();
   rotateDeployment(rotated, Math.PI / 2);
   rotated.assignCompanies();
@@ -591,8 +602,8 @@ test('company sector geometry: quarter-turn rotation reverses canonical lane IDs
 });
 
 test('company sector geometry: large translation preserves membership and shifts interval coordinates', () => {
-  const original = createDeployment(257, 193);
-  const translated = createDeployment(257, 193);
+  const original = createWideFrontlineDeployment(257, 193);
+  const translated = createWideFrontlineDeployment(257, 193);
   original.assignCompanies();
   translateDeployment(translated, 12345, -23456);
   translated.assignCompanies();
@@ -666,10 +677,10 @@ test('company sector geometry: collinear deployments use a finite principal-spre
 test('company sector geometry: influence-grid edges and out-of-grid positions do not clamp sectors', () => {
   const state = new WorldState(260);
   for (let i = 0; i < 130; i++) {
-    state.addSoldier(-12000 + (i % 10) * 0.5, -11500 + Math.floor(i / 10), TEAM_RED, 0);
+    state.addSoldier(-12000 + Math.floor(i / 50) * 20, -12000 + (i % 50) * 5, TEAM_RED, 0);
   }
   for (let i = 0; i < 130; i++) {
-    state.addSoldier(12000 - (i % 10) * 0.5, 11500 - Math.floor(i / 10), TEAM_BLUE, Math.PI);
+    state.addSoldier(12000 - Math.floor(i / 50) * 20, -12000 + (i % 50) * 5, TEAM_BLUE, Math.PI);
   }
   state.assignCompanies();
 
