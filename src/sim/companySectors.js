@@ -91,6 +91,8 @@ function teamData(state, team) {
     count: red ? state.redCompanyCount : state.blueCompanyCount,
     visible: red ? state.redCompanyVisibleEnemyCount : state.blueCompanyVisibleEnemyCount,
     assigned: red ? state.redCompanySectorAssignedCount : state.blueCompanySectorAssignedCount,
+    coverage: red ? state.redCompanySectorCoverageCount : state.blueCompanySectorCoverageCount,
+    owner: red ? state.redCompanySectorOwner : state.blueCompanySectorOwner,
     min: red ? state.redCompanySectorMin : state.blueCompanySectorMin,
     max: red ? state.redCompanySectorMax : state.blueCompanySectorMax,
     centerX: red ? state.redCompanySectorCenterX : state.blueCompanySectorCenterX,
@@ -239,71 +241,136 @@ function updateTeamMeasurements(state, data, maxCompanies) {
   }
 }
 
+function sectorOwnerFor(data, sectorId) {
+  const ownerId = data.owner[sectorId];
+  return ownerId >= 0 && ownerId < data.count ? ownerId : sectorId;
+}
+
+function isEliminatedSector(data, sectorId) {
+  if (data.assigned[sectorId] === 0) return false;
+  const ownerId = sectorOwnerFor(data, sectorId);
+  return data.alive[ownerId] === 0;
+}
+
+/**
+ * Reassign each contiguous block of eliminated sector responsibility as one
+ * deterministic unit. Previously absorbed intervals follow their owner, so
+ * eliminating an expanded owner transfers its full region rather than losing
+ * the already-inherited coverage.
+ *
+ * Permanent company membership and assigned headcount remain unchanged.
+ *
+ * @param {ReturnType<typeof teamData>} data
+ */
 function absorbEliminatedSectors(data) {
-  for (let abandonedId = 0; abandonedId < data.count; abandonedId++) {
-    if (
-      data.assigned[abandonedId] === 0 ||
-      data.alive[abandonedId] > 0 ||
-      data.abandoned[abandonedId]
-    ) {
+  let blockStart = 0;
+  while (blockStart < data.count) {
+    if (!isEliminatedSector(data, blockStart)) {
+      blockStart++;
       continue;
+    }
+
+    let blockEnd = blockStart;
+    while (blockEnd + 1 < data.count && isEliminatedSector(data, blockEnd + 1)) {
+      blockEnd++;
+    }
+
+    const candidateIds = new Set();
+    if (blockStart > 0) {
+      candidateIds.add(sectorOwnerFor(data, blockStart - 1));
+    }
+    if (blockEnd + 1 < data.count) {
+      candidateIds.add(sectorOwnerFor(data, blockEnd + 1));
     }
 
     let bestOwner = -1;
     let bestMargin = -Infinity;
-    for (const candidate of [abandonedId - 1, abandonedId + 1]) {
+    for (const candidate of candidateIds) {
       if (
         candidate < 0 ||
         candidate >= data.count ||
+        (candidate >= blockStart && candidate <= blockEnd) ||
         data.alive[candidate] === 0 ||
+        data.abandoned[candidate] ||
+        data.owner[candidate] !== candidate ||
         data.need[candidate] > 0 ||
         data.retreating[candidate] ||
         data.averageMorale[candidate] < COMPANY_SECTOR_DONOR_MIN_MORALE
       ) {
         continue;
       }
+
       const margin =
         data.alive[candidate] -
         data.visible[candidate] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER -
         data.assigned[candidate] * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO;
-      if (margin > bestMargin || (margin === bestMargin && candidate < bestOwner)) {
+      if (
+        margin > bestMargin ||
+        (margin === bestMargin && (bestOwner < 0 || candidate < bestOwner))
+      ) {
         bestMargin = margin;
         bestOwner = candidate;
       }
     }
-    if (bestOwner < 0) continue;
 
-    const oldCount = data.assigned[bestOwner];
-    const mergedCount = oldCount + data.assigned[abandonedId];
-    data.centerX[bestOwner] =
-      (data.centerX[bestOwner] * oldCount +
-        data.centerX[abandonedId] * data.assigned[abandonedId]) /
-      mergedCount;
-    data.centerY[bestOwner] =
-      (data.centerY[bestOwner] * oldCount +
-        data.centerY[abandonedId] * data.assigned[abandonedId]) /
-      mergedCount;
-
-    if (abandonedId < bestOwner) {
-      data.min[bestOwner] = data.min[abandonedId];
-    } else {
-      data.max[bestOwner] = data.max[abandonedId];
+    let blockCoverage = 0;
+    let weightedCenterX = 0;
+    let weightedCenterY = 0;
+    let blockMin = Infinity;
+    let blockMax = -Infinity;
+    for (let sectorId = blockStart; sectorId <= blockEnd; sectorId++) {
+      const weight = data.coverage[sectorId];
+      if (weight > 0) {
+        blockCoverage += weight;
+        weightedCenterX += data.centerX[sectorId] * weight;
+        weightedCenterY += data.centerY[sectorId] * weight;
+      }
+      blockMin = Math.min(blockMin, data.min[sectorId]);
+      blockMax = Math.max(blockMax, data.max[sectorId]);
     }
-    data.expanded[bestOwner] = 1;
-    data.abandoned[abandonedId] = 1;
-    data.need[abandonedId] = 0;
+
+    if (bestOwner >= 0) {
+      const oldCoverage = data.coverage[bestOwner] || data.assigned[bestOwner];
+      if (blockCoverage > 0) {
+        const mergedCoverage = oldCoverage + blockCoverage;
+        data.centerX[bestOwner] =
+          (data.centerX[bestOwner] * oldCoverage + weightedCenterX) / mergedCoverage;
+        data.centerY[bestOwner] =
+          (data.centerY[bestOwner] * oldCoverage + weightedCenterY) / mergedCoverage;
+        data.coverage[bestOwner] = mergedCoverage;
+      }
+
+      if (bestOwner < blockStart) {
+        data.max[bestOwner] = Math.max(data.max[bestOwner], blockMax);
+      } else {
+        data.min[bestOwner] = Math.min(data.min[bestOwner], blockMin);
+      }
+      data.expanded[bestOwner] = 1;
+      data.abandoned[bestOwner] = 0;
+    }
+
+    // Whether absorbed or awaiting a safe owner, the entire eliminated block
+    // is marked unavailable as an independent sector and its requests expire.
+    for (let sectorId = blockStart; sectorId <= blockEnd; sectorId++) {
+      data.abandoned[sectorId] = 1;
+      data.owner[sectorId] = bestOwner;
+      data.need[sectorId] = 0;
+      if (bestOwner >= 0) data.coverage[sectorId] = 0;
+    }
 
     for (let donor = 0; donor < data.count; donor++) {
       for (let subunit = 0; subunit < SUBUNITS_PER_COMPANY; subunit++) {
         const orderIndex = donor * SUBUNITS_PER_COMPANY + subunit;
-        if (data.subunitOrders[orderIndex] === abandonedId) {
+        const destination = data.subunitOrders[orderIndex];
+        if (destination >= blockStart && destination <= blockEnd) {
           data.subunitOrders[orderIndex] = -2;
         }
       }
     }
+
+    blockStart = blockEnd + 1;
   }
 }
-
 function updateReturnsAndIncoming(data, maxCompanies) {
   const teamOffset = data.team * maxCompanies;
   const subunitOffset = teamOffset * SUBUNITS_PER_COMPANY;
@@ -316,6 +383,13 @@ function updateReturnsAndIncoming(data, maxCompanies) {
       const status = data.subunitOrders[orderIndex];
       const sKey = subunitOffset + companyId * SUBUNITS_PER_COMPANY + subunitId;
       const unitCount = _subunitAlive[sKey];
+
+      // A fully depleted cohort has no members left to support or return.
+      // Release its stale order so it cannot remain counted as incoming support.
+      if (unitCount === 0) {
+        if (status !== -1) data.subunitOrders[orderIndex] = -1;
+        continue;
+      }
 
       if (status >= 0) {
         if (status >= data.count || data.need[status] === 0 || data.abandoned[status]) {

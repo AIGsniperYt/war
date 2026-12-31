@@ -175,6 +175,13 @@ export class WorldState {
     this.blueCompanySectorCenterY = new Float32Array(this.maxCompaniesPerTeam);
     this.redCompanySectorAssignedCount = new Uint16Array(this.maxCompaniesPerTeam);
     this.blueCompanySectorAssignedCount = new Uint16Array(this.maxCompaniesPerTeam);
+    // Coverage weights and owner links preserve the full region through repeated eliminations.
+    this.redCompanySectorCoverageCount = new Uint32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorCoverageCount = new Uint32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorOwner = new Int32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorOwner = new Int32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorOwner.fill(-1);
+    this.blueCompanySectorOwner.fill(-1);
     this.redCompanySectorLiveCenterX = new Float32Array(this.maxCompaniesPerTeam);
     this.blueCompanySectorLiveCenterX = new Float32Array(this.maxCompaniesPerTeam);
     this.redCompanySectorLiveCenterY = new Float32Array(this.maxCompaniesPerTeam);
@@ -477,6 +484,10 @@ export class WorldState {
     this.blueCompanySectorCenterY.fill(0);
     this.redCompanySectorAssignedCount.fill(0);
     this.blueCompanySectorAssignedCount.fill(0);
+    this.redCompanySectorCoverageCount.fill(0);
+    this.blueCompanySectorCoverageCount.fill(0);
+    this.redCompanySectorOwner.fill(-1);
+    this.blueCompanySectorOwner.fill(-1);
     this.redCompanySectorLiveCenterX.fill(0);
     this.blueCompanySectorLiveCenterX.fill(0);
     this.redCompanySectorLiveCenterY.fill(0);
@@ -692,6 +703,12 @@ export class WorldState {
         team === TEAM_RED
           ? this.redCompanySectorAssignedCount
           : this.blueCompanySectorAssignedCount;
+      const coverageCount =
+        team === TEAM_RED
+          ? this.redCompanySectorCoverageCount
+          : this.blueCompanySectorCoverageCount;
+      const sectorOwner =
+        team === TEAM_RED ? this.redCompanySectorOwner : this.blueCompanySectorOwner;
       const countField = team === TEAM_RED ? 'redCompanyCount' : 'blueCompanyCount';
       let companyCount = 0;
       const companyMin = [];
@@ -751,6 +768,8 @@ export class WorldState {
         liveCenterX[companyCount] = companyCx;
         liveCenterY[companyCount] = companyCy;
         assignedCount[companyCount] = members.length;
+        coverageCount[companyCount] = members.length;
+        sectorOwner[companyCount] = companyCount;
         companyMin[companyCount] = lateralProjection[ids[start]];
         companyMax[companyCount] = lateralProjection[ids[start + members.length - 1]];
         leaderArray[companyCount] = leaderId;
