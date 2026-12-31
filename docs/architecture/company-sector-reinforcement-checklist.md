@@ -83,13 +83,13 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Tests cover team-local state and mirrored sector patrol objectives.
 - [x] Add map-edge and arbitrary-orientation boundary cases for sector assignment, including exact influence-grid edges and positions outside the represented grid.
 - [x] Regression tests retain Charge/Advance/Flank, 5B leader stations and 5C Skirmisher lanes.
-- [x] Benchmarks pass at 100v100, 200v200 and 500v500 on the latest fully tested implementation without changing thresholds.
-- [x] npm test passed 215 tests on the pre-final-format implementation; a final run is required after the latest changes.
-- [x] npm run typecheck passed on the formatted implementation.
-- [x] npm run lint passed on the pre-final-format implementation.
-- [ ] Confirm npm run format:check on the final implementation + documentation commit.
-- [x] npm run test:browser passed on the formatted implementation.
-- [ ] Run and inspect the repository CI workflow on the final PR head; do not infer success from an earlier commit.
+- [x] Benchmarks pass on the final verified Batch 2 head: 100v100 2.174 ms/step, 200v200 4.784 ms/step, and 500v500 8.166 ms/step; original thresholds unchanged.
+- [x] Complete Node suite passed **230 tests, 0 failures** on final verified head `666498e` (CI run #52985508647).
+- [x] Blocking TypeScript `checkJs` passed on the final verified head.
+- [x] ESLint passed on the final verified head.
+- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow; run #52985508647 passed the check after the existing temporary formatting/capture step, and the new `companyAssignment.test.js` formatting was committed separately.
+- [x] Playwright Chromium browser tests passed on the final verified head.
+- [x] Inspected the complete CI result on the exact final PR head; all three jobs passed in [run #52985508647](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52985508647).
 - [ ] Inspect the final PR diff for unrelated changes, stale comments/docs, dead exports and remaining test gaps.
 - [ ] Update README, docs/todo.md, architecture audit and PR body from final verified CI evidence.
 
