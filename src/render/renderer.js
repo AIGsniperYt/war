@@ -104,13 +104,7 @@ export class Renderer {
   renderFrame(frame) {
     this.clear();
     this.drawGrid();
-    this.drawSoldiers(
-      frame.world,
-      frame.debug,
-      frame.selectedId,
-      frame.hoverId,
-      frame.inspect
-    );
+    this.drawSoldiers(frame.world, frame.debug, frame.selectedId, frame.hoverId, frame.inspect);
     this.drawBrushPreview(frame.mouseWorld, frame.brushSize, frame.team, frame.phase);
   }
 
