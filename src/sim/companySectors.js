@@ -308,6 +308,9 @@ function absorbEliminatedSectors(data) {
         data.alive[candidate] -
         data.visible[candidate] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER -
         sectorResponsibilityCount(data, candidate) * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO;
+      // The margin is a safety floor, not just a ranking score. If every
+      // boundary company fails it, keep the eliminated block explicitly unowned.
+      if (margin < 0) continue;
       if (
         margin > bestMargin ||
         (margin === bestMargin && (bestOwner < 0 || candidate < bestOwner))

@@ -45,6 +45,16 @@ function setCompanyMorale(state, companyId, morale) {
   }
 }
 
+function setCompanyAliveCount(state, team, companyId, targetAlive) {
+  const members = companyMembers(state, team, companyId).sort(
+    (left, right) => state.companySlot[left] - state.companySlot[right]
+  );
+  assert.ok(targetAlive >= 0 && targetAlive <= members.length);
+  for (let i = targetAlive; i < members.length; i++) {
+    state.alive[members[i]] = 0;
+  }
+}
+
 function killCohort(state, companyId, subunitId) {
   for (const soldier of companyMembers(state, TEAM_RED, companyId)) {
     if (Math.floor(state.companySlot[soldier] / COMPANY_SUBUNIT_SIZE) === subunitId) {
@@ -371,4 +381,25 @@ test('an expanded sector cannot donate based only on its original company size',
     'the expanded owner keeps its reserve because 100 living members cannot safely cover 300 responsibility units'
   );
   assert.equal(state.redCompanySubunitSupportSector[orderIndex(2, 9)], -1);
+});
+
+test('reorganisation does not transfer an eliminated block to a negative-margin boundary owner', () => {
+  const state = createBattle();
+
+  setCompanyAliveCount(state, TEAM_RED, 0, 40);
+  setCompanyAliveCount(state, TEAM_RED, 3, 40);
+  eliminateCompany(state, TEAM_RED, 1);
+  eliminateCompany(state, TEAM_RED, 2);
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorAliveCount[0], 40);
+  assert.equal(state.redCompanySectorAliveCount[3], 40);
+  assert.equal(state.redCompanySectorOwner[1], -1);
+  assert.equal(state.redCompanySectorOwner[2], -1);
+  assert.equal(state.redCompanySectorAbandoned[1], 1);
+  assert.equal(state.redCompanySectorAbandoned[2], 1);
+  assert.equal(state.redCompanySectorExpanded[0], 0);
+  assert.equal(state.redCompanySectorExpanded[3], 0);
+  assert.equal(state.redCompanySectorCoverageCount[1], 100);
+  assert.equal(state.redCompanySectorCoverageCount[2], 100);
 });
