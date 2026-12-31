@@ -177,6 +177,13 @@ export class WorldState {
     this.blueCompanyCommandLeader = new Int32Array(this.maxCompaniesPerTeam);
     fillArray(this.redCompanyCommandLeader, -1);
     fillArray(this.blueCompanyCommandLeader, -1);
+    // Per-tick company leader stations behind each live vanguard cohort.
+    this.redCompanyLeaderAnchorX = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyLeaderAnchorX = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyLeaderAnchorY = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyLeaderAnchorY = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyLeaderAnchorValid = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanyLeaderAnchorValid = new Uint8Array(this.maxCompaniesPerTeam);
 
     /** @type {'deployment'|'running'|'ended'} */
     this.phase = PHASE_DEPLOYMENT;
@@ -400,6 +407,12 @@ export class WorldState {
     this.blueCompanyCommandTimer.fill(0);
     this.redCompanyCommandLeader.fill(-1);
     this.blueCompanyCommandLeader.fill(-1);
+    this.redCompanyLeaderAnchorX.fill(0);
+    this.blueCompanyLeaderAnchorX.fill(0);
+    this.redCompanyLeaderAnchorY.fill(0);
+    this.blueCompanyLeaderAnchorY.fill(0);
+    this.redCompanyLeaderAnchorValid.fill(0);
+    this.blueCompanyLeaderAnchorValid.fill(0);
     this.redCompanyCount = 0;
     this.blueCompanyCount = 0;
   }
