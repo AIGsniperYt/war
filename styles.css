@@ -231,6 +231,22 @@ button.danger {
   text-align: right;
 }
 
+.insp-value-with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.insp-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+}
+
 .bar {
   height: 8px;
   background: rgba(255, 255, 255, 0.08);

@@ -154,6 +154,8 @@ test.describe('WAR Gameplay', () => {
     await expect(inspector.locator('#insp-company')).toHaveText('Company 0');
     await expect(inspector.locator('#insp-company-role')).toHaveText('Leader');
     await expect(inspector.locator('#insp-company-leader')).toHaveText('Soldier #0');
+    await expect(inspector.locator('#insp-archetype-icon')).toHaveText('⚔️');
+    await expect(inspector.locator('#insp-company-leader-icon')).toHaveText('👑');
 
     await expect(inspector.locator('#insp-company-assigned')).toHaveText('1');
     await expect(inspector.locator('#insp-company-alive')).toHaveText('1');
