@@ -496,13 +496,13 @@ flowchart TD
 **Trace findings and implementation decisions:**
 
 - The two leadership layers are independent: a company leader can also be a 10-soldier formation leader or a follower. Phase 5B does not rewrite formation IDs, slots or leader references.
-- Company slots are assigned in stable order by distance to the opposing deployment centroid. The first ten slots therefore form a deterministic leading cohort for this stage; casualties do not compact or reshuffle those slots.
-- `updateCompanyLeaderAnchors()` performs one O(N) accumulation pass per tick, using the live members of that cohort. It computes the cohort centroid and places the company leader's station `LEADER_OFFSET_DIST = 20` units behind the current company objective direction. A cohort with fewer than two living members receives no station, avoiding a self-following target for a singleton.
+- Company slots are assigned in stable order by distance to the opposing deployment centroid. The first ten slots outside the commander's own 10-soldier formation form the deterministic leading cohort; the commander's own formation remains a separate support echelon. Casualties do not compact or reshuffle those slots.
+- `updateCompanyLeaderAnchors()` performs one O(N) accumulation pass per tick, using the live members of that cohort. It computes the cohort centroid and places the company leader's station `LEADER_OFFSET_DIST = 20` units behind the current company objective direction. A cohort with fewer than two living members receives no station. If the first ten slots all belong to the commander's own formation, there is no independent vanguard and the commander retains normal movement; this prevents its formation following it backwards.
 - The commander uses the station as its movement objective while normal target perception and action selection remain intact. It continues to face its current target while moving back, so ordinary field-of-view rules do not discard an enemy solely because the commander is repositioning.
 - The station is a steering influence, not a physics teleport. Local separation/cohesion, morale, any applicable 10-soldier formation bias and final threat-direction scoring remain in the pipeline. Momentum bias tapers inside the 8-unit station radius.
 - Anchor calculation runs after the company command pass and before individual AI. It performs no spatial query, sorting or per-company scan of all soldiers. Invalid, stale, dead, empty and reset company state yields no valid station.
 
-**Regression coverage:** `tests/ai/companyLeadershipMovement.test.js` verifies first-rank centroid geometry, the 20-unit offset, red/blue mirrored stations, commander movement despite a distant personal target, retention of target/action behaviour, independent formation leadership, leader replacement, singleton fallback, lifecycle clearing and deterministic results.
+**Regression coverage:** `tests/ai/companyLeadershipMovement.test.js` verifies independent first-rank centroid geometry, the 20-unit offset, red/blue mirrored stations, commander movement despite a distant personal target, tactical action retention, independent formation leadership, leader replacement, single-formation fallback, lifecycle clearing and deterministic results.
 
 ## 8. Quality gate for every later stage
 
