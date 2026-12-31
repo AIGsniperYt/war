@@ -1,0 +1,234 @@
+# Company Command AI — Four-Mode Design
+
+**Stage:** 4A — design and dependency trace  
+**Status:** Design baseline drafted on PR #6. No production-code or test changes are made by Stage 4A.  
+**Branch:** `docs/stage-0-architecture-audit`  
+**Scope:** Replace the current intellect-to-command mapping with four abstract company command modes while preserving useful Charge and Flank behaviour and protecting the existing individual AI and sector systems.
+
+## 1. Purpose and governing requirements
+
+The original Stage 4 requirement is to introduce explainable company-level decisions. Every soldier has an 8-bit intellect rating, but **only the current company leader's intellect may influence the company's high-level decision-making**.
+
+The three attributes remain distinct:
+
+| Attribute | Responsibility |
+|---|---|
+| Intellect | Quality and complexity of company-level decisions |
+| Aggression | Willingness to pursue engagements |
+| Morale | Reliability of individual soldier behaviour |
+
+The four primary command modes are:
+
+- **Advance:** progress towards a designated game objective.
+- **Hold:** maintain a designated objective or assigned area.
+- **Regroup:** restore company cohesion around a deterministic rally objective.
+- **Reposition:** select a different suitable objective or movement destination.
+
+These are abstract fictional game commands. They do not replace individual perception, target selection, actions, collision avoidance, morale, formation behaviour or physics.
+
+The `NONE` value remains an internal sentinel for an invalid, empty or not-yet-issued command. It is not a fifth gameplay mode.
+
+## 2. Current implementation — baseline to preserve during the redesign
+
+The current production implementation is a deterministic three-command system:
+
+| Current intellect | Current intent | Current objective |
+|---|---|---|
+| 0–84 | Charge | Nearest visible enemy |
+| 85–169 | Advance | Centroid of enemies visible to the leader |
+| 170–255 | Flank | Lateral offset from that visible-enemy centroid |
+
+With no visible enemies, the current selector issues Advance towards `(0, 0)`.
+
+The selector reads the current leader's intellect, observes enemies through the leader's ordinary perception range and field of view, and re-evaluates every 0.5 seconds unless the leader changes. It stores the team-local intent, objective, flank direction, timer, issuing leader and cached visible-enemy count.
+
+The existing behaviours are valuable and should not be discarded:
+
+- **Charge** is retained as an aggressive Advance / engagement behaviour, not as a primary command selected merely because intellect is low. Its nearest-visible-enemy objective calculation is a candidate to preserve.
+- **Flank** is retained as a lateral objective / routing behaviour associated with Reposition, not as a primary command selected merely because intellect is high. Its deterministic lateral geometry and selected Skirmisher lanes should be preserved where compatible.
+
+This mapping is a design direction. Stage 4B must confirm the exact representation and transitions before changing production code.
+
+## 3. Proposed four-mode semantics
+
+### 3.1 Advance
+
+The company progresses towards its current valid game objective. The objective may be the existing central capture objective, a visible-opponent-derived destination, or another explicitly selected game objective.
+
+The existing Charge behaviour may be used as an aggressive engagement style within Advance. It must not become synonymous with low intellect.
+
+### 3.2 Hold
+
+The company maintains its designated objective or assigned sector. A Hold order controls the company's shared movement intention; it does **not** disable individual soldiers' perception, target selection, immediate combat response, local separation or threat avoidance.
+
+A Hold objective must remain stable unless a declared higher-priority override applies. It must not drift because of incidental changes in visible-enemy centroids.
+
+### 3.3 Regroup
+
+The company temporarily prioritises restoring cohesion around a deterministic rally objective derived from company state.
+
+The rally objective must not be the physical position of the leader, and it must not cause all members to converge on one point. Individual movement continues to use existing spacing, formation and target priorities. The regroup trigger must measure cohesion explicitly; low morale alone is not a substitute for measuring cohesion.
+
+The exact cohesion metric, entry threshold, exit threshold and rally-point calculation remain to be specified and tested in Stage 4B.
+
+### 3.4 Reposition
+
+The company chooses a different suitable destination when its current objective is no longer appropriate. Existing lateral Flank geometry is a candidate Reposition behaviour. A lateral route is not automatically appropriate for every company or every situation.
+
+The validity test for the current objective, alternative selection, deterministic tie-breaking and switching thresholds remain to be specified and tested in Stage 4B.
+
+## 4. Intellect, aggression and morale
+
+### 4.1 Intellect
+
+The current boundaries are retained as the initial decision-capability bands:
+
+- Low: 0–84
+- Mid: 85–169
+- High: 170–255
+
+They must no longer map directly to Charge, Advance and Flank. A leader in any band may select any of the four commands when the available game state warrants it.
+
+The bands should instead determine how much available company-state information is considered and how carefully competing options are evaluated. A working progression is:
+
+- Low: immediate leader-visible information and simple company-state checks.
+- Mid: additionally considers company cohesion and recent progress.
+- High: additionally considers objective suitability and available sector / congestion context.
+
+The precise inputs must be limited to information already available to the simulation and be justified by tests. Intellect must not provide hidden enemy information, random advantages, arbitrary movement buffs or guaranteed access to a particular command.
+
+Only `state.intellect[currentLeader]` is authoritative for the company. Non-leader intellect values must not influence the command decision. A leader replacement must trigger an immediate fresh decision.
+
+### 4.2 Aggression
+
+Archetype configuration currently contains aggression values. The company command selector does not read aggression when choosing its current intent. Before reusing aggression for Charge or any engagement behaviour, Stage 4B must trace all existing consumers and establish what the value currently means in the individual AI.
+
+Do not infer a company-wide aggression score, use the leader's archetype aggression as a proxy for all members, or couple aggression to intellect without a separate explicit design decision. Tests must prove that changing intellect does not silently change aggression and vice versa.
+
+### 4.3 Morale
+
+Morale remains per-soldier state. It already affects individual steering, and sector assessment uses aggregate morale information. Regroup may consider cohesion and morale as separate signals, but must not treat a low morale value by itself as proof that a company is physically dispersed.
+
+## 5. Perception, stale observations and deterministic decisions
+
+Company decisions must continue to use only the current leader's normal perception rules through `canSee()`. No omniscient enemy coordinates or full opposing-team state may be introduced.
+
+The current command pass samples visible enemies on its 0.5-second cadence. The cached visible-enemy count is also consumed by sector coordination. The current state does not store a last-seen enemy snapshot or a separate observation timestamp.
+
+**No visible enemy is not evidence that an area is safe.** It means only that the leader currently has no visible enemy under its normal range and field-of-view rules. The new design must define a deterministic no-observation fallback and freshness policy; it must not convert lost visibility into a false safety conclusion or erase valid sector pressure without an explicit rule.
+
+The command update cadence should initially remain 0.5 seconds. A leader change continues to force immediate reevaluation. Add deterministic hysteresis / transition stability so small changes around a threshold do not cause rapid command oscillation. Entry and exit conditions must be separately testable; exact thresholds are not fixed by this Stage 4A document.
+
+## 6. Critical objective ownership and priority issue
+
+The current `redCompanyObjectiveX/Y` and `blueCompanyObjectiveX/Y` arrays are not exclusively owned by `companyCommands.js`:
+
+- `companyCommands.js` writes command objectives.
+- `companySectors.js` can overwrite the same coordinates for isolated-sector recovery and patrol waypoints.
+- `companyMovement.js` consumes those coordinates for member steering.
+- `companyLeadership.js` uses them to orient the leader station / facing.
+
+This shared-write behaviour is a critical dependency. A new Hold or Regroup command could be undermined if the sector pass overwrites its objective after the command pass.
+
+Stage 4B must resolve this explicitly, using either separate command-objective and effective-objective state, or a single documented objective resolver with clear ownership. Do not leave multiple systems silently writing the same coordinates.
+
+The intended priority to evaluate and test is:
+
+1. Valid temporary reinforcement, return or reserve orders for the affected cohort retain their documented priority.
+2. The selected primary company command determines the ordinary company objective.
+3. Sector recovery or patrol objectives provide a defined fallback / sector-specific override, rather than silently replacing an explicit Hold or Regroup objective.
+4. Sector-boundary guidance remains additive and non-blocking.
+
+The exact policy for an isolated company, a Hold order, and a Regroup order must be agreed in Stage 4B. The resolver must be deterministic and observable in tests.
+
+## 7. Current simulation data flow
+
+The current fixed-step pipeline is:
+
+```text
+SpatialHash.rebuild
+  -> updateCompanyCommands
+  -> updateCompanySectorCoordination
+  -> updateCompanyLeaderAnchors
+  -> updateAI
+  -> updateCombat / leader replacement
+  -> updatePhysics
+  -> grid decay and morale
+```
+
+The command pass runs before sector coordination and leader-anchor refresh. The sector pass therefore has an opportunity to alter the shared objective before both leader stations and individual movement consume it.
+
+Individual AI preserves its existing priorities:
+
+- Company leaders use their behind-vanguard station and retain normal perception / tactical actions.
+- Non-leader members receive company steering only when target-free and without a dominant strategic gradient or close-enemy avoidance condition.
+- Valid individual targets remain authoritative.
+- Morale scaling, formation bias, threat scoring and physics remain downstream.
+
+The four-mode redesign must preserve this layering. Company commands must not write individual targets, actions, movement vectors or formation membership.
+
+## 8. Component impact map
+
+| Component | Current responsibility | Stage 4B impact / required review |
+|---|---|---|
+| `src/sim/constants.js` | Intellect boundaries, command enum and Charge / Flank tuning | Introduce four primary modes and separate behaviour identifiers without breaking existing constants prematurely. |
+| `src/sim/state.js` | Per-soldier intellect; team-local command, objective, timer, leader and visibility arrays; lifecycle clearing | Decide whether command and effective objectives need separate state. Update initialization, clear/reset and deployment lifecycle consistently. |
+| `src/sim/companyCommands.js` | Leader validation, normal perception, visible-enemy aggregation, command choice and timer | Replace fixed intellect-to-command mapping with a deterministic four-mode decision policy, hysteresis and defined no-observation handling. |
+| `src/sim/perception.js` | Shared range and field-of-view rule | Preserve as the only company observation rule; add tests for visibility changes across refresh boundaries. |
+| `src/sim/companies.js` and `src/sim/combat.js` | Leader selection, death and replacement | Ensure replacement leader's intellect is used immediately and old command/observation state cannot leak. |
+| `src/sim/companySectors.js` | Support orders, recovery, patrol and sector state | Resolve shared-objective ownership and define how each command interacts with sector overrides. |
+| `src/sim/companyMovement.js` | Member steering, temporary sector orders, Flank lanes | Consume all four modes while preserving Charge and Flank as behaviours; test each mode through the existing priority gates. |
+| `src/sim/companyLeadership.js` | Leader station and orientation derived from company objective | Verify Hold, Regroup and Reposition do not create invalid stations or misleading facing. |
+| `src/sim/ai.js` | Individual perception, target/action choice and steering priorities | Preserve target, strategic-gradient, close-threat, morale, formation and threat-scoring order. |
+| `src/sim/sim.js` | Fixed-step ordering and 0.5-second update cadence | Keep ordering explicit; change only if the objective resolver requires it and tests prove the new order. |
+| Renderer / inspector / UI | Current Stage 5 trace found no consumers of company command or sector state | No UI change is required for Stage 4B. Visual inspection remains a separate Stage 6 task. |
+
+`src/sim/companyAI.js` is currently a compatibility re-export barrel; production consumers import the owning modules directly. Keep it compatible if exports or names change.
+
+## 9. Test plan and quality gates
+
+The current `tests/ai/companyCommands.test.js` covers the existing three-mode baseline, normal range/FOV visibility, the six intellect boundary values, visible-enemy targeting / centroid / flank geometry, red-blue independence, timer refresh, leader replacement, empty-company clearing, reset lifecycle, determinism and the fact that command generation itself does not write movement.
+
+That coverage is not enough for the four-mode redesign. Stage 4B/4C must add or adapt tests for:
+
+### Command semantics
+- Advance, Hold, Regroup and Reposition can each be selected from game state; no intellect band is hard-wired to one mode.
+- Hold maintains a stable objective and does not suppress individual self-defence or target selection.
+- Regroup uses a deterministic company rally objective and improves cohesion for target-free members without making all members converge on the leader or one physical point.
+- Reposition changes an unsuitable objective deterministically; lateral Flank behaviour remains limited to its declared route policy.
+- Charge remains an engagement behaviour under Advance and is not a primary command.
+
+### Attribute separation and leadership
+- Test intellect values 0, 84, 85, 169, 170 and 255, plus representative interior values.
+- Change non-leader intellect while keeping the leader fixed: the company decision must not change.
+- Change the leader's intellect while keeping member values fixed: only the appropriate decision-evaluation capability changes.
+- Vary aggression independently of intellect and verify the agreed engagement behaviour; vary morale independently and verify it is not mistaken for cohesion.
+- Test multiple companies on one team, same-numbered companies on opposing teams, mirrored deployments and deterministic tie-breaking.
+- Test leader death, immediate replacement refresh, empty companies and reset / restart / deployment edits.
+
+### Perception, objective arbitration and timing
+- Test visible-to-not-visible transitions immediately before, at and after the 0.5-second refresh boundary.
+- Verify zero visible enemies is treated as an observation state, not proof of safety.
+- Verify stale cached visibility has a bounded, documented lifetime and does not create false sector safety.
+- Test command objectives against sector patrol, isolation recovery, reinforcement dispatch and return orders.
+- Test command hysteresis under small signal changes and prove decisions remain stable until a defined transition condition is met.
+- Assert finite objectives, valid command enum values and no stale issuing-leader references.
+
+### Movement and regression
+- Verify the four commands integrate with target-free member steering.
+- Preserve individual target priority, strategic-gradient priority, close-enemy avoidance, formation cohesion, morale scaling, threat scoring, collision and physics.
+- Verify company leader station / facing remains valid for all four modes.
+- Preserve selected Skirmisher lateral routing under Reposition without redirecting other archetypes or overriding individual targets.
+- Run the full Node suite, TypeScript checkJs, ESLint, clean Prettier check, Playwright suite and unchanged headless performance thresholds, including 500v500.
+
+The existing sector integration/property suites remain mandatory regression coverage; they are not substitutes for dedicated command/visibility tests.
+
+## 10. Stage boundaries
+
+**Stage 4A (this document):** record the four-mode direction, trace actual dependencies, identify the shared-objective issue and define the test obligations. No production code changes.
+
+**Stage 4B:** add characterization tests first, settle the open thresholds and objective-arbitration policy, then implement the four primary modes and preserve Charge / Flank as separate behaviours.
+
+**Stage 4C:** complete command, perception-loss, lifecycle and movement integration tests; trace the full fixed-step path; update the architecture and sector documents; run full CI and benchmarks.
+
+Do not mark the four-mode command redesign complete until Stage 4C passes.
