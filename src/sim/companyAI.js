@@ -268,7 +268,7 @@ export function applyCompanySteer(
   steerX,
   steerY,
   hasNearbyAllies = true,
-  out = {}
+  out = { steerX: 0, steerY: 0 }
 ) {
   out.steerX = steerX;
   out.steerY = steerY;
