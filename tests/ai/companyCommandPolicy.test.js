@@ -273,7 +273,7 @@ test('Charge is selected from member archetype aggression independently of leade
   refresh(state, spatial);
 
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
-  assert.equal(state.redCompanyAverageAggression[0], 0.6);
+  assert.ok(Math.abs(state.redCompanyAverageAggression[0] - 0.6) < 1e-6);
   assert.equal(state.redCompanyChargeActive[0], COMPANY_ENGAGEMENT_CHARGE);
 
   state.intellect[leader] = 0;

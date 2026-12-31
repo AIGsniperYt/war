@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stages 0–3, the existing three-mode Phase 4 baseline, and Phases 5A–5D core (including Batch 3 lifecycle integration and Batch 4 randomized property invariants) are implemented on PR #6. The four-mode company-command redesign is documented at Stage 4A only; production code still uses the Charge / Advance / Flank baseline. The current architecture and verification evidence are reconciled below and in the Phase 5D checklist. Enemy-position-based encirclement/flank-gap detection, stale-visibility testing, enhanced commander perception and leader/sector visuals remain explicitly separate future work. Original performance thresholds are unchanged.  
+**Status:** Stages 0–3 are implemented; Stage 4B's four-mode company command policy is implemented on PR #6 and Stage 4C verification is in progress. Phases 5A–5D core, including lifecycle integration and randomized property invariants, remain implemented. Stage 4 now uses Advance / Hold / Regroup / Reposition, with Charge and Flank as subordinate behaviours. Phase 5D.1 enemy-position-based gap/encirclement detection, Stage 6 leader/sector visuals and Stage 7 full simulation validation remain outstanding. Original performance thresholds are unchanged.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -11,7 +11,7 @@ This document records the architecture baseline, the staged company implementati
 
 WAR already has a useful foundation: a fixed-step simulation, a structure-of-arrays world state, spatial queries, per-soldier perception and steering, local formations, collision handling, and a rendering layer that is separate from simulation logic.
 
-The original audit found movement-foundation defects in strategic/threat grid mapping, isolated movement, and blue-team formation-leader lookup; Stage 1A–1C corrected those issues. Stage 1 hardening clears influence grids at lifecycle boundaries and rebuilds formation slots after leader promotion. Stage 2 creates deterministic team-local companies and per-soldier intellect; Stage 3 maintains same-company leadership and safe deployment removal. Phase 4 adds Charge/Advance/Flank decisions from normal leader perception. Phases 5A–5C integrate company steering, commander stations and selected Skirmisher routes. Phase 5D adds team-local sectors, friendly-network recovery, reinforcement, patrol/return and block-level eliminated-sector reorganisation. Batch 3 adds lifecycle integration coverage; Batch 4 adds property testing and fixes post-transfer safety and partial-cohort overfill edge cases. Enhanced commander perception and leader/sector rendering remain separate future work.
+The original audit found movement-foundation defects in strategic/threat grid mapping, isolated movement, and blue-team formation-leader lookup; Stage 1A–1C corrected those issues. Stage 1 hardening clears influence grids at lifecycle boundaries and rebuilds formation slots after leader promotion. Stage 2 creates deterministic team-local companies and per-soldier intellect; Stage 3 maintains same-company leadership and safe deployment removal. Stage 4B replaces the earlier Charge/Advance/Flank selector with four abstract primary modes, leader-only intellect evaluation, member-archetype aggression, cohesion hysteresis and bounded observation freshness. Phases 5A–5C integrate the resolved company objective, leader stations and selected Skirmisher Reposition lanes. Phase 5D adds team-local sectors, friendly-network recovery, reinforcement, patrol/return and block-level eliminated-sector reorganisation. Batch 3 adds lifecycle integration coverage; Batch 4 adds property testing and fixes post-transfer safety and partial-cohort overfill edge cases. Stage 4C is undergoing final verification; Phase 5D.1, Stage 6 visuals and Stage 7 full validation remain future work.
 
 Company assignment, leadership, tactical commands, member steering and sector coordination are part of the simulation. The command pass reads team-local membership and the current leader's deterministic intellect, then stores an intent/objective and a visible-enemy count derived from normal perception. Sector coordination combines that cached count with friendly engagement, morale and forward progress, without reading enemy coordinates or granting omniscient perception. Reinforcement uses stable company-slot cohorts because formation membership is independent and may cross company boundaries. Sector ownership and coverage weights live in WorldState and are rebuilt/cleared with company assignment lifecycle boundaries.
 
@@ -26,7 +26,7 @@ Company assignment, leadership, tactical commands, member steering and sector co
 | Mutable simulation data | `WorldState` in `src/sim/state.js` | Typed arrays for soldier positions, velocity, team, alive state, targets, actions, morale, formations, company membership, per-soldier intellect and leader references |
 | Simulation lifecycle | `Simulation` in `src/sim/sim.js` | Start/reset/clear, fixed-step timing, system order, win conditions |
 | Local neighbourhood queries | `SpatialHash` in `src/sim/spatial.js` | Rebuild and query nearby soldiers |
-| Company command decisions | `src/sim/companyCommands.js` | Periodic team-local leader observation, normal-perception visibility cache, intellect-tier command selection and objective storage |
+| Company command decisions | `src/sim/companyCommands.js` | Periodic current-leader observation, four-mode policy evaluation, leader-only intellect, aggression/cohesion aggregation, freshness handling and command proposals |
 | Company leader positioning | `src/sim/companyLeadership.js` | Vanguard accumulation, station refresh and leader steering |
 | Company member movement | `src/sim/companyMovement.js` | Target-free company objective steering, sector/reserve/reinforcement/return influence and Skirmisher flank lanes |
 | Company sector coordination | `src/sim/companySectors.js` | Pressure assessment, friendly connectivity, sector owner/coverage lifecycle, safe block reorganisation, donor checks, cohort dispatch, patrol and return |
@@ -178,7 +178,7 @@ Before Stage 1A, threat-grid writes and samples used unshifted coordinates, omit
 - The original CI baseline for audited commit `b646d87180c5f4b6bc59519cbd17304e5e0d1790` completed successfully on 30 December 2026: [baseline CI run](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52821726507).
 - This audit did not execute tests locally. The green CI result is recorded as the repository's latest remote verification, not as a test run performed during this audit.
 - The original audit had no dedicated company-assignment tests. Stage 2 adds `tests/ai/companyAssignment.test.js` for partitioning, remainders, team isolation, leader selection, deterministic intellect, reset behaviour and maximum-capacity assignment.
-- Stage 3 covers company-leader replacement and index-reference lifecycle. Phase 4 adds tiered command selection, normal-FOV visibility, team-local command storage, objective selection, command timing, leader-change refresh, empty-company clearing, deterministic behaviour and reset coverage. Company-movement, enhanced-perception and commander-rendering tests remain future-stage work.
+- Stage 3 covers company-leader replacement and index-reference lifecycle. Stage 4 covers four-mode command selection, normal-FOV visibility, leader-only intellect, independent archetype-aggression and morale contracts, cohesion hysteresis, objective arbitration, bounded observation freshness, leader-change refresh and reset coverage. Stage 4C verification is in progress. Enhanced perception and commander-rendering remain future-stage work.
 
 ## 6. Recommended target architecture
 
@@ -425,7 +425,7 @@ flowchart TD
 
 **Objective:** turn the Stage 2/3 company and leader metadata into explainable, deterministic company-level decisions, without yet changing individual soldier movement.
 
-> This section records the existing three-mode implementation as a historical/current-code baseline. It is not the final four-mode design. Stage 4A now specifies Advance, Hold, Regroup and Reposition, with Charge and Flank retained as behaviours; see `docs/architecture/company-command-design.md`. Stage 4B/4C have not been implemented.
+> This section records the legacy implementation for historical traceability only. It is superseded by the Stage 4B four-mode implementation described in `docs/architecture/company-command-design.md`; it must not be read as the current production policy.
 
 Implementation decisions:
 
@@ -471,7 +471,7 @@ flowchart TD
 
 ### Phase 5A — Apply company objectives to member movement
 
-**Objective:** make the deterministic Charge, Advance and Flank orders produced in Phase 4 influence target-free company members without replacing individual target pursuit, local cohesion, formation behaviour or threat avoidance.
+**Objective:** connect the current Advance, Hold, Regroup and Reposition objectives to target-free company members without replacing individual target pursuit, local cohesion, formation behaviour or threat avoidance. Charge and Flank are subordinate behaviours.
 
 Implementation decisions:
 
@@ -521,7 +521,7 @@ flowchart TD
 
 ### Phase 5C — Deterministic skirmisher flank routes
 
-**Objective:** give a deterministic subset of Skirmishers a perpendicular route when their company holds a Flank command, without redirecting Infantry/Heavy members or overriding individual targets.
+**Objective:** give a deterministic subset of Skirmishers a perpendicular route while their company is in Reposition, without redirecting Infantry/Heavy members or overriding individual targets.
 
 **Trace findings and implementation decisions:**
 
@@ -560,7 +560,7 @@ flowchart TD
 
 **Known gaps and deferred work:**
 - Enemy-position-based flank-gap/encirclement detection while a company remains alive, and proactive sector widening, are not implemented and remain a separate possible future game feature.
-- Cached visible-enemy counts are based on normal leader perception; dedicated stale-visibility/perception-loss tests remain outstanding.
+- Cached visible-enemy counts are based on normal leader perception and carry explicit age/validity state. Stage 4 adds expiry, stale-route invalidation and unknown-observation sector/donor safeguards; full-suite CI and review remain part of the Stage 4C gate.
 - Thresholds are initial deterministic tuning values requiring gameplay observation.
 - Enhanced commander perception and leader/sector overlays are not implemented.
 
@@ -593,4 +593,4 @@ A feature is not complete merely because code compiles or a test passes. Each st
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stages 1–3 and Phases 4–5D core are implemented on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns living soldiers to deterministic team-local companies of up to 100 and assigns intellect. Stage 3 maintains company leadership through deaths and safe deployment edits. Phase 4 records deterministic Charge, Advance and Flank orders from normal leader perception. Phases 5A–5C integrate member objectives, commander stations and deterministic Skirmisher routes. Phase 5D implements sectors, friendly-network recovery, safe reinforcement, reserve/patrol/return and post-transfer-safe block-level reorganisation. Batch 3 and 4 integration/property tests cover the key concurrency and lifecycle invariants. Stale-visibility testing, possible enemy-position-based encirclement response, enhanced commander perception and leader/sector visuals remain future work.
+**Stages 1–3, Stage 4B implementation and Phases 5A–5D core are implemented on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns living soldiers to deterministic team-local companies of up to 100 and assigns intellect. Stage 3 maintains company leadership through deaths and safe deployment edits. Stage 4B implements Advance, Hold, Regroup and Reposition using ordinary leader perception, leader-only intellect evaluation, archetype-aggression and dispersion metrics, explicit hysteresis and observation freshness. Phases 5A–5C integrate member objectives, commander stations and deterministic Skirmisher Reposition lanes. Phase 5D implements sectors, friendly-network recovery, safe reinforcement, reserve/patrol/return and post-transfer-safe block-level reorganisation. Batch 3 and 4 integration/property tests cover key concurrency and lifecycle invariants. Stage 4C verification is in progress; Phase 5D.1 enemy-position-based gap/encirclement detection, Stage 6 leader/sector visuals and Stage 7 full simulation validation remain outstanding.

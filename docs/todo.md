@@ -30,32 +30,36 @@
 - [x] Formation stamp presets as deployment templates (line, wedge, column)
 - [x] Configurable soldier archetypes in UI (speed/reaction/aggression etc.)
 
-### Phase 4 — Existing Company Command AI baseline (redesign underway)
+### Stage 4 — Intellect and company command AI
 
-> The checked items below describe the currently implemented Charge / Advance / Flank baseline only. They do not fulfil the agreed four-mode redesign. See `docs/architecture/company-command-design.md` for the Stage 4A design and dependency trace.
-- [x] **Existing intellect-to-command mapping (baseline)** — Low (0–84) Charge, Mid (85–169) Advance, High (170–255) Flank; superseded by the four-mode redesign below.
-- [x] **Company command state** — Team-local intent, objective, command timer and issuing leader
-- [x] **Leader observation** — Use the leader's normal range and field of view; no omniscient enemy data
-- [x] **Deterministic command decisions** — Nearest visible enemy, visible-enemy centroid, and lateral flank objective
-- [x] **Leader lifecycle** — Refresh immediately after leader replacement; clear commands for empty companies
-- [x] **Separate command pass** — Evaluate each company once per timer interval without changing individual movement
+- [x] **4A Design and dependency audit** — Define the four abstract modes, attribute separation, state ownership, observation dependencies and test partition.
+- [x] **4B Implementation** — Advance / Hold / Regroup / Reposition; Charge and Flank retained as subordinate behaviours; leader-only intellect; member-archetype aggression aggregation; RMS cohesion and Regroup hysteresis; stable Hold; deterministic Reposition; bounded observation freshness; separate command/sector objective proposals and one resolver; movement and leader-anchor consumers updated.
+- [ ] **4C Verification** — Implementation tests are added. Final full CI, benchmarks, pipeline trace, docs/diagram review and independent PR diff review are in progress. Mark Stage 4 complete only when these checks pass on one exact head.
 
 ## Next / Planned
 
 ### Stage 4 — Four-mode company command redesign
-- [x] **4A Design and dependency trace** — Document Advance / Hold / Regroup / Reposition, preserve Charge / Flank as behaviours, trace shared objective ownership and record the expanded test plan in `docs/architecture/company-command-design.md`. No production code changed.
-- [ ] **4B Implementation (partially complete)** — The command/sector objective ownership split and baseline precedence tests are complete. Still required: implement Advance / Hold / Regroup / Reposition; preserve Charge / Flank as behaviours; define intellect/aggression semantics, cohesion, hysteresis and stale-observation handling; then extend movement and leader-anchor consumers.
-- [ ] **4C Verification (not started)** — Begin only after the four-mode 4B implementation is complete. Then complete command, leader, perception-loss, sector and movement regression tests; trace the full simulation pipeline; run full CI and unchanged performance thresholds.
+- [x] **4A Design and dependency trace** — Document four primary modes, subordinate behaviours, attribute contracts, state ownership and test obligations.
+- [x] **4B Implementation** — Four-mode policy, leader-only intellect, aggression aggregation from member archetypes, RMS cohesion/hysteresis, Hold stability, Reposition routing, bounded observation freshness, distinct objective proposals/resolver, movement/leader-anchor consumers and dedicated policy tests are implemented.
+- [ ] **4C Verification (in progress)** — Complete exact-head Node/property tests, TypeScript checkJs, lint, formatting, Playwright, unchanged benchmarks, full update-pipeline trace, docs/diagram review and independent diff review.
 
 ### Phase 5 — Company Movement & Coordination
-- [x] **5A Apply company objectives** — Target-free members blend Charge/Advance/Flank objectives into steering, including when nearby allies are present; valid individual targets retain priority, with formation bias and threat avoidance applied afterwards
+- [x] **5A Apply company objectives** — Target-free members receive the resolved Advance/Hold/Regroup/Reposition objective; Charge is a subordinate Advance style and selected Skirmisher lateral lanes are a Reposition behaviour. Valid individual targets retain priority, with formation bias and threat avoidance applied afterwards
 - [x] **5B Leader Positioning** — Keep company leaders 20 units behind the first ten company slots outside their own 10-soldier formation; preserve formation leadership and normal target perception/actions; use normal movement when no independent vanguard exists
-- [x] **5C Flanker Logic** — One in four stable company slots (phase 2) is eligible; eligible Skirmishers use alternating deterministic waypoints offset 48 units along the stored perpendicular flank axis. Valid individual targets, strategic gradients and close-enemy avoidance retain priority
+- [x] **5C Reposition lane behaviour** — One in four stable company slots (phase 2) is eligible; eligible Skirmishers use alternating deterministic waypoints offset 48 units along the stored perpendicular axis while the primary command is Reposition. Valid individual targets, strategic gradients and close-enemy avoidance retain priority
 - [x] **5D Core Sectors & Reinforcement** — Deterministic lateral sectors, pressure assessment, secure donor checks, reserve/patrol behaviour, support reduction/return, and stable company-slot detachments. Simultaneous eliminated sectors are reorganised as blocks; a candidate owner must pass the staffing floor for the complete post-transfer responsibility, otherwise the block remains explicitly unowned. Partially depleted cohorts cannot exceed the remaining support need.
 - [ ] **5D.1 Encirclement Response (future candidate)** — Enemy-position-based flank-gap/encirclement detection while the original sector owner is still alive, plus proactive sector widening. Not implemented. The friendly-network graph and aggregate understrength signal do not perform this positional detection.
 
 ### Phase 6 — Leader Visuals
 - [ ] **Leader Visuals** — Crown ring and optional command radius in debug mode
+
+### Stage 7 — Full simulation validation (release gate)
+
+- [ ] Run the battle matrix: 1v1, 10v10, 100v100, 200v200, 500v500, 250v500, maximum capacity, leader elimination, reset/restart.
+- [ ] Record simulation milliseconds per step, browser FPS, memory use, command-system CPU overhead and AI decisions per second.
+- [ ] Compare visual-debugging enabled/disabled performance.
+- [ ] Complete a manual 500v500 playtest and review gameplay consistency.
+- [ ] Record performance comparisons; keep benchmark thresholds unchanged unless a separately justified product decision is approved.
 
 ### Visuals & Polish
 - [ ] Terrain: hills, rivers, bridges, forests
@@ -76,7 +80,7 @@
 - [x] Playwright browser tests (five Chromium E2E tests) configured to run in CI on every push and pull request to `main`.
 - [x] Review the TypeScript `checkJs` diagnostics in simulation source files; the blocking source check passes in current CI and remains enabled.
 - [x] Add deterministic fast-check properties for randomized sector ownership/coverage, stable company slots, valid reserve/cohort orders, incoming-support ceilings, finite patrol objectives and finite steering (45 generated cases per property).
-- [ ] Add stale-visibility tests across perception loss and command-refresh boundaries.
+- [x] Add bounded observation-age/validity tests, stale enemy-route invalidation, and unknown-observation donor/patrol safeguards. Broader refresh-boundary integration remains part of Stage 4C review.
 - [x] Restore the clean, non-mutating Prettier check; remove the temporary CI capture step and verify the standard check on PR head `541e807` (Batch 6, CI run [#52999363739](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52999363739)).
 - [ ] Mutation testing (Stryker)
 - [ ] Review remaining npm audit findings in development dependencies (3 critical, 7 moderate); assess safe, non-breaking remediations.

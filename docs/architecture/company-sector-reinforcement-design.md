@@ -1,7 +1,7 @@
 # Company Sectors and Reinforcement Coordination
 
 **Phase:** 5D  
-**Status:** Approved gameplay principles; core implementation present on PR #6. Remaining validation and known gaps are recorded in Section 13 and the companion checklist.  
+**Status:** Core sector/reinforcement implementation is present on PR #6. The Stage 4 command-policy implementation now supplies bounded observation freshness to sector safety decisions. Phase 5D.1 positional gap/encirclement detection remains unimplemented; remaining validation and known gaps are recorded in Section 13.  
 **Scope:** Company sector responsibilities, reserve/patrol behaviour, reinforcement requests, donor eligibility, temporary detachments, and emergency sector reorganisation.
 
 ## 1. Purpose
@@ -44,7 +44,7 @@ The intended order of responsibilities is:
 1. A valid individual target and immediate tactical response remain authoritative.
 2. Close-range threat repulsion and valid strategic-grid guidance retain their existing priority.
 3. An explicit reinforcement order supplies a temporary company-level destination to the assigned detachment.
-4. Otherwise, the company's current tactical command guides its members. Charge / Advance / Flank describes the existing implementation baseline; the four-mode redesign target is documented in `company-command-design.md` and is not implemented yet.
+4. Otherwise, the company's current four-mode command guides its members: Advance, Hold, Regroup or Reposition. Charge is a subordinate Advance engagement style; selected Skirmisher lateral lanes are subordinate to Reposition. See `company-command-design.md` for the implementation contract.
 5. When no immediate engagement requires movement, patrol/reserve behaviour guides members within their assigned responsibility.
 6. Existing morale scaling, formation behaviour, Skirmisher specialist routing, and final threat-direction scoring remain active in their established order unless a documented priority change is required and tested.
 
@@ -87,7 +87,7 @@ A request is based on a combination of independent indicators, not a single troo
 - **Progress/ground:** whether the company is failing to advance toward its current objective or is being displaced from its responsibility.
 - **Local condition:** casualties, morale, and immediate threat conditions where existing state exposes reliable information.
 
-Use the normal perception model. Do not grant a company leader or sector coordinator omniscient enemy positions or strength. Where a signal is unavailable or stale, the assessment must degrade conservatively rather than assume the sector is safe or unsafe.
+Use the normal perception model. Do not grant a company leader or sector coordinator omniscient enemy positions or strength. The command state carries an observation-age and validity flag; unknown/expired observations cannot be treated as fresh zero-visible reports for pressure, patrol, recovery or donor eligibility. A fresh zero-visible result is not by itself proof of safety: donor assessment still checks staffing, engagement, morale, progress and sector responsibility.
 
 The decision cadence should align with the existing company command refresh boundary (currently 0.5 seconds) or a separately justified slower cadence. Avoid per-soldier sector scans and avoid new spatial queries unless profiling proves they are needed.
 
@@ -218,7 +218,7 @@ The refactor and core behaviour have been implemented on the existing PR #6 bran
 Known gaps that must not be hidden by the current implementation:
 - Enemy-position-based encirclement/flank-gap detection and emergency sector widening before a company is eliminated are not implemented; the aggregate understrength warning and friendly-network graph are explicitly not described as completing this work.
 - The named geometry matrix and generated ownership/coverage, cohort-order, support-capacity and movement-finiteness properties are covered. Wider simulation-level fuzzing and stale-visibility/perception-loss tests remain possible follow-up validation.
-- Dedicated integration tests now cover simultaneous requests and multiple donors, leader replacement during reinforcement, depleted cohorts, in-flight donor/destination elimination and full request/casualty/partial-relief/recall/redeployment traces. Stale-visibility tests across perception loss and command refresh boundaries remain outstanding.
+- Dedicated integration tests cover simultaneous requests and multiple donors, leader replacement during reinforcement, depleted cohorts, in-flight donor/destination elimination and full request/casualty/partial-relief/recall/redeployment traces. Stage 4 adds explicit fresh/unknown observation tests, donor and patrol safeguards, and invalidation of enemy-derived routes when an observation expires. Broader full-simulation refresh-boundary verification is recorded in the Stage 4C gate.
 - The rule thresholds are initial deterministic tuning values and need gameplay observation/tuning; they are not claimed to be universally optimal.
 
 See company-sector-reinforcement-checklist.md for the evidence-based completion state.
