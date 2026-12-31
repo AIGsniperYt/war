@@ -18,7 +18,6 @@ export function getCompanyIdentity(state, soldierId) {
   const team = state.team[soldierId];
   const teamLabel =
     team === TEAM_RED ? 'Red' : team === TEAM_BLUE ? 'Blue' : 'Unknown';
-        : 'Unknown';
   const companyId = state.companyId[soldierId];
   if (!Number.isInteger(companyId) || companyId < 0) {
     return {
