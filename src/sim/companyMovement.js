@@ -162,7 +162,6 @@ export function applyCompanySteer(
 
   let steeringObjectiveX = objectiveX[companyId];
   let steeringObjectiveY = objectiveY[companyId];
-  const slot = state.companySlot[soldier];
   if (
     intent === COMPANY_COMMAND_FLANK &&
     state.archetype[soldier] === ARCHETYPE_SKIRMISHER &&
