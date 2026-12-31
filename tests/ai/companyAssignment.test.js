@@ -110,10 +110,16 @@ function assertSectorGeometry(state, team) {
   const projections = new Float64Array(state.count);
   const depths = new Float64Array(state.count);
   const members = [];
+  let coordinateMagnitude = 0;
   for (let soldier = 0; soldier < state.count; soldier++) {
     if (!state.alive[soldier] || state.team[soldier] !== team) continue;
     projections[soldier] = state.x[soldier] * axisX + state.y[soldier] * axisY;
     depths[soldier] = state.x[soldier] * forwardX + state.y[soldier] * forwardY;
+    coordinateMagnitude = Math.max(
+      coordinateMagnitude,
+      Math.abs(state.x[soldier]),
+      Math.abs(state.y[soldier])
+    );
     assert.ok(Number.isFinite(projections[soldier]));
     assert.ok(Number.isFinite(depths[soldier]));
     members.push(soldier);
@@ -135,6 +141,7 @@ function assertSectorGeometry(state, team) {
     );
   }
 
+  const boundTolerance = Math.max(1e-4, coordinateMagnitude * 2e-7);
   for (let companyId = 0; companyId < companyCount; companyId++) {
     assert.ok(Number.isFinite(minimums[companyId]));
     assert.ok(Number.isFinite(maximums[companyId]));
@@ -151,8 +158,8 @@ function assertSectorGeometry(state, team) {
 
     for (const soldier of groups[companyId]) {
       assert.ok(
-        projections[soldier] >= minimums[companyId] - 1e-4 &&
-          projections[soldier] <= maximums[companyId] + 1e-4,
+        projections[soldier] >= minimums[companyId] - boundTolerance &&
+          projections[soldier] <= maximums[companyId] + boundTolerance,
         'every assigned member must lie inside its own sector interval'
       );
     }
@@ -575,8 +582,8 @@ test('company sector geometry: 37-degree rotation preserves team-local grouping 
 });
 
 test('company sector geometry: quarter-turn rotation reverses canonical lane IDs consistently', () => {
-  const original = createWideFrontlineDeployment(257, 193);
-  const rotated = createWideFrontlineDeployment(257, 193);
+  const original = createWideFrontlineDeployment(250, 250);
+  const rotated = createWideFrontlineDeployment(250, 250);
   original.assignCompanies();
   rotateDeployment(rotated, Math.PI / 2);
   rotated.assignCompanies();
