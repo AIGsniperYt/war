@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stages 0–4 are implemented on this branch. Phase 4 verification passed on commit `60e1df84ba6b1b81d4dedfc5fb26de4dee2f2f73` in [GitHub Actions run #52953888539](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52953888539), attempt 2: 180 Node tests, blocking typecheck, lint, formatting, benchmarks and browser tests.  
+**Status:** Stages 0–4 and Phases 5A–5B are implemented on this branch. Phase 5B verification passed on the final restored-workflow run [#52961979225](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52961979225), attempt 2: 198 Node tests, blocking typecheck, lint, formatting, benchmarks and browser tests. Original benchmark thresholds and the repository CI workflow are unchanged.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
