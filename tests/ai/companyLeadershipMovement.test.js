@@ -40,7 +40,9 @@ function createCompanyBattle() {
   return { state, sim, spatial, redIds, blue, leader };
 }
 
-test('Phase 5B: leader station is 20 units behind the live first-ten-slot vanguard centroid', () => {
+test(
+  'Phase 5B: leader station is 20 units behind the live first-ten-slot vanguard centroid',
+  () => {
   const { state, leader } = createCompanyBattle();
   assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
   assert.equal(state.redCompanyLeaderAnchorValid[0], 1);
@@ -48,7 +50,12 @@ test('Phase 5B: leader station is 20 units behind the live first-ten-slot vangua
   let centerY = 0;
   let count = 0;
   for (let i = 0; i < state.count; i++) {
-    if (state.alive[i] && state.team[i] === TEAM_RED && state.companyId[i] === 0 && state.companySlot[i] < 10) {
+    if (
+      state.alive[i] &&
+      state.team[i] === TEAM_RED &&
+      state.companyId[i] === 0 &&
+      state.companySlot[i] < 10
+    ) {
       if (state.formationId[i] === state.formationId[leader]) continue;
       centerX += state.x[i];
       centerY += state.y[i];
@@ -79,7 +86,9 @@ test('Phase 5B: only the current company leader receives the behind-vanguard sta
   assert.equal(member.steerY, 0);
 });
 
-test('Phase 5B: commander holds its station while retaining target perception and tactical actions', () => {
+test(
+  'Phase 5B: commander holds its station while retaining target perception and tactical actions',
+  () => {
   const { state, spatial, blue, leader } = createCompanyBattle();
   state.targetId[leader] = blue;
   state.targetCommit[leader] = 0.8;
@@ -99,7 +108,9 @@ test('Phase 5B: company and formation leadership remain independent', () => {
   const formationId = state.formationId[leader];
   const formationIndex = formationLeaderIndex(TEAM_RED, formationId);
   assert.ok(state.formationLeader[formationIndex] >= 0);
-  const replacementFormationLeader = redIds.find(id => id !== leader && state.formationId[id] === formationId);
+  const replacementFormationLeader = redIds.find(
+    id => id !== leader && state.formationId[id] === formationId
+  );
   assert.ok(replacementFormationLeader >= 0);
   state.formationLeader[formationIndex] = replacementFormationLeader;
   state.targetId[leader] = -1;
