@@ -460,11 +460,11 @@ flowchart TD
 
 Implementation decisions:
 
-- `applyCompanySteer()` in `src/sim/companyAI.js` resolves the member's team-local company state and validates the current living leader, the leader's team/company membership, the stored issuing-leader reference, the command intent and finite objective coordinates. Invalid, stale and empty-company state contributes no steering.
+- `updateCompanyCommands()` validates each current living leader once per company before the individual AI pass. `applyCompanySteer()` then uses the member's team-local company ID and the already-validated command, avoiding repeated leader checks for every member. Invalid, stale and empty-company state contributes no steering.
 - `computeSteering()` invokes this influence for every soldier without a valid individual target, regardless of whether nearby allies are present. A soldier with a valid individual target receives no company steering contribution, so existing target approach and target/action selection remain authoritative.
 - The company objective contributes a deterministic normalized vector with weight `COMPANY_STEER_WEIGHT = 0.9`. Its influence tapers linearly inside `COMPANY_OBJECTIVE_ARRIVAL_RADIUS = 40`, reaching zero at the objective.
 - Company steering is additive. Close-range enemy repulsion and an already populated strategic-grid gradient retain priority; isolated Advance-to-centre orders reuse the existing central fallback rather than double-counting it. Local separation/cohesion, morale scaling, the existing 10-soldier formation bias and final threat-direction scoring remain active.
-- The implementation adds no per-member spatial query, does not alter company membership or command timing, and does not change target IDs, action state, formation assignment or combat. A supporting combat-lifecycle fix clears live target/action-target references immediately when their referenced soldier dies, so the target-ID invariant holds even on the final tick of a battle.
+- The implementation adds no per-member spatial query, does not alter company membership or command timing, and does not change target IDs, action state, formation assignment or combat. The normal AI pass clears references to casualties on its next tick; if the battle ends on the same tick as a casualty, `checkWinner()` performs one terminal cleanup pass so completed battles expose no live references to dead targets.
 - This substage does not implement leader positioning, a separate skirmisher flank objective, or distinct company sectors. Those remain Phases 5B–5D.
 
 **Movement flow:**

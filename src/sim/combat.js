@@ -294,16 +294,8 @@ function applyHit(state, attacker, target, action) {
         state.killsBlue++;
       }
 
-      // Invalidate references to the dead soldier immediately. Waiting for each
-      // observer's next reaction tick can leave stale target IDs at battle end.
+      // Nearby-death morale is updated for living allies of the victim.
       for (let i = 0; i < state.count; i++) {
-        if (state.targetId[i] === target) {
-          state.targetId[i] = -1;
-          state.targetCommit[i] = 0;
-        }
-        if (state.actionTargetId[i] === target) {
-          state.actionTargetId[i] = -1;
-        }
         if (!state.alive[i] || state.team[i] !== victimTeam) {
           continue;
         }

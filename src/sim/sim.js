@@ -240,6 +240,23 @@ export class Simulation {
       s.winner = TEAM_RED;
       s.phase = PHASE_ENDED;
     }
+
+    if (s.phase === PHASE_ENDED) {
+      // Soldiers validate ordinary target references in their next AI tick.
+      // If this is the final tick, clear references once before exposing the
+      // completed battle state to inspectors, tests, and replay consumers.
+      for (let i = 0; i < s.count; i++) {
+        const target = s.targetId[i];
+        if (target >= 0 && (target >= s.count || !s.alive[target])) {
+          s.targetId[i] = -1;
+          s.targetCommit[i] = 0;
+        }
+        const actionTarget = s.actionTargetId[i];
+        if (actionTarget >= 0 && (actionTarget >= s.count || !s.alive[actionTarget])) {
+          s.actionTargetId[i] = -1;
+        }
+      }
+    }
   }
 
   /**

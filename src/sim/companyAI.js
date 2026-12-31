@@ -247,17 +247,15 @@ export function updateCompanyCommands(state, spatial, dt) {
 }
 
 /**
- * Add the active company's objective as a steering influence for a member.
+ * Add the active company's objective as a steering influence for one member.
  *
- * Callers must only apply this when the soldier has no valid individual
- * target. Team-local arrays and the issuing leader are checked so stale,
- * empty, or invalid company commands cannot influence movement.
- *
- * The influence tapers linearly inside the objective arrival radius to avoid
- * a hard steering discontinuity at the destination.
+ * Call once for a valid, target-free soldier after `updateCompanyCommands()`.
+ * That once-per-company pass has already validated the current leader and
+ * cleared stale/empty commands, avoiding duplicate leader checks per member.
+ * The influence tapers linearly inside the objective arrival radius.
  *
  * @param {WorldState} state
- * @param {number} soldier
+ * @param {number} soldier - Alive soldier index from the current AI pass
  * @param {number} steerX
  * @param {number} steerY
  * @param {boolean} hasNearbyAllies
@@ -274,63 +272,24 @@ export function applyCompanySteer(
 ) {
   out.steerX = steerX;
   out.steerY = steerY;
-  if (
-    !Number.isInteger(soldier) ||
-    soldier < 0 ||
-    soldier >= state.count ||
-    !state.alive[soldier]
-  ) {
-    return out;
-  }
+  if (!state.alive[soldier]) return out;
 
   const team = state.team[soldier];
-  if (team !== TEAM_RED && team !== TEAM_BLUE) return out;
-
   const isRed = team === TEAM_RED;
+  if (!isRed && team !== TEAM_BLUE) return out;
+
   const companyId = state.companyId[soldier];
   const companyCount = isRed ? state.redCompanyCount : state.blueCompanyCount;
-  const leaders = isRed ? state.redCompanyLeader : state.blueCompanyLeader;
+  if (companyId < 0 || companyId >= companyCount) return out;
+
   const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
+  const intent = intents[companyId];
+  if (intent === COMPANY_COMMAND_NONE) return out;
+
   const objectiveX = isRed ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
   const objectiveY = isRed ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
-  const commandLeaders = isRed ? state.redCompanyCommandLeader : state.blueCompanyCommandLeader;
 
-  if (
-    !Number.isInteger(companyId) ||
-    companyId < 0 ||
-    companyId >= companyCount ||
-    companyId >= leaders.length ||
-    companyId >= intents.length ||
-    companyId >= objectiveX.length ||
-    companyId >= objectiveY.length ||
-    companyId >= commandLeaders.length
-  ) {
-    return out;
-  }
-
-  const leader = leaders[companyId];
-  if (
-    leader < 0 ||
-    leader >= state.count ||
-    !state.alive[leader] ||
-    state.team[leader] !== team ||
-    state.companyId[leader] !== companyId ||
-    commandLeaders[companyId] !== leader
-  ) {
-    return out;
-  }
-
-  const intent = intents[companyId];
-  if (
-    intent !== COMPANY_COMMAND_CHARGE &&
-    intent !== COMPANY_COMMAND_ADVANCE &&
-    intent !== COMPANY_COMMAND_FLANK
-  ) {
-    return out;
-  }
-
-  // If an isolated member has the ordinary Advance-to-centre command, the
-  // established strategic fallback already handles it (including arrival).
+  // An isolated member already receives the existing Advance-to-centre fallback.
   if (!hasNearbyAllies && objectiveX[companyId] === 0 && objectiveY[companyId] === 0) {
     return out;
   }
@@ -339,12 +298,13 @@ export function applyCompanySteer(
   const dy = objectiveY[companyId] - state.y[soldier];
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return out;
 
-  const distance = Math.hypot(dx, dy);
-  if (!(distance > 1e-6)) return out;
+  const distanceSq = dx * dx + dy * dy;
+  if (distanceSq <= 1e-12) return out;
 
+  const distance = Math.sqrt(distanceSq);
   const arrivalScale = Math.min(1, distance / COMPANY_OBJECTIVE_ARRIVAL_RADIUS);
-  const weight = COMPANY_STEER_WEIGHT * arrivalScale;
-  out.steerX += (dx / distance) * weight;
-  out.steerY += (dy / distance) * weight;
+  const weight = COMPANY_STEER_WEIGHT * arrivalScale / distance;
+  out.steerX += dx * weight;
+  out.steerY += dy * weight;
   return out;
 }

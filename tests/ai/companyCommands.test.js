@@ -378,11 +378,12 @@ test('Phase 5A: stale leaders and empty companies cannot steer members', () => {
   state.redCompanyCommandIntent[0] = COMPANY_COMMAND_ADVANCE;
   state.redCompanyObjectiveX[0] = 100;
 
-  const stale = applyCompanySteer(state, successor, 0.1, 0.2, true);
-  assert.deepEqual(stale, { steerX: 0.1, steerY: 0.2 });
-
+  const spatial = new SpatialHash();
+  spatial.rebuild(state);
   state.redCompanyLeader[0] = -1;
-  state.redCompanyCommandLeader[0] = -1;
+  updateCompanyCommands(state, spatial, 1 / 60);
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_NONE);
+
   const empty = applyCompanySteer(state, successor, 0.1, 0.2, true);
   assert.deepEqual(empty, { steerX: 0.1, steerY: 0.2 });
 });

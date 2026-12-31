@@ -199,23 +199,28 @@ test('combat: death of a non-leader does not change the company leader', () => {
 
 
 
-test('combat: death immediately clears live target and action-target references', () => {
+test('battle end: clears live target and action-target references to dead soldiers', () => {
   const state = new WorldState(4);
   const attacker = state.addSoldier(-20, 0, TEAM_RED, 0);
   const victim = state.addSoldier(0, 0, TEAM_BLUE, Math.PI);
   const redObserver = state.addSoldier(-30, 20, TEAM_RED, 0);
-  const blueObserver = state.addSoldier(20, 20, TEAM_BLUE, Math.PI);
+  const redActionObserver = state.addSoldier(-40, 20, TEAM_RED, 0);
+  const sim = new Simulation(state);
 
   state.targetId[redObserver] = victim;
   state.targetCommit[redObserver] = 0.8;
-  state.actionTargetId[blueObserver] = victim;
+  state.actionTargetId[redActionObserver] = victim;
+  state.phase = PHASE_RUNNING;
 
   strike(state, attacker, victim, 1);
-
   assert.equal(state.alive[victim], 0);
+  assert.notEqual(state.targetId[redObserver], -1, 'reference remains until battle-end cleanup');
+
+  sim.checkWinner();
+  assert.equal(state.phase, PHASE_ENDED);
   assert.equal(state.targetId[redObserver], -1);
   assert.equal(state.targetCommit[redObserver], 0);
-  assert.equal(state.actionTargetId[blueObserver], -1);
+  assert.equal(state.actionTargetId[redActionObserver], -1);
 });
 
 test('deployment removal: swap-remove clears index-based group and target references', () => {
