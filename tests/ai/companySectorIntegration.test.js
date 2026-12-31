@@ -91,7 +91,7 @@ function activeOrdersFor(state, destinationId) {
   return active;
 }
 
-test('simultaneous adjacent eliminations transfer the complete block without compacting companies', () => {
+test('simultaneous adjacent eliminations remain unowned when no company can safely inherit the full block', () => {
   const state = createBattle();
   const oldMax = state.redCompanySectorMax[2];
   const membership = Array.from(state.companyId.slice(0, state.count));
@@ -103,10 +103,14 @@ test('simultaneous adjacent eliminations transfer the complete block without com
 
   assert.equal(state.redCompanySectorAbandoned[1], 1);
   assert.equal(state.redCompanySectorAbandoned[2], 1);
-  assert.equal(state.redCompanySectorExpanded[0], 1);
-  assert.equal(state.redCompanySectorOwner[1], 0);
-  assert.equal(state.redCompanySectorOwner[2], 0);
-  assert.equal(state.redCompanySectorCoverageCount[0], 300);
+  assert.equal(state.redCompanySectorExpanded[0], 0);
+  assert.equal(state.redCompanySectorExpanded[3], 0);
+  assert.equal(state.redCompanySectorOwner[1], -1);
+  assert.equal(state.redCompanySectorOwner[2], -1);
+  assert.equal(state.redCompanySectorCoverageCount[0], COMPANY_SIZE);
+  assert.equal(state.redCompanySectorCoverageCount[1], COMPANY_SIZE);
+  assert.equal(state.redCompanySectorCoverageCount[2], COMPANY_SIZE);
+  assert.equal(state.redCompanySectorCoverageCount[3], COMPANY_SIZE);
   assert.equal(state.redCompanySectorMax[0], oldMax);
   assert.equal(state.redCompanySectorAssignedCount[0], COMPANY_SIZE);
   assert.equal(state.redCompanyLeader[1], -1);
@@ -116,7 +120,7 @@ test('simultaneous adjacent eliminations transfer the complete block without com
   assert.deepEqual(Array.from(state.companySlot.slice(0, state.count)), slots);
 });
 
-test('simultaneous eliminations at the edge are absorbed by the sole surviving boundary owner', () => {
+test('simultaneous edge eliminations remain unowned when the sole boundary owner cannot staff the full block', () => {
   const state = createBattle();
   const oldMin = state.redCompanySectorMin[0];
 
@@ -126,10 +130,12 @@ test('simultaneous eliminations at the edge are absorbed by the sole surviving b
 
   assert.equal(state.redCompanySectorAbandoned[0], 1);
   assert.equal(state.redCompanySectorAbandoned[1], 1);
-  assert.equal(state.redCompanySectorOwner[0], 2);
-  assert.equal(state.redCompanySectorOwner[1], 2);
-  assert.equal(state.redCompanySectorExpanded[2], 1);
-  assert.equal(state.redCompanySectorCoverageCount[2], 300);
+  assert.equal(state.redCompanySectorOwner[0], -1);
+  assert.equal(state.redCompanySectorOwner[1], -1);
+  assert.equal(state.redCompanySectorExpanded[2], 0);
+  assert.equal(state.redCompanySectorCoverageCount[0], COMPANY_SIZE);
+  assert.equal(state.redCompanySectorCoverageCount[1], COMPANY_SIZE);
+  assert.equal(state.redCompanySectorCoverageCount[2], COMPANY_SIZE);
   assert.equal(state.redCompanySectorMin[2], oldMin);
 });
 
@@ -150,7 +156,7 @@ test('an eliminated block remains explicitly unowned when neither boundary compa
   assert.equal(state.redCompanySectorExpanded[3], 0);
 });
 
-test('a later elimination transfers previously absorbed coverage with its former owner', () => {
+test('a later elimination leaves previously inherited coverage unowned when no successor can safely cover it', () => {
   const state = createBattle();
   const oldMin = state.redCompanySectorMin[0];
 
@@ -162,32 +168,32 @@ test('a later elimination transfers previously absorbed coverage with its former
   eliminateCompany(state, TEAM_RED, 0);
   updateCompanySectorCoordination(state, 0.5);
 
-  assert.equal(state.redCompanySectorOwner[0], 2);
-  assert.equal(state.redCompanySectorOwner[1], 2);
+  assert.equal(state.redCompanySectorOwner[0], -1);
+  assert.equal(state.redCompanySectorOwner[1], -1);
   assert.equal(state.redCompanySectorAbandoned[0], 1);
   assert.equal(state.redCompanySectorAbandoned[1], 1);
-  assert.equal(state.redCompanySectorCoverageCount[2], 300);
-  assert.equal(state.redCompanySectorExpanded[2], 1);
+  assert.equal(state.redCompanySectorCoverageCount[0], 200);
+  assert.equal(state.redCompanySectorCoverageCount[1], 0);
+  assert.equal(state.redCompanySectorCoverageCount[2], COMPANY_SIZE);
+  assert.equal(state.redCompanySectorExpanded[2], 0);
   assert.equal(state.redCompanySectorMin[2], oldMin);
 });
 
-test('separate eliminated blocks can be absorbed by one owner with correctly weighted coverage', () => {
+test('separate eliminated blocks recheck post-transfer safety before reusing an expanded owner', () => {
   const state = createBattle();
   setCompanyMorale(state, 0, 0.2);
   setCompanyMorale(state, 4, 0.2);
   const expectedCenterY =
-    (state.redCompanySectorCenterY[1] +
-      state.redCompanySectorCenterY[2] +
-      state.redCompanySectorCenterY[3]) /
-    3;
+    (state.redCompanySectorCenterY[1] + state.redCompanySectorCenterY[2]) / 2;
 
   eliminateCompany(state, TEAM_RED, 1);
   eliminateCompany(state, TEAM_RED, 3);
   updateCompanySectorCoordination(state, 0.5);
 
   assert.equal(state.redCompanySectorOwner[1], 2);
-  assert.equal(state.redCompanySectorOwner[3], 2);
-  assert.equal(state.redCompanySectorCoverageCount[2], 300);
+  assert.equal(state.redCompanySectorOwner[3], -1);
+  assert.equal(state.redCompanySectorCoverageCount[2], 200);
+  assert.equal(state.redCompanySectorCoverageCount[3], COMPANY_SIZE);
   assert.ok(Math.abs(state.redCompanySectorCenterY[2] - expectedCenterY) < 0.001);
   assert.equal(state.redCompanySectorExpanded[2], 1);
 });
@@ -275,9 +281,9 @@ test('simultaneous destination eliminations cancel in-flight cohorts and reorgan
   eliminateCompany(state, TEAM_RED, 2);
   updateCompanySectorCoordination(state, 0.5);
 
-  assert.equal(state.redCompanySectorOwner[1], 0);
-  assert.equal(state.redCompanySectorOwner[2], 0);
-  assert.equal(state.redCompanySubunitSupportSector[orderIndex(0, 8)], -1);
+  assert.equal(state.redCompanySectorOwner[1], -1);
+  assert.equal(state.redCompanySectorOwner[2], -1);
+  assert.equal(state.redCompanySubunitSupportSector[orderIndex(0, 8)], -2);
   assert.equal(state.redCompanySubunitSupportSector[orderIndex(3, 8)], -2);
   assert.ok(
     !activeOrdersFor(state, 1).length && !activeOrdersFor(state, 2).length,
@@ -362,25 +368,23 @@ test('company assignment clear resets sector owner and coverage metadata', () =>
 test('an expanded sector cannot donate based only on its original company size', () => {
   const state = createBattle();
   eliminateCompany(state, TEAM_RED, 0);
-  eliminateCompany(state, TEAM_RED, 1);
   updateCompanySectorCoordination(state, 0.5);
 
-  assert.equal(state.redCompanySectorOwner[0], 2);
-  assert.equal(state.redCompanySectorOwner[1], 2);
-  assert.equal(state.redCompanySectorCoverageCount[2], 300);
-  assert.equal(state.redCompanySectorAssignedCount[2], 100);
+  assert.equal(state.redCompanySectorOwner[0], 1);
+  assert.equal(state.redCompanySectorCoverageCount[1], 200);
+  assert.equal(state.redCompanySectorAssignedCount[1], 100);
 
-  setCompanyMorale(state, 4, 0.2);
-  state.redCompanyVisibleEnemyCount[3] = 40;
+  setCompanyMorale(state, 3, 0.2);
+  state.redCompanyVisibleEnemyCount[2] = 40;
   updateCompanySectorCoordination(state, 0.5);
 
-  assert.equal(state.redCompanySectorNeed[3], 10);
+  assert.equal(state.redCompanySectorNeed[2], 10);
   assert.equal(
-    state.redCompanySubunitSupportSector[orderIndex(2, 8)],
+    state.redCompanySubunitSupportSector[orderIndex(1, 8)],
     -1,
-    'the expanded owner keeps its reserve because 100 living members cannot safely cover 300 responsibility units'
+    'the expanded owner keeps its reserves because the post-departure strength would not cover 200 responsibility units'
   );
-  assert.equal(state.redCompanySubunitSupportSector[orderIndex(2, 9)], -1);
+  assert.equal(state.redCompanySubunitSupportSector[orderIndex(1, 9)], -1);
 });
 
 test('reorganisation does not transfer an eliminated block to a negative-margin boundary owner', () => {

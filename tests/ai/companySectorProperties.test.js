@@ -167,10 +167,31 @@ function assertOwnershipAndCoverage(state, team) {
           'a sector must not be transferred to a negative-margin owner'
         );
         assert.equal(fields.coverage[companyId], 0);
-      } else {
-        assert.ok(fields.coverage[companyId] > 0, 'unowned coverage remains represented');
       }
     }
+  }
+
+  // A safe-owner failure leaves a whole contiguous abandoned block unowned.
+  // Coverage may be concentrated on the former owner sector after a prior
+  // absorption, so assert conservation per block rather than per sector.
+  let blockStart = 0;
+  while (blockStart < fields.count) {
+    if (fields.alive[blockStart] > 0 || fields.owner[blockStart] !== -1) {
+      blockStart++;
+      continue;
+    }
+    let blockEnd = blockStart;
+    let blockCoverage = fields.coverage[blockStart];
+    while (
+      blockEnd + 1 < fields.count &&
+      fields.alive[blockEnd + 1] === 0 &&
+      fields.owner[blockEnd + 1] === -1
+    ) {
+      blockEnd++;
+      blockCoverage += fields.coverage[blockEnd];
+    }
+    assert.ok(blockCoverage > 0, 'unowned abandoned block must retain its coverage');
+    blockStart = blockEnd + 1;
   }
 
   for (let soldier = 0; soldier < state.count; soldier++) {

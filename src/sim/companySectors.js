@@ -279,6 +279,25 @@ function absorbEliminatedSectors(data) {
       blockEnd++;
     }
 
+    // Measure the whole incoming block before considering an owner. Safety
+    // must be evaluated against the responsibility the candidate would have
+    // after the transfer, not merely its current sector.
+    let blockCoverage = 0;
+    let weightedCenterX = 0;
+    let weightedCenterY = 0;
+    let blockMin = Infinity;
+    let blockMax = -Infinity;
+    for (let sectorId = blockStart; sectorId <= blockEnd; sectorId++) {
+      const weight = data.coverage[sectorId];
+      if (weight > 0) {
+        blockCoverage += weight;
+        weightedCenterX += data.centerX[sectorId] * weight;
+        weightedCenterY += data.centerY[sectorId] * weight;
+      }
+      blockMin = Math.min(blockMin, data.min[sectorId]);
+      blockMax = Math.max(blockMax, data.max[sectorId]);
+    }
+
     const candidateIds = new Set();
     if (blockStart > 0) {
       candidateIds.add(sectorOwnerFor(data, blockStart - 1));
@@ -304,12 +323,18 @@ function absorbEliminatedSectors(data) {
         continue;
       }
 
+      const projectedResponsibility = Math.max(
+        data.assigned[candidate],
+        sectorResponsibilityCount(data, candidate) + blockCoverage
+      );
       const margin =
         data.alive[candidate] -
         data.visible[candidate] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER -
-        sectorResponsibilityCount(data, candidate) * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO;
-      // The margin is a safety floor, not just a ranking score. If every
-      // boundary company fails it, keep the eliminated block explicitly unowned.
+        projectedResponsibility * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO;
+
+      // A transfer is valid only if the candidate can safely staff its
+      // enlarged responsibility. If no boundary company passes, leave the
+      // complete block explicitly unowned for a later reassessment.
       if (margin < 0) continue;
       if (
         margin > bestMargin ||
@@ -318,22 +343,6 @@ function absorbEliminatedSectors(data) {
         bestMargin = margin;
         bestOwner = candidate;
       }
-    }
-
-    let blockCoverage = 0;
-    let weightedCenterX = 0;
-    let weightedCenterY = 0;
-    let blockMin = Infinity;
-    let blockMax = -Infinity;
-    for (let sectorId = blockStart; sectorId <= blockEnd; sectorId++) {
-      const weight = data.coverage[sectorId];
-      if (weight > 0) {
-        blockCoverage += weight;
-        weightedCenterX += data.centerX[sectorId] * weight;
-        weightedCenterY += data.centerY[sectorId] * weight;
-      }
-      blockMin = Math.min(blockMin, data.min[sectorId]);
-      blockMax = Math.max(blockMax, data.max[sectorId]);
     }
 
     if (bestOwner >= 0) {
