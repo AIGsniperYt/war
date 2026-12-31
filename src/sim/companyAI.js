@@ -303,7 +303,7 @@ export function applyCompanySteer(
 
   const distance = Math.sqrt(distanceSq);
   const arrivalScale = Math.min(1, distance / COMPANY_OBJECTIVE_ARRIVAL_RADIUS);
-  const weight = COMPANY_STEER_WEIGHT * arrivalScale / distance;
+  const weight = (COMPANY_STEER_WEIGHT * arrivalScale) / distance;
   out.steerX += dx * weight;
   out.steerY += dy * weight;
   return out;

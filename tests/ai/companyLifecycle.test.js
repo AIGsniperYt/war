@@ -197,8 +197,6 @@ test('combat: death of a non-leader does not change the company leader', () => {
   assert.equal(state.redCompanyLeader[0], attacker);
 });
 
-
-
 test('battle end: clears live target and action-target references to dead soldiers', () => {
   const state = new WorldState(4);
   const attacker = state.addSoldier(-20, 0, TEAM_RED, 0);

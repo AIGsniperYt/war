@@ -33,12 +33,6 @@ jobs:
       - name: Check formatting (JavaScript, TypeScript tests, and CSS)
         run: npm run format:check
 
-      - name: Temporary formatter diff diagnostic
-        if: always()
-        run: |
-          npx prettier --write src/sim/companyAI.js tests/ai/companyAssignment.test.js tests/ai/companyLifecycle.test.js
-          git diff --no-ext-diff -- src/sim/companyAI.js tests/ai/companyAssignment.test.js tests/ai/companyLifecycle.test.js
-
   typecheck:
     name: TypeScript checkJs (blocking)
     runs-on: ubuntu-latest

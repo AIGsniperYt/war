@@ -302,7 +302,13 @@ test('company assignment: battle startup assigns companies and deployment reset 
 
 test('company assignment: mirrored team-local roles receive matching intellect', () => {
   const state = new WorldState(10);
-  const coords = [[-60, -20], [-60, 0], [-60, 20], [-40, -10], [-40, 10]];
+  const coords = [
+    [-60, -20],
+    [-60, 0],
+    [-60, 20],
+    [-40, -10],
+    [-40, 10],
+  ];
   for (const [x, y] of coords) state.addSoldier(x, y, TEAM_RED, 0);
   for (const [x, y] of coords) state.addSoldier(-x, y, TEAM_BLUE, Math.PI);
 
