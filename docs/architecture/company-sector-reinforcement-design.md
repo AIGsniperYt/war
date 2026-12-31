@@ -113,7 +113,7 @@ A requesting company records a team-local support request containing the destina
 
 ### 7.2 Donor eligibility (mandatory gate)
 
-A potential donor must independently pass all of these checks:
+A potential donor must independently pass all of these checks. The headcount floor uses the greater of the company's original assigned size and its current inherited sector-coverage weight; taking responsibility for additional sectors therefore raises the minimum staffing requirement. Reserve cohort identity is still derived from original stable company slots.
 
 - Its own sector is sufficiently secure after the proposed detachment leaves.
 - Its remaining patrol and reserve forces are adequate for its own visible opposition and responsibility.
@@ -148,9 +148,11 @@ A potential donor must independently pass all of these checks:
 
 ## 9. Emergency sector reorganisation and encirclement risk
 
-Ordinary attrition does not trigger geometric sector redistribution. Implemented today: when a company is eliminated, its adjacent surviving companies are evaluated; a safe adjacent company absorbs the abandoned interval using a deterministic safety-margin comparison. Existing company IDs and member slots are not compacted. An active destination in an abandoned sector is cancelled and its detachment is sent home.
+Ordinary attrition does not trigger geometric sector redistribution. At each coordination boundary, consecutive eliminated sectors are processed as one block. The live owners immediately outside that block are evaluated using a deterministic safety margin; the best safe owner inherits the complete block. If neither boundary owner is safe, the block remains explicitly abandoned and unowned, and is reconsidered on later coordination intervals rather than being treated as covered. Each original sector retains a team-local owner reference and coverage weight. If an expanded owner is later eliminated, its full contiguous inherited responsibility transfers with it. The surviving owner's sector bounds and weighted centre are updated, while original company IDs, assigned headcounts, permanent membership and stable slots remain unchanged. Orders targeting an eliminated block are cancelled; any surviving in-flight cohort is sent home. A fully depleted cohort releases its stale order slot.
 
-The pressure assessment now also has an **aggregate understrength warning**: when living company strength falls to or below 75% of its original assigned size, the warning can contribute to a support request if the company's normal perception already reports at least the configured minimum visible opposition. This uses aggregate friendly strength and the existing cached visible-enemy count only. It does not inspect enemy positions, infer approach routes, or identify a flank crossing.
+Donor safety and the understrength warning use effective sector responsibility (original assignment or inherited coverage, whichever is greater). Reserve cohorts and all member-slot calculations still use the original assigned membership, so inherited coverage does not change the permanent company structure.
+
+The pressure assessment now also has an **aggregate understrength warning**: when living strength falls to or below 75% of its effective sector responsibility (the greater of original assigned size and inherited coverage), the warning can contribute to a support request if the company's normal perception already reports at least the configured minimum visible opposition. This uses aggregate friendly strength and the existing cached visible-enemy count only. It does not inspect enemy positions, infer approach routes, or identify a flank crossing.
 
 Not implemented: enemy-position-based flank-gap or encirclement detection while the original sector owner is still alive, and proactive geometric sector widening. The understrength warning is not a substitute for those behaviours; eliminated-company absorption remains a separate coverage fallback. These positional behaviours remain out of scope for this implementation.
 
