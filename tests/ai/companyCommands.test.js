@@ -4,7 +4,8 @@ import { WorldState } from '../../src/sim/state.js';
 import { SpatialHash } from '../../src/sim/spatial.js';
 import { Simulation } from '../../src/sim/sim.js';
 import { reassignCompanyLeader } from '../../src/sim/companies.js';
-import { applyCompanySteer, updateCompanyCommands } from '../../src/sim/companyAI.js';
+import { applyCompanySteer } from '../../src/sim/companyMovement.js';
+import { updateCompanyCommands } from '../../src/sim/companyCommands.js';
 import { updateAI } from '../../src/sim/ai.js';
 import { canSee } from '../../src/sim/perception.js';
 import {

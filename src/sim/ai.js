@@ -46,7 +46,7 @@ import { angleDiff, clamp } from '../util/math.js';
 import { worldToGridCoord, worldToGridIndex } from './grid.js';
 import { formationLeaderIndex, reassignFormationLeader } from './formations.js';
 import { canSee } from './perception.js';
-import { applyCompanySteer } from './companyAI.js';
+import { applyCompanySteer } from './companyMovement.js';
 
 const DIR_COUNT = 16;
 const DIRS = [];

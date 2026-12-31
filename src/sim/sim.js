@@ -51,7 +51,8 @@ import {
 import { SpatialHash } from './spatial.js';
 import { WorldState } from './state.js';
 import { updateAI, assignFormations } from './ai.js';
-import { updateCompanyCommands, updateCompanyLeaderAnchors } from './companyAI.js';
+import { updateCompanyCommands } from './companyCommands.js';
+import { updateCompanyLeaderAnchors } from './companyLeadership.js';
 import { updateCombat } from './combat.js';
 import { updatePhysics } from './physics.js';
 import { worldToGridIndex } from './grid.js';
