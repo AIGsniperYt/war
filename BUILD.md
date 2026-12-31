@@ -10,14 +10,24 @@
 
 ```
 WarImproved/
-├── index.html
-├── styles.css
-├── README.md
+├── .github/workflows/ci.yml
+├── .gitignore
+├── .prettierrc
+├── BENCHMARK_BROWSER.md
+├── BENCHMARK_HEADLESS.md
 ├── BUILD.md
 ├── CHANGELOG.md
-├── PHASE2_CHECKLIST.md          # historical Phase 2 record
+├── PHASE2_CHECKLIST.md          # historical Phase 2 implementation record
+├── README.md
+├── eslint.config.js
+├── index.html
+├── package-lock.json
 ├── package.json
-├── .github/workflows/ci.yml
+├── playwright.config.js
+├── styles.css
+├── tsconfig.json
+├── scripts/
+│   └── benchmark-headless.js
 ├── assets/
 │   └── changelog.md
 ├── docs/
@@ -25,60 +35,84 @@ WarImproved/
 │   │   ├── architecture-audit.md
 │   │   ├── company-sector-reinforcement-design.md
 │   │   └── company-sector-reinforcement-checklist.md
-│   └── todo.md                  # canonical roadmap
-├── tests/
-│   ├── ai/                      # company, sector, formation and movement tests
-│   ├── e2e/                     # Playwright browser specs
-│   ├── integration/
-│   ├── perf/
-│   ├── refactor/
+│   └── todo.md                  # canonical current roadmap
+├── src/
+│   ├── main.js
+│   ├── input.js
+│   ├── brush.js
+│   ├── benchmark.js
+│   ├── loop.js
+│   ├── version.js
 │   ├── sim/
-│   ├── helpers.js
-│   ├── input.test.js
-│   ├── shell-wiring.test.js
-│   └── sim.test.js
-└── src/
-    ├── main.js
-    ├── input.js
-    ├── brush.js
-    ├── benchmark.js
-    ├── loop.js
-    ├── version.js
-    ├── sim/                     # deterministic simulation; no DOM
-    │   ├── actions.js
-    │   ├── ai.js
-    │   ├── combat.js
-    │   ├── companies.js
-    │   ├── companyAI.js          # compatibility export barrel
-    │   ├── companyCommands.js
-    │   ├── companyLeadership.js
-    │   ├── companyMovement.js
-    │   ├── companySectors.js
-    │   ├── constants.js
-    │   ├── formations.js
-    │   ├── grid.js
-    │   ├── perception.js
-    │   ├── physics.js
-    │   ├── sim.js
-    │   ├── spatial.js
-    │   └── state.js
-    ├── render/
-    │   ├── camera.js
-    │   ├── drawActionArcs.js
-    │   ├── drawBrushPreview.js
-    │   ├── drawDebug.js
-    │   ├── drawGrid.js
-    │   ├── drawInspector.js
-    │   ├── drawSoldiers.js
-    │   └── renderer.js
-    ├── ui/
-    │   ├── inspector.js
-    │   ├── performancePanel.js
-    │   ├── tabs.js
-    │   └── ui.js
-    └── util/
-        └── math.js
+│   │   ├── actions.js
+│   │   ├── ai.js
+│   │   ├── combat.js
+│   │   ├── companies.js
+│   │   ├── companyAI.js           # compatibility export barrel
+│   │   ├── companyCommands.js
+│   │   ├── companyLeadership.js
+│   │   ├── companyMovement.js
+│   │   ├── companySectors.js
+│   │   ├── constants.js
+│   │   ├── formations.js
+│   │   ├── grid.js
+│   │   ├── perception.js
+│   │   ├── physics.js
+│   │   ├── sim.js
+│   │   ├── spatial.js
+│   │   └── state.js
+│   ├── render/
+│   │   ├── camera.js
+│   │   ├── drawActionArcs.js
+│   │   ├── drawBrushPreview.js
+│   │   ├── drawDebug.js
+│   │   ├── drawGrid.js
+│   │   ├── drawInspector.js
+│   │   ├── drawSoldiers.js
+│   │   └── renderer.js
+│   ├── types/
+│   │   └── global.d.ts
+│   ├── ui/
+│   │   ├── inspector.js
+│   │   ├── performancePanel.js
+│   │   ├── tabs.js
+│   │   └── ui.js
+│   └── util/
+│       └── math.js
+└── tests/
+    ├── ai/
+    │   ├── archetype.test.js
+    │   ├── boundaries.test.js
+    │   ├── companyAssignment.test.js
+    │   ├── companyCommands.test.js
+    │   ├── companyLeadershipMovement.test.js
+    │   ├── companyLifecycle.test.js
+    │   ├── companySectorIntegration.test.js
+    │   ├── companySectorProperties.test.js
+    │   ├── companySectors.test.js
+    │   ├── formation.test.js
+    │   ├── gridCoordinates.test.js
+    │   ├── morale.test.js
+    │   ├── movementFallback.test.js
+    │   ├── strategic.test.js
+    │   └── threatMap.test.js
+    ├── e2e/
+    │   ├── gameplay.spec.ts
+    │   └── ui-regressions.spec.ts
+    ├── integration/
+    │   └── gameplay.test.js
+    ├── perf/
+    │   └── bench.test.js
+    ├── refactor/
+    │   └── parity.test.js
+    ├── sim/
+    │   └── property.test.js
+    ├── helpers.js
+    ├── input.test.js
+    ├── shell-wiring.test.js
+    └── sim.test.js
 ```
+
 
 ## 2. Run locally
 
@@ -133,7 +167,7 @@ npm run ci
 
 CI runs three independent jobs on pull requests and pushes to `main`:
 
-1. **Lint and tests** — ESLint, the complete Node suite (249 tests at the verified Batch 4 head), headless performance regression benchmarks, and Prettier.
+1. **Lint and tests** — ESLint, the complete Node suite (249 tests), headless performance regression benchmarks, and Prettier. Verified on head `73cee07` in [CI run #52996460729](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52996460729).
 2. **Typecheck** — blocking TypeScript `checkJs` over source JavaScript.
 3. **Browser tests** — Playwright Chromium end-to-end tests.
 

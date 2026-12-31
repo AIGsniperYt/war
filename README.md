@@ -55,14 +55,24 @@ Any static server works. ES modules must be served via HTTP (not `file://`).
 
 ```
 WarImproved/
-├── index.html
-├── styles.css
-├── README.md
+├── .github/workflows/ci.yml
+├── .gitignore
+├── .prettierrc
+├── BENCHMARK_BROWSER.md
+├── BENCHMARK_HEADLESS.md
 ├── BUILD.md
 ├── CHANGELOG.md
 ├── PHASE2_CHECKLIST.md          # historical Phase 2 implementation record
+├── README.md
+├── eslint.config.js
+├── index.html
+├── package-lock.json
 ├── package.json
-├── .github/workflows/ci.yml
+├── playwright.config.js
+├── styles.css
+├── tsconfig.json
+├── scripts/
+│   └── benchmark-headless.js
 ├── assets/
 │   └── changelog.md
 ├── docs/
@@ -71,79 +81,81 @@ WarImproved/
 │   │   ├── company-sector-reinforcement-design.md
 │   │   └── company-sector-reinforcement-checklist.md
 │   └── todo.md                  # canonical current roadmap
-├── tests/
-│   ├── ai/
-│   │   ├── archetype.test.js
-│   │   ├── boundaries.test.js
-│   │   ├── companyAssignment.test.js
-│   │   ├── companyCommands.test.js
-│   │   ├── companyLeadershipMovement.test.js
-│   │   ├── companyLifecycle.test.js
-│   │   ├── companySectorIntegration.test.js
-│   │   ├── companySectorProperties.test.js
-│   │   ├── companySectors.test.js
-│   │   ├── formation.test.js
-│   │   ├── gridCoordinates.test.js
-│   │   ├── morale.test.js
-│   │   ├── movementFallback.test.js
-│   │   ├── strategic.test.js
-│   │   └── threatMap.test.js
-│   ├── e2e/
-│   │   ├── gameplay.spec.ts
-│   │   └── ui-regressions.spec.ts
-│   ├── integration/
-│   │   └── gameplay.test.js
-│   ├── perf/
-│   │   └── bench.test.js
-│   ├── refactor/
-│   │   └── parity.test.js
+├── src/
+│   ├── main.js
+│   ├── input.js
+│   ├── brush.js
+│   ├── benchmark.js
+│   ├── loop.js
+│   ├── version.js
 │   ├── sim/
-│   │   └── property.test.js
-│   ├── helpers.js
-│   ├── input.test.js
-│   ├── shell-wiring.test.js
-│   └── sim.test.js
-└── src/
-    ├── main.js
-    ├── input.js
-    ├── brush.js
-    ├── benchmark.js
-    ├── loop.js
-    ├── version.js
+│   │   ├── actions.js
+│   │   ├── ai.js
+│   │   ├── combat.js
+│   │   ├── companies.js
+│   │   ├── companyAI.js           # compatibility export barrel
+│   │   ├── companyCommands.js
+│   │   ├── companyLeadership.js
+│   │   ├── companyMovement.js
+│   │   ├── companySectors.js
+│   │   ├── constants.js
+│   │   ├── formations.js
+│   │   ├── grid.js
+│   │   ├── perception.js
+│   │   ├── physics.js
+│   │   ├── sim.js
+│   │   ├── spatial.js
+│   │   └── state.js
+│   ├── render/
+│   │   ├── camera.js
+│   │   ├── drawActionArcs.js
+│   │   ├── drawBrushPreview.js
+│   │   ├── drawDebug.js
+│   │   ├── drawGrid.js
+│   │   ├── drawInspector.js
+│   │   ├── drawSoldiers.js
+│   │   └── renderer.js
+│   ├── types/
+│   │   └── global.d.ts
+│   ├── ui/
+│   │   ├── inspector.js
+│   │   ├── performancePanel.js
+│   │   ├── tabs.js
+│   │   └── ui.js
+│   └── util/
+│       └── math.js
+└── tests/
+    ├── ai/
+    │   ├── archetype.test.js
+    │   ├── boundaries.test.js
+    │   ├── companyAssignment.test.js
+    │   ├── companyCommands.test.js
+    │   ├── companyLeadershipMovement.test.js
+    │   ├── companyLifecycle.test.js
+    │   ├── companySectorIntegration.test.js
+    │   ├── companySectorProperties.test.js
+    │   ├── companySectors.test.js
+    │   ├── formation.test.js
+    │   ├── gridCoordinates.test.js
+    │   ├── morale.test.js
+    │   ├── movementFallback.test.js
+    │   ├── strategic.test.js
+    │   └── threatMap.test.js
+    ├── e2e/
+    │   ├── gameplay.spec.ts
+    │   └── ui-regressions.spec.ts
+    ├── integration/
+    │   └── gameplay.test.js
+    ├── perf/
+    │   └── bench.test.js
+    ├── refactor/
+    │   └── parity.test.js
     ├── sim/
-    │   ├── actions.js
-    │   ├── ai.js
-    │   ├── combat.js
-    │   ├── companies.js
-    │   ├── companyAI.js           # compatibility export barrel
-    │   ├── companyCommands.js
-    │   ├── companyLeadership.js
-    │   ├── companyMovement.js
-    │   ├── companySectors.js
-    │   ├── constants.js
-    │   ├── formations.js
-    │   ├── grid.js
-    │   ├── perception.js
-    │   ├── physics.js
-    │   ├── sim.js
-    │   ├── spatial.js
-    │   └── state.js
-    ├── render/
-    │   ├── camera.js
-    │   ├── drawActionArcs.js
-    │   ├── drawBrushPreview.js
-    │   ├── drawDebug.js
-    │   ├── drawGrid.js
-    │   ├── drawInspector.js
-    │   ├── drawSoldiers.js
-    │   └── renderer.js
-    ├── ui/
-    │   ├── inspector.js
-    │   ├── performancePanel.js
-    │   ├── tabs.js
-    │   └── ui.js
-    └── util/
-        └── math.js
+    │   └── property.test.js
+    ├── helpers.js
+    ├── input.test.js
+    ├── shell-wiring.test.js
+    └── sim.test.js
 ```
 
 
@@ -236,9 +248,9 @@ threatAvoidance (16-dir scoring)
 
 | Scenario | Agents | ms/step | steps/sec |
 |----------|--------|---------|-----------|
-| 100v100  | 200    | ~2.0    | ~490      |
-| 200v200  | 400    | ~4.0    | ~250      |
-| 500v500  | 1000   | ~10.0   | ~100      |
+| 100v100  | 200    | 2.789   | 359       |
+| 200v200  | 400    | 4.832   | 207       |
+| 500v500  | 1000   | 8.915   | 112       |
 
 Headless bench: `npm run bench:headless`
 
@@ -252,12 +264,12 @@ Eliminated sectors transfer only when a surviving boundary owner can safely staf
 
 **Explicitly not implemented:** enemy-position-based flank-gap or encirclement detection while the original company remains alive, and proactive sector widening before elimination. The friendly connectivity graph and aggregate understrength signal are not substitutes for those positional behaviours. Enhanced commander perception and leader/sector visualisation also remain future work.
 
-**Quality status at implementation head `49dd805`:**
+**Quality status at verified documentation head `73cee07`:**
 - ✅ 249 Node tests passed, 0 failed.
 - ✅ ESLint and blocking TypeScript `checkJs` passed.
 - ✅ Prettier and Playwright Chromium browser tests passed.
-- ✅ Headless performance benchmarks passed: 100v100 **3.025 ms/step**, 200v200 **5.942 ms/step**, 500v500 **11.545 ms/step**. Original thresholds were unchanged.
-- ✅ Full CI run [#52994900604](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52994900604): all three jobs passed.
+- ✅ Headless performance benchmarks passed: 100v100 **2.789 ms/step**, 200v200 **4.832 ms/step**, 500v500 **8.915 ms/step**. Original thresholds were unchanged.
+- ✅ Full CI run [#52996460729](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52996460729): all three jobs passed on head `73cee07`.
 
 The current CI workflow temporarily formats and captures selected Phase 5D files before the format check. Those files match the captured Prettier output; a clean, non-mutating format check after restoring the original workflow remains Batch 6 work.
 

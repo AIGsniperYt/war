@@ -84,15 +84,14 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Tests cover team-local state and mirrored sector patrol objectives.
 - [x] Add map-edge and arbitrary-orientation boundary cases for sector assignment, including exact influence-grid edges and positions outside the represented grid.
 - [x] Regression tests retain Charge/Advance/Flank, 5B leader stations and 5C Skirmisher lanes.
-- [x] Batch 4 benchmarks passed on implementation head `49dd805`: 100v100 3.025 ms/step, 200v200 5.942 ms/step, and 500v500 11.545 ms/step; original thresholds unchanged.
-- [x] Complete Node suite passed **249 tests, 0 failures** on implementation head `49dd805` (CI run [#52994900604](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52994900604)).
-- [x] Blocking TypeScript `checkJs` passed on implementation head `49dd805`.
-- [x] ESLint passed on implementation head `49dd805`.
+- [x] Final verification on head `73cee07`: 100v100 2.789 ms/step, 200v200 4.832 ms/step, and 500v500 8.915 ms/step; original thresholds unchanged.
+- [x] Complete Node suite passed **249 tests, 0 failures** on head `73cee07` (CI run [#52996460729](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52996460729)).
+- [x] Blocking TypeScript `checkJs` and ESLint passed on head `73cee07`.
 - [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow in Batch 6. The final Batch 4 source and test files match the CI-captured Prettier output; the current workflow still runs the temporary capture step.
-- [x] Playwright Chromium browser tests passed on implementation head `49dd805`.
-- [x] All three CI jobs passed on implementation head `49dd805` in [run #52994900604](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52994900604).
-- [ ] Inspect the final PR diff for unrelated changes, stale comments/docs, dead exports and remaining test gaps.
-- [x] Reconciled README, BUILD, docs/todo.md, PHASE2_CHECKLIST.md, architecture audit, sector design/checklist, changelog and simulation pipeline comments. PR summary reconciliation remains part of the final review.
+- [x] Playwright Chromium browser tests passed on head `73cee07`.
+- [x] All three CI jobs passed on head `73cee07` in [run #52996460729](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52996460729).
+- [x] Reviewed the 40-file PR changed-path list: changes map to the audited simulation refactor, company/sector modules and tests, app wiring, CI formatting capture and documentation. No unrelated path additions were identified. A full source-wide dead-export inventory is not claimed.
+- [x] Reconciled README, BUILD, docs/todo.md, PHASE2_CHECKLIST.md, architecture audit, sector design/checklist, changelog and simulation pipeline comments. PR #6 title/body are the final remaining Batch 5 metadata update.
 
 ## H. Completion criteria
 
@@ -100,4 +99,4 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Enemy-position-based encirclement/flank-gap detection is explicitly scoped as a possible future game feature; the agreed current implementation is abstract friendly-sector connectivity and recovery.
 - [x] The simultaneous-elimination and reinforcement integration gaps in this batch are covered; stale-visibility and property-based cohort/invariant testing remain explicit follow-ups above.
 - [x] All three CI jobs passed on implementation head `49dd805` in [run #52994900604](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52994900604). A final documentation/PR-summary commit will be rechecked on its own head.
-- [ ] Final review confirms PR #6 remains open, draft and unmerged.
+- [x] Final review confirms PR #6 remains open, draft and unmerged at the time of this checklist update.

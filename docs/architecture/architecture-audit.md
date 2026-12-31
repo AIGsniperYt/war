@@ -562,7 +562,7 @@ flowchart TD
 - Thresholds are initial deterministic tuning values requiring gameplay observation.
 - Enhanced commander perception and leader/sector overlays are not implemented.
 
-**Verification:** implementation head `49dd805` passed [CI run #52994900604](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52994900604): 249 Node tests, ESLint, blocking TypeScript checkJs, Prettier and Playwright; benchmarks 100v100 3.025 ms/step, 200v200 5.942 ms/step and 500v500 11.545 ms/step. Performance thresholds were unchanged. See the companion checklist for detailed trace and current remaining work.
+**Verification:** documentation head `73cee07` passed [CI run #52996460729](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52996460729): 249 Node tests, ESLint, blocking TypeScript checkJs, Prettier and Playwright; benchmarks 100v100 2.789 ms/step, 200v200 4.832 ms/step and 500v500 8.915 ms/step. Performance thresholds were unchanged. See the companion checklist for detailed trace and current remaining work.
 
 ## 8. Quality gate for every later stage
 
