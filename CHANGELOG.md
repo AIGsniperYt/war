@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+### Batch 6 — Clean formatting gate
+
+- Removed the temporary Phase 5D formatter-capture step and restored the standard, non-mutating `npm run format:check` CI step.
+- Applied Prettier's exact output to `src/sim/companyMovement.js` and `tests/ai/companySectors.test.js`; the other five captured files were already formatted.
+- Verified the restored formatting check and all three CI jobs on PR head `541e807` in [run #52999363739](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52999363739): 249 Node tests passed, 0 failed; ESLint, blocking TypeScript `checkJs`, Playwright and headless benchmarks passed. Existing performance thresholds were unchanged.
+
 ### Company sectors, reinforcement and verification
 
 - Added block-level sector reorganisation for simultaneous company eliminations. A boundary owner must pass the staffing floor for the complete post-transfer responsibility; otherwise the block remains explicitly unowned. Persistent owner links and coverage weights preserve responsibility through later eliminations.
