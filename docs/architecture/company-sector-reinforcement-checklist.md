@@ -83,13 +83,13 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Tests cover team-local state and mirrored sector patrol objectives.
 - [x] Add map-edge and arbitrary-orientation boundary cases for sector assignment, including exact influence-grid edges and positions outside the represented grid.
 - [x] Regression tests retain Charge/Advance/Flank, 5B leader stations and 5C Skirmisher lanes.
-- [x] Benchmarks pass on the final verified Batch 2 head: 100v100 3.339 ms/step, 200v200 8.107 ms/step, and 500v500 14.446 ms/step; original thresholds unchanged. The 200v200 result is close to its 8.125 ms threshold and should be watched in later performance runs.
-- [x] Complete Node suite passed **231 tests, 0 failures** on final verified head `f31aae5` (CI run #52986618790).
+- [x] Benchmarks pass on the final verified Batch 2 head: 100v100 1.890 ms/step, 200v200 5.341 ms/step, and 500v500 8.419 ms/step; original thresholds unchanged.
+- [x] Complete Node suite passed **231 tests, 0 failures** on final verified head `f08c71d` (CI run #52987300087).
 - [x] Blocking TypeScript `checkJs` passed on the final verified head.
 - [x] ESLint passed on the final verified head.
-- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow; run #52986618790 passed formatting after the existing temporary capture step, and `companyAssignment.test.js` is committed in Prettier format.
+- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow; run #52987300087 passed formatting after the existing temporary capture step, and `companyAssignment.test.js` now exactly matches the committed Prettier output.
 - [x] Playwright Chromium browser tests passed on the final verified head.
-- [x] Inspected the complete CI result on the exact final PR head; all three jobs passed in [run #52986618790](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52986618790).
+- [x] Inspected the complete CI result on the exact final PR head; all three jobs passed in [run #52987300087](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52987300087).
 - [ ] Inspect the final PR diff for unrelated changes, stale comments/docs, dead exports and remaining test gaps.
 - [ ] Update README, docs/todo.md, architecture audit and PR body from final verified CI evidence.
 
