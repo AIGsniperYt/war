@@ -2,6 +2,16 @@
 
 ---
 
+## 2026-12-31
+
+### Company sectors, reinforcement and verification
+
+- Added block-level sector reorganisation for simultaneous company eliminations. A boundary owner must pass the staffing floor for the complete post-transfer responsibility; otherwise the block remains explicitly unowned. Persistent owner links and coverage weights preserve responsibility through later eliminations.
+- Reinforcement dispatch now rejects a partially depleted cohort if its living size exceeds the request's remaining need.
+- Added Phase 5D integration coverage for multiple simultaneous eliminations and requests, two-donor support, in-flight donor/destination losses, leader replacement, casualties, partial relief, recall and redeployment.
+- Added deterministic fast-check properties for sector ownership/coverage conservation, stable company slots, cohort orders, incoming support limits, patrol bounds and finite steering across randomized deployments.
+- Reconciled the current roadmap, architecture audit, design/checklist, README, build guide and historical Phase 2 record.
+
 ## 2026-12-30
 
 ### CI and tooling maintenance

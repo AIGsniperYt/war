@@ -1,6 +1,6 @@
-# WAR — TODO / Ideas Dump
+# WAR — Roadmap and Ideas
 
-> Informal, living dump. Not a commitment list. Stuff I want to try, stuff that's missing, stuff that's probably a bad idea but maybe cool.
+> Canonical current roadmap and planned-work status. Completed implementation evidence and verification details live in `docs/architecture/`; historical Phase 2 notes remain in `PHASE2_CHECKLIST.md`.
 
 ## Done ✅
 
@@ -44,8 +44,8 @@
 - [x] **5A Apply company objectives** — Target-free members blend Charge/Advance/Flank objectives into steering, including when nearby allies are present; valid individual targets retain priority, with formation bias and threat avoidance applied afterwards
 - [x] **5B Leader Positioning** — Keep company leaders 20 units behind the first ten company slots outside their own 10-soldier formation; preserve formation leadership and normal target perception/actions; use normal movement when no independent vanguard exists
 - [x] **5C Flanker Logic** — One in four stable company slots (phase 2) is eligible; eligible Skirmishers use alternating deterministic waypoints offset 48 units along the stored perpendicular flank axis. Valid individual targets, strategic gradients and close-enemy avoidance retain priority
-- [x] **5D Core Sectors & Reinforcement** — Deterministic lateral sectors, pressure assessment, secure donor checks, small company-slot detachments, reserve/patrol behaviour, partial support reduction, return and elimination-gap absorption
-- [ ] **5D.1 Encirclement Response** — Detect an exposed flank or dangerous gap before a company is eliminated; expand/reassign sectors without making donors unsafe
+- [x] **5D Core Sectors & Reinforcement** — Deterministic lateral sectors, pressure assessment, secure donor checks, reserve/patrol behaviour, support reduction/return, and stable company-slot detachments. Simultaneous eliminated sectors are reorganised as blocks; a candidate owner must pass the staffing floor for the complete post-transfer responsibility, otherwise the block remains explicitly unowned. Partially depleted cohorts cannot exceed the remaining support need.
+- [ ] **5D.1 Encirclement Response (future candidate)** — Enemy-position-based flank-gap/encirclement detection while the original sector owner is still alive, plus proactive sector widening. Not implemented. The friendly-network graph and aggregate understrength signal do not perform this positional detection.
 
 ### Phase 6 — Leader Visuals
 - [ ] **Leader Visuals** — Crown ring and optional command radius in debug mode
@@ -68,6 +68,9 @@
 ### Quality
 - [x] Playwright browser tests (five Chromium E2E tests) configured to run in CI on every push and pull request to `main`.
 - [x] Review the TypeScript `checkJs` diagnostics in simulation source files; the blocking source check passes in current CI and remains enabled.
+- [x] Add deterministic fast-check properties for randomized sector ownership/coverage, stable company slots, valid reserve/cohort orders, incoming-support ceilings, finite patrol objectives and finite steering (45 generated cases per property).
+- [ ] Add stale-visibility tests across perception loss and command-refresh boundaries.
+- [ ] Restore a clean, non-mutating Prettier check after removing the temporary CI capture step (Batch 6).
 - [ ] Mutation testing (Stryker)
 - [ ] Review remaining npm audit findings in development dependencies (3 critical, 7 moderate); assess safe, non-breaking remediations.
 

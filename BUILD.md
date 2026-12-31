@@ -10,72 +10,75 @@
 
 ```
 WarImproved/
-├── index.html              # dev/prod entry (loads src/main.js directly)
-├── styles.css              # battlefield + UI styles
-├── package.json            # dev dependencies (c8, fast-check, eslint, prettier)
-├── CHANGELOG.md            # developer changelog
+├── index.html
+├── styles.css
 ├── README.md
-├── BUILD.md                # run/build notes
-├── PHASE2_CHECKLIST.md     # AI development roadmap
-├── .github/workflows/ci.yml # CI pipeline
+├── BUILD.md
+├── CHANGELOG.md
+├── PHASE2_CHECKLIST.md          # historical Phase 2 record
+├── package.json
+├── .github/workflows/ci.yml
 ├── assets/
-│   └── changelog.md        # player-facing changelog
+│   └── changelog.md
 ├── docs/
-│   └── todo.md             # informal planned features / ideas dump
+│   ├── architecture/
+│   │   ├── architecture-audit.md
+│   │   ├── company-sector-reinforcement-design.md
+│   │   └── company-sector-reinforcement-checklist.md
+│   └── todo.md                  # canonical roadmap
 ├── tests/
+│   ├── ai/                      # company, sector, formation and movement tests
+│   ├── e2e/                     # Playwright browser specs
+│   ├── integration/
+│   ├── perf/
+│   ├── refactor/
+│   ├── sim/
 │   ├── helpers.js
-│   ├── sim.test.js
-│   ├── refactor/parity.test.js
-│   ├── sim/property.test.js
-│   ├── perf/bench.test.js
-│   ├── ai/
-│   │   ├── strategic.test.js
-│   │   ├── morale.test.js
-│   │   ├── threatMap.test.js
-│   │   ├── archetype.test.js
-│   │   ├── formation.test.js
-│   │   └── boundaries.test.js
-│   ├── perf/bench.test.js
-│   ├── refactor/parity.test.js
-│   ├── sim.test.js
-│   └── integration/
-│       └── gameplay.test.js
+│   ├── input.test.js
+│   ├── shell-wiring.test.js
+│   └── sim.test.js
 └── src/
-    ├── main.js                 # boot + game loop wiring
-    ├── input.js                # mouse/touch/keyboard handlers
-    ├── brush.js                # placement/removal, presets
-    ├── benchmark.js            # benchmark data, WAR_BENCH API
-    ├── loop.js                 # frame loop, perf tracking
-    ├── sim/                    # deterministic simulation (no DOM)
-    │   ├── constants.js        # all magic numbers, archetypes
-    │   ├── actions.js          # action definitions, getAction
-    │   ├── state.js            # SoA WorldState, deployment snapshots
-    │   ├── spatial.js          # spatial hash, queryRadius
-    │   ├── ai.js               # perception, targeting, actions, steering
-    │   ├── combat.js           # action state machine, threat maps
-    │   ├── physics.js          # velocity, soft collision, compression
-    │   └── sim.js              # fixed-timestep orchestrator
+    ├── main.js
+    ├── input.js
+    ├── brush.js
+    ├── benchmark.js
+    ├── loop.js
+    ├── version.js
+    ├── sim/                     # deterministic simulation; no DOM
+    │   ├── actions.js
+    │   ├── ai.js
+    │   ├── combat.js
+    │   ├── companies.js
+    │   ├── companyAI.js          # compatibility export barrel
+    │   ├── companyCommands.js
+    │   ├── companyLeadership.js
+    │   ├── companyMovement.js
+    │   ├── companySectors.js
+    │   ├── constants.js
+    │   ├── formations.js
+    │   ├── grid.js
+    │   ├── perception.js
+    │   ├── physics.js
+    │   ├── sim.js
+    │   ├── spatial.js
+    │   └── state.js
     ├── render/
-    │   ├── camera.js           # world↔screen, pan/zoom
-    │   ├── renderer.js         # render pipeline orchestrator
-    │   ├── drawGrid.js
-    │   ├── drawSoldiers.js
-    │   ├── drawDebug.js
-    │   ├── drawInspector.js
+    │   ├── camera.js
     │   ├── drawActionArcs.js
     │   ├── drawBrushPreview.js
-    │   └── drawBrushPreview.js
+    │   ├── drawDebug.js
+    │   ├── drawGrid.js
+    │   ├── drawInspector.js
+    │   ├── drawSoldiers.js
+    │   └── renderer.js
     ├── ui/
-    │   ├── ui.js               # root wiring, callbacks, state
-    │   ├── tabs.js             # Controls/Battles tabs
-    │   ├── inspector.js        # unit inspector build/update
-    │   ├── performancePanel.js # FPS/sim stats
-    │   └── tabs.js
+    │   ├── inspector.js
+    │   ├── performancePanel.js
+    │   ├── tabs.js
+    │   └── ui.js
     └── util/
-        └── math.js             # angleDiff, clamp, rotateTowards, etc.
+        └── math.js
 ```
-
----
 
 ## 2. Run locally
 
@@ -128,14 +131,13 @@ npm run ci
 
 ## 5. CI Pipeline
 
-The CI pipeline runs on every push/PR:
+CI runs three independent jobs on pull requests and pushes to `main`:
 
-1. **Typecheck** — TypeScript `checkJs` (JSDoc-based)
-2. **Lint** — ESLint
-3. **Test** — 126 tests (unit, property, integration, perf regression)
-4. **Bench** — Headless performance regression check
+1. **Lint and tests** — ESLint, the complete Node suite (249 tests at the verified Batch 4 head), headless performance regression benchmarks, and Prettier.
+2. **Typecheck** — blocking TypeScript `checkJs` over source JavaScript.
+3. **Browser tests** — Playwright Chromium end-to-end tests.
 
----
+The Phase 5D workflow currently uses a temporary Prettier capture step for selected legacy files. Batch 6 tracks restoring a non-mutating format check.
 
 ## 5. Project structure notes
 
