@@ -21,16 +21,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Temporary Phase 5B formatter capture
-        run: |
-          npx prettier --write src/sim/companyAI.js tests/ai/companyLeadershipMovement.test.js
-          echo '=== BEGIN_PRETTIER_companyAI ==='
-          cat src/sim/companyAI.js
-          echo '=== END_PRETTIER_companyAI ==='
-          echo '=== BEGIN_PRETTIER_companyLeadershipMovement_test ==='
-          cat tests/ai/companyLeadershipMovement.test.js
-          echo '=== END_PRETTIER_companyLeadershipMovement_test ==='
-
       - name: Run linter
         run: npm run lint
 
