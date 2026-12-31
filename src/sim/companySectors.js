@@ -75,7 +75,6 @@ function teamData(state, team) {
   return {
     team,
     count: red ? state.redCompanyCount : state.blueCompanyCount,
-    leaders: red ? state.redCompanyLeader : state.blueCompanyLeader,
     visible: red ? state.redCompanyVisibleEnemyCount : state.blueCompanyVisibleEnemyCount,
     assigned: red ? state.redCompanySectorAssignedCount : state.blueCompanySectorAssignedCount,
     min: red ? state.redCompanySectorMin : state.blueCompanySectorMin,
@@ -99,14 +98,6 @@ function teamData(state, team) {
       ? state.redCompanySubunitSupportSector
       : state.blueCompanySubunitSupportSector,
   };
-}
-
-function companyKey(team, companyId, maxCompanies) {
-  return team * maxCompanies + companyId;
-}
-
-function subunitKey(companyIndex, companyId, subunitId) {
-  return companyIndex * SUBUNITS_PER_COMPANY + companyId * SUBUNITS_PER_COMPANY + subunitId;
 }
 
 function reserveStartFor(assignedCount) {
@@ -232,7 +223,7 @@ function updateTeamMeasurements(state, data, maxCompanies) {
   }
 }
 
-function absorbEliminatedSectors(state, data, maxCompanies) {
+function absorbEliminatedSectors(data) {
   for (let abandonedId = 0; abandonedId < data.count; abandonedId++) {
     if (
       data.assigned[abandonedId] === 0 ||
@@ -282,7 +273,6 @@ function absorbEliminatedSectors(state, data, maxCompanies) {
     } else {
       data.max[bestOwner] = data.max[abandonedId];
     }
-    data.assigned[bestOwner] = mergedCount;
     data.expanded[bestOwner] = 1;
     data.abandoned[abandonedId] = 1;
     data.need[abandonedId] = 0;
@@ -298,7 +288,7 @@ function absorbEliminatedSectors(state, data, maxCompanies) {
   }
 }
 
-function updateReturnsAndIncoming(state, data, maxCompanies) {
+function updateReturnsAndIncoming(data, maxCompanies) {
   const teamOffset = data.team * maxCompanies;
   const subunitOffset = teamOffset * SUBUNITS_PER_COMPANY;
   _incoming.fill(0, teamOffset, teamOffset + data.count);
@@ -318,6 +308,7 @@ function updateReturnsAndIncoming(state, data, maxCompanies) {
           data.abandoned[status]
         ) {
           data.subunitOrders[orderIndex] = -2;
+          _committed[teamOffset + companyId] += unitCount;
         } else {
           _incoming[teamOffset + status] += unitCount;
           _committed[teamOffset + companyId] += unitCount;
@@ -437,6 +428,7 @@ export function applyCompanySectorSteer(
   const centerY = red ? state.redCompanySectorCenterY : state.blueCompanySectorCenterY;
   const liveX = red ? state.redCompanySectorLiveCenterX : state.blueCompanySectorLiveCenterX;
   const liveY = red ? state.redCompanySectorLiveCenterY : state.blueCompanySectorLiveCenterY;
+  const alive = red ? state.redCompanySectorAliveCount : state.blueCompanySectorAliveCount;
   const expanded = red ? state.redCompanySectorExpanded : state.blueCompanySectorExpanded;
   const axisX = state.companySectorAxisX[team];
   const axisY = state.companySectorAxisY[team];
@@ -444,8 +436,8 @@ export function applyCompanySectorSteer(
   if (sectorId < 0 || sectorId >= min.length) return out;
 
   if (order.status >= 0) {
-    const targetX = liveX[sectorId] || centerX[sectorId];
-    const targetY = liveY[sectorId] || centerY[sectorId];
+    const targetX = alive[sectorId] > 0 ? liveX[sectorId] : centerX[sectorId];
+    const targetY = alive[sectorId] > 0 ? liveY[sectorId] : centerY[sectorId];
     const dx = targetX - state.x[soldier];
     const dy = targetY - state.y[soldier];
     const distance = Math.hypot(dx, dy);
@@ -505,8 +497,8 @@ export function updateCompanySectorCoordination(state, dt) {
     const data = teamData(state, team);
     if (data.count === 0) continue;
     updateTeamMeasurements(state, data, maxCompanies);
-    absorbEliminatedSectors(state, data, maxCompanies);
-    updateReturnsAndIncoming(state, data, maxCompanies);
+    absorbEliminatedSectors(data);
+    updateReturnsAndIncoming(data, maxCompanies);
 
     let requestCount = 0;
     for (let companyId = 0; companyId < data.count; companyId++) {

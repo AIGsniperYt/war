@@ -20,13 +20,13 @@
  * 3. updateCompanySectorCoordination() - Assess sector needs and reinforce safely
  * 4. updateCompanyLeaderAnchors() - Refresh behind-vanguard leader stations
  * 5. updateAI()                  - Perception, targeting, actions, steering
- * 4. updateCombat()              - Action state machine, damage, knockback
- * 5. updatePhysics()             - Velocity integration, soft collision
- * 6. decayStrategicGrids()       - Exponential decay + capture/casualty accumulation
- * 7. decayThreatGrids()          - Exponential decay of threat maps
- * 8. updateMorale()              - Casualty penalties + recovery
- * 9. hitFlash decay              - Visual feedback decay
- * 10. checkWinner()              - Alive count per team
+ * 6. updateCombat()              - Action state machine, damage, knockback
+ * 7. updatePhysics()             - Velocity integration, soft collision
+ * 8. decayStrategicGrids()       - Exponential decay + capture/casualty accumulation
+ * 9. decayThreatGrids()          - Exponential decay of threat maps
+ * 10. updateMorale()             - Casualty penalties + recovery
+ * 11. hitFlash decay             - Visual feedback decay
+ * 12. checkWinner()              - Alive count per team
  *
  * @module sim/sim
  */

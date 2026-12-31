@@ -1,0 +1,158 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { WorldState } from '../../src/sim/state.js';
+import { updateCompanySectorCoordination } from '../../src/sim/companySectors.js';
+import { applyCompanySteer } from '../../src/sim/companyMovement.js';
+import { TEAM_RED, TEAM_BLUE, COMPANY_SIZE } from '../../src/sim/constants.js';
+
+function createThreeCompanyBattle() {
+  const state = new WorldState(500);
+  for (let i = 0; i < 250; i++) {
+    const y = i;
+    state.addSoldier(-100, y, TEAM_RED, 0);
+    state.addSoldier(100, y, TEAM_BLUE, Math.PI);
+  }
+  state.assignCompanies();
+  return state;
+}
+
+function supportOrders(state, team = TEAM_RED) {
+  const orders =
+    team === TEAM_RED
+      ? state.redCompanySubunitSupportSector
+      : state.blueCompanySubunitSupportSector;
+  return orders;
+}
+
+test('sector coordination requests the minimum useful support from an adjacent secure company', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyVisibleEnemyCount[1] = 40;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[1], 10);
+  assert.equal(state.redCompanySubunitSupportSector[8], 1);
+  assert.equal(state.redCompanySubunitSupportSector[9], -1);
+  assert.equal(state.redCompanySectorAliveCount[0], 100);
+  assert.equal(state.redCompanySectorAliveCount[1], 100);
+  assert.equal(state.redCompanySectorAliveCount[2], 50);
+
+  const activeOrders = Array.from(supportOrders(state).slice(0, 30)).filter(
+    target => target === 1
+  );
+  assert.equal(activeOrders.length, 1, 'one ten-slot cohort meets the assessed need');
+});
+
+test('a company under pressure cannot donate reserves even when it has available headcount', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyVisibleEnemyCount[0] = 60;
+  state.redCompanyVisibleEnemyCount[1] = 40;
+  state.redCompanyVisibleEnemyCount[2] = 0;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.ok(state.redCompanySectorNeed[0] > 0);
+  assert.equal(state.redCompanySubunitSupportSector[8], -1);
+  assert.equal(state.redCompanySubunitSupportSector[9], -1);
+  assert.equal(state.redCompanySubunitSupportSector[28], 1);
+});
+
+test('no reinforcement is dispatched when every adjacent company would become insecure', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyVisibleEnemyCount[0] = 60;
+  state.redCompanyVisibleEnemyCount[1] = 40;
+  state.redCompanyVisibleEnemyCount[2] = 30;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[1], 10);
+  assert.ok(
+    Array.from(supportOrders(state).slice(0, 30)).every(target => target === -1),
+    'an unsafe donor retains its reserves'
+  );
+});
+
+test('reinforcing cohorts follow the receiving sector and override routine flank routing', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyVisibleEnemyCount[1] = 40;
+  updateCompanySectorCoordination(state, 0.5);
+
+  const donor = Array.from(state.companyId.slice(0, state.count)).findIndex(
+    (companyId, soldier) =>
+      state.team[soldier] === TEAM_RED &&
+      companyId === 0 &&
+      state.companySlot[soldier] >= 80 &&
+      state.companySlot[soldier] < 90
+  );
+  assert.ok(donor >= 0);
+
+  state.redCompanyCommandIntent[0] = 3;
+  state.redCompanyObjectiveX[0] = -100;
+  state.redCompanyObjectiveY[0] = -100;
+  state.redCompanyFlankDirY[0] = 1;
+
+  const result = applyCompanySteer(state, donor, 0, 0, true);
+  assert.ok(result.steerY > 0, 'the donor cohort is guided toward the receiving sector');
+});
+
+test('stable sectors trigger a return order, then restore the cohort to reserve status', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyVisibleEnemyCount[1] = 40;
+  updateCompanySectorCoordination(state, 0.5);
+  assert.equal(state.redCompanySubunitSupportSector[8], 1);
+
+  state.redCompanyVisibleEnemyCount[1] = 0;
+  updateCompanySectorCoordination(state, 0.5);
+  updateCompanySectorCoordination(state, 0.5);
+  updateCompanySectorCoordination(state, 0.5);
+  assert.equal(state.redCompanySectorNeed[1], 0);
+  assert.equal(state.redCompanySubunitSupportSector[8], -2);
+
+  updateCompanySectorCoordination(state, 0.5);
+  assert.equal(state.redCompanySubunitSupportSector[8], -1);
+});
+
+test('eliminated sectors are absorbed by a secure neighbour without changing company membership', () => {
+  const state = createThreeCompanyBattle();
+  const oldMax = state.redCompanySectorMax[1];
+  for (let soldier = 0; soldier < state.count; soldier++) {
+    if (state.team[soldier] === TEAM_RED && state.companyId[soldier] === 1) {
+      state.alive[soldier] = 0;
+    }
+  }
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorAbandoned[1], 1);
+  assert.equal(state.redCompanySectorExpanded[0], 1);
+  assert.equal(state.redCompanySectorMax[0], oldMax);
+  assert.equal(state.redCompanySectorAssignedCount[0], COMPANY_SIZE);
+  assert.equal(state.redCompanySectorAliveCount[1], 0);
+});
+
+test('sector coordination is team-local and leaves the opposing team unchanged', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyVisibleEnemyCount[1] = 40;
+
+  updateCompanySectorCoordination(state, 0.5);
+
+  assert.equal(state.redCompanySectorNeed[1], 10);
+  assert.ok(
+    Array.from(state.blueCompanySubunitSupportSector).every(target => target === -1)
+  );
+  assert.ok(state.blueCompanySectorNeed.every(need => need === 0));
+});
+
+test('sector coordination resets with company assignments', () => {
+  const state = createThreeCompanyBattle();
+  state.redCompanyVisibleEnemyCount[1] = 40;
+  updateCompanySectorCoordination(state, 0.5);
+  assert.equal(state.redCompanySubunitSupportSector[8], 1);
+
+  state.clearCompanyAssignments();
+
+  assert.ok(state.redCompanySubunitSupportSector.every(target => target === -1));
+  assert.ok(state.blueCompanySubunitSupportSector.every(target => target === -1));
+  assert.ok(state.redCompanySectorNeed.every(need => need === 0));
+  assert.equal(state.companySectorCoordinationTimer, 0);
+});

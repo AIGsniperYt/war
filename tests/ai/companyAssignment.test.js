@@ -178,7 +178,7 @@ test('company assignment: standard frontline companies occupy deterministic late
     for (let companyId = 0; companyId < 5; companyId++) {
       assert.equal(assigned[companyId], 100);
       assert.ok(minimums[companyId] <= maximums[companyId]);
-      assert.ok(centres[companyId] < (companyId === 0 ? Infinity : centres[companyId - 1]));
+      assert.ok(centres[companyId] > (companyId === 0 ? -Infinity : centres[companyId - 1]));
       if (companyId > 0) {
         assert.equal(
           maximums[companyId - 1],
