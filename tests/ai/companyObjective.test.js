@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WorldState } from '../../src/sim/state.js';
 import { SpatialHash } from '../../src/sim/spatial.js';
-import { updateCompanyCommands, resolveCompanyObjectives } from '../../src/sim/companyCommands.js';
+import {
+  updateCompanyCommands,
+  resolveCompanyObjectives,
+} from '../../src/sim/companyCommands.js';
 import {
   TEAM_RED,
   TEAM_BLUE,

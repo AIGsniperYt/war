@@ -189,12 +189,13 @@ export function resolveCompanyObjectives(state) {
 
       const hasCurrentCommand =
         intents[companyId] !== COMPANY_COMMAND_NONE && commandLeaders[companyId] === leader;
+      const isUnobservedMultiCompanyAdvance =
+        intents[companyId] === COMPANY_COMMAND_ADVANCE &&
+        visibleEnemyCounts[companyId] === 0 &&
+        companyCount > 1;
       const useSectorFallback =
         sectorObjectiveValid[companyId] !== 0 &&
-        (!hasCurrentCommand ||
-          (intents[companyId] === COMPANY_COMMAND_ADVANCE &&
-            visibleEnemyCounts[companyId] === 0 &&
-            companyCount > 1));
+        (!hasCurrentCommand || isUnobservedMultiCompanyAdvance);
 
       if (useSectorFallback) {
         objectiveX[companyId] = sectorObjectiveX[companyId];
