@@ -43,7 +43,7 @@
 ### Phase 5 — Company Movement & Coordination
 - [x] **5A Apply company objectives** — Target-free members blend Charge/Advance/Flank objectives into steering, including when nearby allies are present; valid individual targets retain priority, with formation bias and threat avoidance applied afterwards
 - [x] **5B Leader Positioning** — Keep company leaders 20 units behind the first ten company slots outside their own 10-soldier formation; preserve formation leadership and normal target perception/actions; use normal movement when no independent vanguard exists
-- [ ] **5C Flanker Logic** — A deterministic subset of skirmishers can use perpendicular routes when the company is flanking
+- [x] **5C Flanker Logic** — One in four stable company slots (phase 2) is eligible; eligible Skirmishers use alternating deterministic waypoints offset 48 units along the stored perpendicular flank axis. Valid individual targets, strategic gradients and close-enemy avoidance retain priority
 - [ ] **5D Loose Coordination** — Assign companies distinct sectors and reduce overlap/crowding between their objectives
 
 ### Phase 6 — Leader Visuals
@@ -66,7 +66,7 @@
 
 ### Quality
 - [x] Playwright browser tests (five Chromium E2E tests) configured to run in CI on every push and pull request to `main`.
-- [ ] Review the 8 remaining TypeScript `checkJs` diagnostics in simulation source files; the initial 162 diagnostics from UI/DOM typing and declarations have been reduced.
+- [x] Review the TypeScript `checkJs` diagnostics in simulation source files; the blocking source check passes in current CI and remains enabled.
 - [ ] Mutation testing (Stryker)
 - [ ] Review remaining npm audit findings in development dependencies (3 critical, 7 moderate); assess safe, non-breaking remediations.
 
