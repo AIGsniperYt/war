@@ -357,11 +357,11 @@ test('Phase 5A: company steering tapers near the objective and is zero at arriva
   state.redCompanyCommandIntent[0] = COMPANY_COMMAND_ADVANCE;
   state.redCompanyObjectiveX[0] = COMPANY_OBJECTIVE_ARRIVAL_RADIUS / 2;
 
-  const halfway = applyCompanySteer(state, red, 0, 0);
+  const halfway = applyCompanySteer(state, red, 0, 0, true);
   assert.ok(Math.abs(halfway.steerX - COMPANY_STEER_WEIGHT / 2) < 1e-6);
 
   state.x[red] = state.redCompanyObjectiveX[0];
-  const arrived = applyCompanySteer(state, red, 0.2, -0.1);
+  const arrived = applyCompanySteer(state, red, 0.2, -0.1, true);
   assert.ok(Math.abs(arrived.steerX - 0.2) < 1e-6);
   assert.ok(Math.abs(arrived.steerY + 0.1) < 1e-6);
 });
@@ -378,11 +378,26 @@ test('Phase 5A: stale leaders and empty companies cannot steer members', () => {
   state.redCompanyCommandIntent[0] = COMPANY_COMMAND_ADVANCE;
   state.redCompanyObjectiveX[0] = 100;
 
-  const stale = applyCompanySteer(state, successor, 0.1, 0.2);
+  const stale = applyCompanySteer(state, successor, 0.1, 0.2, true);
   assert.deepEqual(stale, { steerX: 0.1, steerY: 0.2 });
 
   state.redCompanyLeader[0] = -1;
   state.redCompanyCommandLeader[0] = -1;
-  const empty = applyCompanySteer(state, successor, 0.1, 0.2);
+  const empty = applyCompanySteer(state, successor, 0.1, 0.2, true);
   assert.deepEqual(empty, { steerX: 0.1, steerY: 0.2 });
+});
+
+test('Phase 5A: isolated Advance-to-centre reuses the established fallback', () => {
+  const state = new WorldState(2);
+  const red = state.addSoldier(-100, 0, TEAM_RED, 0);
+  state.redCompanyCount = 1;
+  state.companyId[red] = 0;
+  state.redCompanyLeader[0] = red;
+  state.redCompanyCommandLeader[0] = red;
+  state.redCompanyCommandIntent[0] = COMPANY_COMMAND_ADVANCE;
+  state.redCompanyObjectiveX[0] = 0;
+  state.redCompanyObjectiveY[0] = 0;
+
+  const result = applyCompanySteer(state, red, 0.1, -0.2, false);
+  assert.deepEqual(result, { steerX: 0.1, steerY: -0.2 });
 });

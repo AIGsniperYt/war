@@ -463,7 +463,7 @@ Implementation decisions:
 - `applyCompanySteer()` in `src/sim/companyAI.js` resolves the member's team-local company state and validates the current living leader, the leader's team/company membership, the stored issuing-leader reference, the command intent and finite objective coordinates. Invalid, stale and empty-company state contributes no steering.
 - `computeSteering()` invokes this influence for every soldier without a valid individual target, regardless of whether nearby allies are present. A soldier with a valid individual target receives no company steering contribution, so existing target approach and target/action selection remain authoritative.
 - The company objective contributes a deterministic normalized vector with weight `COMPANY_STEER_WEIGHT = 0.9`. Its influence tapers linearly inside `COMPANY_OBJECTIVE_ARRIVAL_RADIUS = 40`, reaching zero at the objective.
-- Company steering is additive. Local separation/cohesion, morale scaling, the existing 10-soldier formation bias and final threat-direction scoring remain in their existing pipeline positions.
+- Company steering is additive. Close-range enemy repulsion and an already populated strategic-grid gradient retain priority; isolated Advance-to-centre orders reuse the existing central fallback rather than double-counting it. Local separation/cohesion, morale scaling, the existing 10-soldier formation bias and final threat-direction scoring remain active.
 - The implementation adds no per-member spatial query, does not alter company membership or command timing, and does not change target IDs, action state, formation assignment or combat.
 - This substage does not implement leader positioning, a separate skirmisher flank objective, or distinct company sectors. Those remain Phases 5B–5D.
 
@@ -487,7 +487,7 @@ flowchart TD
     L --> M[Movement output]
 ```
 
-**Regression coverage:** `tests/ai/companyCommands.test.js` verifies that members with nearby allies receive company steering, valid individual targets take priority, red and blue local company IDs use independent objectives, steering tapers at the objective, and stale/empty leader state has no effect. The full suite and benchmark results are recorded below after CI.
+**Regression coverage:** `tests/ai/companyCommands.test.js` verifies that members with nearby allies receive company steering, valid individual targets take priority, red and blue local company IDs use independent objectives, steering tapers at the objective, isolated central fallback is not duplicated, and stale/empty leader state has no effect. `tests/ai/movementFallback.test.js` continues to cover central arrival, close-range avoidance and populated strategic-gradient priority. The full suite and benchmark results are recorded below after CI.
 
 ## 8. Quality gate for every later stage
 

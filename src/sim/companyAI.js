@@ -258,20 +258,31 @@ export function updateCompanyCommands(state, spatial, dt) {
  * @param {number} soldier
  * @param {number} steerX
  * @param {number} steerY
+ * @param {boolean} hasNearbyAllies
+ * @param {{steerX:number,steerY:number}} [out]
  * @returns {{steerX:number,steerY:number}}
  */
-export function applyCompanySteer(state, soldier, steerX, steerY) {
+export function applyCompanySteer(
+  state,
+  soldier,
+  steerX,
+  steerY,
+  hasNearbyAllies = true,
+  out = {}
+) {
+  out.steerX = steerX;
+  out.steerY = steerY;
   if (
     !Number.isInteger(soldier) ||
     soldier < 0 ||
     soldier >= state.count ||
     !state.alive[soldier]
   ) {
-    return { steerX, steerY };
+    return out;
   }
 
   const team = state.team[soldier];
-  if (team !== TEAM_RED && team !== TEAM_BLUE) return { steerX, steerY };
+  if (team !== TEAM_RED && team !== TEAM_BLUE) return out;
 
   const isRed = team === TEAM_RED;
   const companyId = state.companyId[soldier];
@@ -292,7 +303,7 @@ export function applyCompanySteer(state, soldier, steerX, steerY) {
     companyId >= objectiveY.length ||
     companyId >= commandLeaders.length
   ) {
-    return { steerX, steerY };
+    return out;
   }
 
   const leader = leaders[companyId];
@@ -304,7 +315,7 @@ export function applyCompanySteer(state, soldier, steerX, steerY) {
     state.companyId[leader] !== companyId ||
     commandLeaders[companyId] !== leader
   ) {
-    return { steerX, steerY };
+    return out;
   }
 
   const intent = intents[companyId];
@@ -313,19 +324,25 @@ export function applyCompanySteer(state, soldier, steerX, steerY) {
     intent !== COMPANY_COMMAND_ADVANCE &&
     intent !== COMPANY_COMMAND_FLANK
   ) {
-    return { steerX, steerY };
+    return out;
+  }
+
+  // If an isolated member has the ordinary Advance-to-centre command, the
+  // established strategic fallback already handles it (including arrival).
+  if (!hasNearbyAllies && objectiveX[companyId] === 0 && objectiveY[companyId] === 0) {
+    return out;
   }
 
   const dx = objectiveX[companyId] - state.x[soldier];
   const dy = objectiveY[companyId] - state.y[soldier];
-  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return { steerX, steerY };
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return out;
 
   const distance = Math.hypot(dx, dy);
-  if (!(distance > 1e-6)) return { steerX, steerY };
+  if (!(distance > 1e-6)) return out;
 
   const arrivalScale = Math.min(1, distance / COMPANY_OBJECTIVE_ARRIVAL_RADIUS);
   const weight = COMPANY_STEER_WEIGHT * arrivalScale;
-  steerX += (dx / distance) * weight;
-  steerY += (dy / distance) * weight;
-  return { steerX, steerY };
+  out.steerX += (dx / distance) * weight;
+  out.steerY += (dy / distance) * weight;
+  return out;
 }

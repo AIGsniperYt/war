@@ -56,6 +56,7 @@ for (let i = 0; i < DIR_COUNT; i++) {
 const _perceive = [];
 const _allies = [];
 const _enemies = [];
+const _companySteering = { steerX: 0, steerY: 0 };
 
 const TWO_PI = Math.PI * 2;
 const STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ =
@@ -554,6 +555,8 @@ function computeSteering(state, i, input) {
   let steerX = 0,
     steerY = 0;
   let centerObjectiveDistanceSq = -1;
+  let hasStrategicGradient = false;
+  let hasCloseEnemy = false;
   const curSpeed = Math.hypot(state.vx[i], state.vy[i]);
   const curDirX = curSpeed > 1e-6 ? state.vx[i] / curSpeed : Math.cos(state.facing[i]);
   const curDirY = curSpeed > 1e-6 ? state.vy[i] / curSpeed : Math.sin(state.facing[i]);
@@ -580,6 +583,7 @@ function computeSteering(state, i, input) {
     const { steerX: sx, steerY: sy } = applyStrategicSteer(state, i, steerX, steerY);
     steerX = sx;
     steerY = sy;
+    hasStrategicGradient = steerX * steerX + steerY * steerY >= 1e-12;
 
     // A flat strategic grid gives an isolated soldier no direction. In that
     // case, use the central capture point as a deterministic fallback.
@@ -591,15 +595,6 @@ function computeSteering(state, i, input) {
         steerY -= state.y[i] * invDistance * STRATEGIC_STEER_WEIGHT;
       }
     }
-  }
-
-  // Company orders influence every member without a valid individual target,
-  // including soldiers already following nearby allies. Individual target
-  // pursuit remains dominant; formation and threat influences are applied later.
-  if (!hasTarget) {
-    const companySteering = applyCompanySteer(state, i, steerX, steerY);
-    steerX = companySteering.steerX;
-    steerY = companySteering.steerY;
   }
 
   const insideCenterObjective =
@@ -647,6 +642,7 @@ function computeSteering(state, i, input) {
       }
     } else if (j !== state.targetId[i]) {
       if (od < 20) {
+        hasCloseEnemy = true;
         const w = (20 - od) / 20;
         steerX -= onx * 0.35 * w;
         steerY -= ony * 0.35 * w;
@@ -662,6 +658,22 @@ function computeSteering(state, i, input) {
     const nad = nearestAllyDist + 1e-6;
     steerX += (nearestAllyDx / nad) * 0.7;
     steerY += (nearestAllyDy / nad) * 0.7;
+  }
+
+  // Preserve explicit strategic gradients and urgent local enemy avoidance.
+  // The central Advance fallback is already represented by the existing
+  // isolated-soldier objective, so it is not added a second time.
+  if (!hasTarget && !hasStrategicGradient && !hasCloseEnemy) {
+    const companySteering = applyCompanySteer(
+      state,
+      i,
+      steerX,
+      steerY,
+      allyCount > 0,
+      _companySteering
+    );
+    steerX = companySteering.steerX;
+    steerY = companySteering.steerY;
   }
 
   // Apply morale on reaction tick
