@@ -184,6 +184,10 @@ export class WorldState {
     this.blueCompanyLeaderAnchorY = new Float32Array(this.maxCompaniesPerTeam);
     this.redCompanyLeaderAnchorValid = new Uint8Array(this.maxCompaniesPerTeam);
     this.blueCompanyLeaderAnchorValid = new Uint8Array(this.maxCompaniesPerTeam);
+    // Hot-path cache: only the current commander has a valid station entry.
+    this.companyLeaderStationX = new Float32Array(capacity);
+    this.companyLeaderStationY = new Float32Array(capacity);
+    this.companyLeaderStationValid = new Uint8Array(capacity);
 
     /** @type {'deployment'|'running'|'ended'} */
     this.phase = PHASE_DEPLOYMENT;
@@ -413,6 +417,9 @@ export class WorldState {
     this.blueCompanyLeaderAnchorY.fill(0);
     this.redCompanyLeaderAnchorValid.fill(0);
     this.blueCompanyLeaderAnchorValid.fill(0);
+    this.companyLeaderStationX.fill(0);
+    this.companyLeaderStationY.fill(0);
+    this.companyLeaderStationValid.fill(0);
     this.redCompanyCount = 0;
     this.blueCompanyCount = 0;
   }
