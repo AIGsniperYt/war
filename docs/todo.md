@@ -70,7 +70,7 @@
 - [x] Review the TypeScript `checkJs` diagnostics in simulation source files; the blocking source check passes in current CI and remains enabled.
 - [x] Add deterministic fast-check properties for randomized sector ownership/coverage, stable company slots, valid reserve/cohort orders, incoming-support ceilings, finite patrol objectives and finite steering (45 generated cases per property).
 - [ ] Add stale-visibility tests across perception loss and command-refresh boundaries.
-- [ ] Restore a clean, non-mutating Prettier check after removing the temporary CI capture step (Batch 6).
+- [x] Restore the clean, non-mutating Prettier check; remove the temporary CI capture step and verify the standard check on PR head `541e807` (Batch 6, CI run [#52999363739](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52999363739)).
 - [ ] Mutation testing (Stryker)
 - [ ] Review remaining npm audit findings in development dependencies (3 critical, 7 moderate); assess safe, non-breaking remediations.
 
