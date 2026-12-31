@@ -231,27 +231,8 @@ export class Simulation {
     let blue = 0;
     for (let i = 0; i < s.count; i++) {
       if (!s.alive[i]) continue;
-
       if (s.team[i] === TEAM_RED) red++;
       else blue++;
-
-      // Combat runs before checkWinner. Clear references to casualties here
-      // so no living soldier exposes a dead target between fixed steps.
-      const target = s.targetId[i];
-      if (
-        target >= 0 &&
-        (target >= s.count || !s.alive[target] || s.team[target] === s.team[i])
-      ) {
-        s.targetId[i] = -1;
-        s.targetCommit[i] = 0;
-      }
-      const actionTarget = s.actionTargetId[i];
-      if (
-        actionTarget >= 0 &&
-        (actionTarget >= s.count || !s.alive[actionTarget] || s.team[actionTarget] === s.team[i])
-      ) {
-        s.actionTargetId[i] = -1;
-      }
     }
 
     if (red === 0 && blue === 0) {
@@ -269,6 +250,21 @@ export class Simulation {
       // Preserve sector geometry for inspection, but clear all temporary
       // detachments and requests once the battle is complete.
       clearCompanyReinforcementOrders(s);
+
+      // Combat clears references to each casualty immediately. Keep this
+      // final sweep as a defensive boundary for restored or externally edited
+      // battle states.
+      for (let i = 0; i < s.count; i++) {
+        const target = s.targetId[i];
+        if (target >= 0 && (target >= s.count || !s.alive[target])) {
+          s.targetId[i] = -1;
+          s.targetCommit[i] = 0;
+        }
+        const actionTarget = s.actionTargetId[i];
+        if (actionTarget >= 0 && (actionTarget >= s.count || !s.alive[actionTarget])) {
+          s.actionTargetId[i] = -1;
+        }
+      }
     }
   }
 

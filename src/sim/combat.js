@@ -294,11 +294,19 @@ function applyHit(state, attacker, target, action) {
         state.killsBlue++;
       }
 
-      // Nearby-death morale is updated for living allies of the victim.
+      // Clear every reference to this casualty while already scanning the
+      // world for nearby-death morale. This avoids an additional per-tick pass.
       for (let i = 0; i < state.count; i++) {
-        if (!state.alive[i] || state.team[i] !== victimTeam) {
-          continue;
+        if (!state.alive[i]) continue;
+        if (state.targetId[i] === target) {
+          state.targetId[i] = -1;
+          state.targetCommit[i] = 0;
         }
+        if (state.actionTargetId[i] === target) {
+          state.actionTargetId[i] = -1;
+        }
+        if (state.team[i] !== victimTeam) continue;
+
         const dx = state.x[i] - victimX;
         const dy = state.y[i] - victimY;
         if (dx * dx + dy * dy <= radiusSq) {
