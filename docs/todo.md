@@ -44,7 +44,8 @@
 - [x] **5A Apply company objectives** — Target-free members blend Charge/Advance/Flank objectives into steering, including when nearby allies are present; valid individual targets retain priority, with formation bias and threat avoidance applied afterwards
 - [x] **5B Leader Positioning** — Keep company leaders 20 units behind the first ten company slots outside their own 10-soldier formation; preserve formation leadership and normal target perception/actions; use normal movement when no independent vanguard exists
 - [x] **5C Flanker Logic** — One in four stable company slots (phase 2) is eligible; eligible Skirmishers use alternating deterministic waypoints offset 48 units along the stored perpendicular flank axis. Valid individual targets, strategic gradients and close-enemy avoidance retain priority
-- [ ] **5D Loose Coordination** — Assign companies distinct sectors and reduce overlap/crowding between their objectives
+- [x] **5D Core Sectors & Reinforcement** — Deterministic lateral sectors, pressure assessment, secure donor checks, small company-slot detachments, reserve/patrol behaviour, partial support reduction, return and elimination-gap absorption
+- [ ] **5D.1 Encirclement Response** — Detect an exposed flank or dangerous gap before a company is eliminated; expand/reassign sectors without making donors unsafe
 
 ### Phase 6 — Leader Visuals
 - [ ] **Leader Visuals** — Crown ring and optional command radius in debug mode

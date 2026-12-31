@@ -16,7 +16,7 @@ A real-time tactical battlefield simulation where autonomous soldiers perceive, 
 - **Threat mapping** — Per-team threat grids track enemy windup/active actions; soldiers route around danger
 - **Strategic goals** — Per-team strategic grids guide movement toward objectives when no local target
 - **Formations** — Squads of 10 maintain line formation; leaders reassigned on death; skirmishers exempt
-- **Company command AI** — Deterministic Charge/Advance/Flank orders guide target-free members while individual target pursuit, formation bias and threat avoidance remain active
+- **Company command and sector AI** — Deterministic Charge/Advance/Flank orders, non-blocking lateral sectors, sector patrol and temporary reinforcement cohorts; donors must remain secure after dispatch
 - **Archetypes** — Infantry (balanced), Heavy (tanky, no kick), Skirmisher (fast, no block/barge)
 - **Deterministic** — Fixed 60Hz timestep, golden-ratio staggered decisions, zero RNG
 
@@ -65,6 +65,10 @@ WarImproved/
 ├── assets/
 │   └── changelog.md        # player-facing changelog
 ├── docs/
+│   ├── architecture/
+│   │   ├── architecture-audit.md
+│   │   ├── company-sector-reinforcement-design.md
+│   │   └── company-sector-reinforcement-checklist.md
 │   └── todo.md             # informal planned features / ideas dump
 ├── tests/
 │   ├── helpers.js

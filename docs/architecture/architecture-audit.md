@@ -1,19 +1,19 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stages 0–4 and Phases 5A–5C are implemented and verified on this branch. Final Phase 5C verification passed on commit `6f2f153b83e0aeb6ccf892f758d700a2b9875d6d` in [GitHub Actions run #52964463920](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52964463920): 203 Node tests, blocking typecheck, lint, formatting, benchmarks and browser tests. Original benchmark thresholds and the repository CI workflow are unchanged.  
+**Status:** Stages 0–4 and Phases 5A–5C have prior full-CI verification. Phase 5D design, dependency-aware refactor and core sector/reinforcement behaviour are now implemented on this PR; final CI for the current head is tracked in the Phase 5D section and checklist. Original performance thresholds and the repository CI workflow remain unchanged.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
 
-This document records the architecture baseline, verifies the proposed company/leader feature against the code, separates confirmed defects from design decisions, and tracks implementation through Phase 4. It also records the remaining boundaries for future company-movement and presentation work.
+This document records the architecture baseline, the staged company implementation, the dependency trace, and the remaining boundaries for sector coordination and presentation work.
 
 ## 1. Executive summary
 
 WAR already has a useful foundation: a fixed-step simulation, a structure-of-arrays world state, spatial queries, per-soldier perception and steering, local formations, collision handling, and a rendering layer that is separate from simulation logic.
 
-The original audit found several movement-foundation defects: inconsistent strategic/threat grid mapping, disabled movement for isolated soldiers, and incorrect blue-team formation-leader lookup. Stage 1A–1C corrected those issues. Stage 1 hardening also clears influence grids at lifecycle boundaries, rebuilds formation slots after leader promotion, and tests objective arrival with incoming momentum. Stage 2 builds deterministic company membership, initial leaders and per-soldier intellect at battle startup. Stage 3 adds same-company leader replacement, empty-company handling and index-safe deployment removal. Phase 4 adds deterministic company-level command decisions and objectives based on leader intellect and normal field of view. Applying those orders to member movement, enhanced commander perception and leader rendering remain future work.
+The original audit found several movement-foundation defects: inconsistent strategic/threat grid mapping, disabled movement for isolated soldiers, and incorrect blue-team formation-leader lookup. Stage 1A–1C corrected those issues. Stage 1 hardening also clears influence grids at lifecycle boundaries, rebuilds formation slots after leader promotion, and tests objective arrival with incoming momentum. Stage 2 builds deterministic company membership, initial leaders and per-soldier intellect at battle startup. Stage 3 adds same-company leader replacement, empty-company handling and index-safe deployment removal. Phase 4 adds deterministic company-level command decisions and objectives based on leader intellect and normal field of view. Phases 5A–5C now apply those orders to member movement and leader positioning; Phase 5D adds sector responsibilities and reinforcement coordination. Enhanced commander perception and leader rendering remain separate future work.
 
-Company assignment, leader lifecycle and company command decisions are now part of the simulation. The command pass reads team-local membership, the current leader and that leader's intellect, then stores an intent and objective from enemies visible under the leader's normal perception rules. Individual movement, target selection and action selection do not consume these orders yet. Enhanced commander perception and leader rendering also remain future work; this is a command-decision foundation, not the complete company system.
+Company assignment, leader lifecycle, tactical command decisions, movement integration and sector coordination are now part of the simulation. The command pass reads team-local membership, the current leader and that leader's intellect, then stores an intent/objective and cached visible-enemy count using normal perception. Sector coordination uses that count alongside friendly engagement, morale and forward progress, without granting omniscient enemy information. Reinforcement uses stable company-slot cohorts because formation membership is independent and may cross company boundaries.
 
 **Recommendation:** retain the verified movement/grid/formation foundations while integrating companies as a higher-level command layer above the existing 10-soldier formation layer. A company command should give members a shared intent/objective; it should not make every member blindly chase the leader's exact position or remove each soldier's individual perception and local movement.
 
@@ -519,6 +519,28 @@ flowchart TD
 
 **Regression coverage:** `tests/ai/companyCommands.test.js` covers selected versus unselected Skirmisher slots, Infantry exclusion, alternating lanes, red/blue team-local mirroring, non-Flank commands, normalized stored flank direction and reset lifecycle. Existing company-command and movement tests continue to exercise target priority and steering order.
 
+### Phase 5D — Company sectors and reinforcement coordination
+
+**Objective:** give each company a primary lateral area of responsibility, reduce company crowding, and allow secure neighbouring companies to provide temporary reinforcement.
+
+**Refactor and dependency trace:**
+- The former companyAI.js combined command decisions, leader behind-vanguard positioning and member movement. These now live in companyCommands.js, companyLeadership.js and companyMovement.js. companyAI.js remains a documented compatibility barrel; simulation and tests import the owning modules directly.
+- companySectors.js owns sector measurements, pressure assessment, donor checks, reinforcement orders, return logic, patrol waypoints and eliminated-sector coverage. Mutable state remains in WorldState. companies.js continues to own company lifecycle; formations.js continues to own independent 10-soldier formation membership/leadership.
+- Formation IDs cannot be used as reinforcement groups: existing formation membership may span more than one company. Detachments therefore use stable ten-slot company cohorts. Temporary reinforcement does not change permanent company identity or slot.
+- Sector geometry is derived from deployment forward/lateral axes. Company members are grouped into lateral strips and ordered front-to-back within each strip, preserving the 5B vanguard slots. Adjacent boundaries meet at midpoint splits and remain guidance rather than hard walls.
+- The company command pass caches visible-enemy counts from normal leader perception. Sector pressure combines that with living company strength, active target engagement, morale and forward progress/stagnation.
+- A donor must pass a post-departure security test: no current sector need, no retreat/stagnation signal, adequate morale, low enough engagement and sufficient remaining strength relative to assigned size and visible opposition. Spare headcount alone is never enough.
+- Rear 20% of ten-slot cohorts are reserves. Support requests are processed deterministically; up to the calculated need is dispatched, excess support is returned if the need falls, and the detachment returns to its home sector after three stable-free intervals.
+- When no leader-visible enemies or company command are active, non-reserve troops follow deterministic patrol waypoints inside their sector. Reserve cohorts remain held for support.
+- References to a casualty are cleared during the existing casualty/morale scan, avoiding an additional per-tick world scan.
+
+**Current implementation limits:**
+- Eliminated-company sectors can be absorbed by a safe adjacent company. Proactive detection of encirclement or an exposed flank while the owner is still alive is not implemented.
+- More tests are needed for rotated/scattered/map-edge/uneven deployments, concurrent requests and donors, long battle lifecycle transitions, and owner/destination death during reinforcement.
+- Current thresholds are initial deterministic values requiring gameplay observation and tuning.
+
+**Verification:** the final status for the exact current head is recorded in company-sector-reinforcement-checklist.md. Do not infer a clean full-CI result from an earlier commit.
+
 ## 8. Quality gate for every later stage
 
 A feature is not complete merely because code compiles or a test passes. Each stage must include:
@@ -549,4 +571,4 @@ These items remain separate from the completed Stage 0–4 implementation and sh
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stages 1–3, Phase 4 and Phases 5A–5C are complete on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns living soldiers to deterministic team-local companies of up to 100 and assigns intellect. Stage 3 maintains company leadership through deaths and safe deployment edits. Phase 4 records deterministic Charge, Advance and Flank orders from leader intellect and visible enemies. Phase 5A applies those objectives to target-free members while preserving individual target priority, formation bias and threat scoring. Phase 5B positions commanders behind an independent vanguard while keeping the two leadership layers separate. Phase 5C adds deterministic perpendicular route lanes for selected Skirmishers during Flank commands. Phase 5D (company-sector coordination), enhanced commander perception and leader visualisation remain future work.
+**Stages 1–3, Phase 4 and Phases 5A–5D core are implemented on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns living soldiers to deterministic team-local companies of up to 100 and assigns intellect. Stage 3 maintains company leadership through deaths and safe deployment edits. Phase 4 records deterministic Charge, Advance and Flank orders from leader intellect and visible enemies. Phase 5A applies those objectives to target-free members while preserving individual target priority, formation bias and threat scoring. Phase 5B positions commanders behind an independent vanguard while keeping the two leadership layers separate. Phase 5C adds deterministic perpendicular route lanes for selected Skirmishers during Flank commands. Phase 5D core adds company sectors, safe reinforcement, reserves, patrol and return. Proactive encirclement detection and further edge/integration coverage remain follow-up work; enhanced commander perception and leader visualisation are also future work.
