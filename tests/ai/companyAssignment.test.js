@@ -640,9 +640,7 @@ test('company sector geometry: quarter-turn rotation reverses canonical lane IDs
       companyCount,
       'each rotated sector must map to one original sector'
     );
-    const decreasing = oldToNew.every(
-      (value, index) => index === 0 || value < oldToNew[index - 1]
-    );
+    const decreasing = oldToNew.every((value, index) => index === 0 || value < oldToNew[index - 1]);
     assert.ok(
       decreasing,
       'a quarter-turn should reverse the full sector order under canonical positive-Y orientation'
