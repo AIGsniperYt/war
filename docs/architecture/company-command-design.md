@@ -232,3 +232,103 @@ The existing sector integration/property suites remain mandatory regression cove
 **Stage 4C:** complete command, perception-loss, lifecycle and movement integration tests; trace the full fixed-step path; update the architecture and sector documents; run full CI and benchmarks.
 
 Do not mark the four-mode command redesign complete until Stage 4C passes.
+
+
+## 11. Additional code-trace findings (PR #6 head `b22d50d`)
+
+This section records details confirmed by tracing the current branch implementation. It supplements the design baseline above; it does not change production behaviour.
+
+### 11.1 Observation and sector-data dependency
+
+- `updateCompanyCommands()` refreshes a company's visible-enemy count only when its command timer expires or its issuing leader changes.
+- Each refresh queries the spatial hash around the leader and filters candidates with the shared `canSee()` function.
+- `companySectors.js` reads that same team-local visible-enemy-count array when calculating pressure, outnumbering, stagnation and reinforcement need.
+- The fixed-step order is currently command refresh, sector coordination, leader-anchor refresh, then individual AI.
+- Consequently, command selection and sector coordination share a sampled observation. A future refactor must not accidentally move sector pressure ahead of its observation producer without introducing a separate observation phase or explicitly accepting a one-refresh delay.
+
+The current command state does not store a last-seen enemy position or a separate observation timestamp. Tests for visibility loss must therefore distinguish the current cached count from any future last-known-information mechanism; the latter must not be assumed to exist.
+
+### 11.2 Current sector metrics do not constitute a cohesion measure
+
+The sector aggregation currently calculates or maintains:
+
+- living company-member count and live company centre;
+- average individual morale;
+- engaged-member count;
+- forward progress, retreating and stagnation indicators;
+- isolation, reinforcement need and sector ownership/coverage.
+
+It does not publish a member-dispersion or company-cohesion measure. Regroup therefore needs an explicitly defined cohesion input. Average morale, retreating, stagnation or sector understrength may be relevant context, but none should silently be relabelled as cohesion.
+
+A candidate implementation is to extend the existing bounded company aggregation with a deterministic dispersion statistic. Its exact definition must be chosen before implementation and tested with compact, spread, rotated and partially depleted companies. Avoid pairwise member comparisons in the per-company decision loop if a bounded O(N) aggregate can provide the required signal.
+
+### 11.3 Aggression is currently configuration data, not a proven live decision input
+
+The current configuration defines `aggression` values, including the default and archetype-specific values. The command selector does not read them. The inspected individual AI and combat decision paths also do not read aggression as an active decision input.
+
+There is no separate per-soldier aggression array in `WorldState`; intellect is the per-soldier typed-array attribute. Therefore Stage 4B must not claim that aggression already changes engagement behaviour. It must either:
+1. deliberately connect the existing leader configuration value to a narrowly specified behaviour and test that contract; or
+2. specify a separate deterministic aggression attribute and implement its assignment, copy/swap, reset and lifecycle handling.
+
+The first option is smaller, but it couples company aggression to the leader's configuration/archetype. That is a design trade-off, not an assumption.
+
+### 11.4 Exact downstream movement precedence
+
+The current `applyCompanySteer()` path in `companyMovement.js` has the following precedence:
+
+1. A member assigned to a support/return/reserve cohort receives its sector-order influence and returns before normal company-command steering.
+2. With no active command, an eligible member can follow the sector patrol/recovery waypoint; sector-boundary influence can also apply.
+3. With an active command, an eligible member follows the shared company objective. The selected Skirmisher slot route is added only for the current Flank intent.
+4. Sector-boundary influence is additive after the normal command objective calculation.
+
+The call from `ai.js` is further gated: company steering is used only for an eligible non-leader with no valid individual target, no dominant strategic gradient and no urgent close-enemy avoidance. The leader uses the separate leader-anchor path.
+
+`companyLeadership.js` currently treats every valid non-`NONE` command alike when deriving a behind-vanguard station. It reads the same resolved objective used by member movement. Hold and Regroup therefore require explicit leader-anchor semantics; changing the command enum alone is insufficient.
+
+### 11.5 State and lifecycle obligations
+
+The current team-local command state in `state.js` includes intent, objective coordinates, flank direction, timer, issuing leader and cached visible-enemy count. It is initialized in the constructor and cleared by `clearCompanyAssignments()`.
+
+If Stage 4B adds command subtype, objective-source, hysteresis, observation-age or cohesion/dispersion state, every field must have:
+- a typed representation and documented owner;
+- deterministic initialization;
+- a reset/clear path;
+- correct handling when a company becomes empty or its leader changes;
+- tests for deployment restore, state reuse and any soldier swap-removal/copy path that applies.
+
+Team-local company arrays must remain independent. Company IDs and permanent member slots must remain stable during battle.
+
+## 12. Refined Stage 4C test partition
+
+To keep command-policy failures distinct from movement regressions, use two complementary layers:
+
+**Command-policy unit tests** (a focused new suite, e.g. `tests/ai/companyCommandPolicy.test.js`):
+- all four primary commands and their subordinate behaviour identifiers;
+- each intellect band can select each command in a suitable state;
+- leader-only intellect influence and aggression/intellect separation;
+- cohesion/dispersion metric boundaries and Regroup entry/exit hysteresis;
+- Hold-area stability, Reposition validity, deterministic tie-breaking;
+- observation refresh, visibility loss and expiry;
+- finite objectives and valid state transitions.
+
+**Cross-component command integration tests** (extend the existing company command / lifecycle tests or add a dedicated integration suite):
+- explicit command objective versus sector patrol/recovery precedence;
+- support/return/reserve orders still take priority for their assigned cohorts;
+- Hold and Regroup behaviour through both member movement and leader-anchor code;
+- the existing Flank/Skirmisher route remains available only under the declared Reposition behaviour;
+- target, action, strategic-gradient, close-threat, formation, morale and sector-boundary priorities remain unchanged;
+- leader death/replacement, empty companies, reset and deployment lifecycle;
+- existing Phase 5A–5D sector/reinforcement regression suites remain green.
+
+The current `tests/ai/companyCommands.test.js` mixes Stage 4 command-policy checks with Phase 5A–5C movement integration checks. It is reasonable to keep existing regression coverage in place while adding the focused policy suite; any extraction of the older movement tests must be a mechanical test-only change with no coverage loss.
+
+## 13. Updated Stage 4A outcome
+
+- [x] The four primary command direction is recorded.
+- [x] Existing command, sector, leader-anchor and individual-movement consumers are traced.
+- [x] The shared visibility-cache dependency and shared-objective write conflict are recorded.
+- [x] The absence of a dedicated cohesion/dispersion metric is recorded.
+- [x] The current aggression configuration is distinguished from an implemented live aggression decision input.
+- [x] The Stage 4C unit/integration test split is specified.
+- [ ] The design contracts in section 10 still require explicit resolution before Stage 4B.
+- [ ] Production command logic remains unchanged until the specification is approved.
