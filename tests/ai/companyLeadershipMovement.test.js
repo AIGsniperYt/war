@@ -43,36 +43,37 @@ function createCompanyBattle() {
 test(
   'Phase 5B: leader station is 20 units behind the live first-ten-slot vanguard centroid',
   () => {
-  const { state, leader } = createCompanyBattle();
-  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
-  assert.equal(state.redCompanyLeaderAnchorValid[0], 1);
-  let centerX = 0;
-  let centerY = 0;
-  let count = 0;
-  for (let i = 0; i < state.count; i++) {
-    if (
-      state.alive[i] &&
-      state.team[i] === TEAM_RED &&
-      state.companyId[i] === 0 &&
-      state.companySlot[i] < 10
-    ) {
-      if (state.formationId[i] === state.formationId[leader]) continue;
-      centerX += state.x[i];
-      centerY += state.y[i];
-      count++;
+    const { state, leader } = createCompanyBattle();
+    assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
+    assert.equal(state.redCompanyLeaderAnchorValid[0], 1);
+    let centerX = 0;
+    let centerY = 0;
+    let count = 0;
+    for (let i = 0; i < state.count; i++) {
+      if (
+        state.alive[i] &&
+        state.team[i] === TEAM_RED &&
+        state.companyId[i] === 0 &&
+        state.companySlot[i] < 10
+      ) {
+        if (state.formationId[i] === state.formationId[leader]) continue;
+        centerX += state.x[i];
+        centerY += state.y[i];
+        count++;
+      }
     }
-  }
-  centerX /= count;
-  centerY /= count;
-  const offsetX = centerX - state.redCompanyLeaderAnchorX[0];
-  const offsetY = centerY - state.redCompanyLeaderAnchorY[0];
-  assert.ok(Math.abs(Math.hypot(offsetX, offsetY) - LEADER_OFFSET_DIST) < 1e-4);
-  assert.ok(offsetX > 0, 'red commander station should be behind the eastward vanguard');
-  assert.equal(state.redCompanyLeader[0], leader);
-  assert.equal(state.companyLeaderStationValid[leader], 1);
-  assert.equal(state.companyLeaderStationX[leader], state.redCompanyLeaderAnchorX[0]);
-  assert.equal(state.companyLeaderStationY[leader], state.redCompanyLeaderAnchorY[0]);
-});
+    centerX /= count;
+    centerY /= count;
+    const offsetX = centerX - state.redCompanyLeaderAnchorX[0];
+    const offsetY = centerY - state.redCompanyLeaderAnchorY[0];
+    assert.ok(Math.abs(Math.hypot(offsetX, offsetY) - LEADER_OFFSET_DIST) < 1e-4);
+    assert.ok(offsetX > 0, 'red commander station should be behind the eastward vanguard');
+    assert.equal(state.redCompanyLeader[0], leader);
+    assert.equal(state.companyLeaderStationValid[leader], 1);
+    assert.equal(state.companyLeaderStationX[leader], state.redCompanyLeaderAnchorX[0]);
+    assert.equal(state.companyLeaderStationY[leader], state.redCompanyLeaderAnchorY[0]);
+  },
+);
 
 test('Phase 5B: only the current company leader receives the behind-vanguard station', () => {
   const { state, leader, redIds } = createCompanyBattle();
@@ -89,19 +90,20 @@ test('Phase 5B: only the current company leader receives the behind-vanguard sta
 test(
   'Phase 5B: commander holds its station while retaining target perception and tactical actions',
   () => {
-  const { state, spatial, blue, leader } = createCompanyBattle();
-  state.targetId[leader] = blue;
-  state.targetCommit[leader] = 0.8;
-  state.reactionTimer[leader] = 1;
-  spatial.rebuild(state);
-  updateCompanyCommands(state, spatial, 1 / 60);
-  updateCompanyLeaderAnchors(state);
-  updateAI(state, spatial, 1 / 60);
-  assert.equal(state.targetId[leader], blue, 'individual target remains available');
-  assert.ok(state.moveX[leader] < 0, 'commander moves toward its station rather than chasing east');
-  assert.ok(Math.cos(state.desiredFacing[leader]) > 0, 'commander continues facing the enemy');
-  assert.equal(chooseAction(state, leader, blue, 12, 0, []), ACTION_BARGE);
-});
+    const { state, spatial, blue, leader } = createCompanyBattle();
+    state.targetId[leader] = blue;
+    state.targetCommit[leader] = 0.8;
+    state.reactionTimer[leader] = 1;
+    spatial.rebuild(state);
+    updateCompanyCommands(state, spatial, 1 / 60);
+    updateCompanyLeaderAnchors(state);
+    updateAI(state, spatial, 1 / 60);
+    assert.equal(state.targetId[leader], blue, 'individual target remains available');
+    assert.ok(state.moveX[leader] < 0, 'commander moves toward its station rather than chasing east');
+    assert.ok(Math.cos(state.desiredFacing[leader]) > 0, 'commander continues facing the enemy');
+    assert.equal(chooseAction(state, leader, blue, 12, 0, []), ACTION_BARGE);
+  },
+);
 
 test('Phase 5B: company and formation leadership remain independent', () => {
   const { state, spatial, leader, redIds } = createCompanyBattle();
