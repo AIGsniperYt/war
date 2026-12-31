@@ -33,7 +33,9 @@ function strike(state, attacker, target, directionX) {
   updateCombat(state, spatial, 1 / 60);
 }
 
-test('company leader lookup: team-local IDs resolve independently and invalid IDs are rejected', () => {
+test(
+  'company leader lookup: team-local IDs resolve independently and invalid IDs are rejected',
+  () => {
   const state = new WorldState(200);
   state.redCompanyCount = 2;
   state.blueCompanyCount = 1;
@@ -47,7 +49,9 @@ test('company leader lookup: team-local IDs resolve independently and invalid ID
   assert.equal(companyLeaderIndex(state, 2, 0), -1);
 });
 
-test('company leader replacement: chooses the lowest living company slot without changing membership', () => {
+test(
+  'company leader replacement: chooses the lowest living company slot without changing membership',
+  () => {
   const state = new WorldState(200);
   const redLeader = state.addSoldier(0, 0, TEAM_RED, 0);
   const redLater = state.addSoldier(1, 0, TEAM_RED, 0);
@@ -159,7 +163,11 @@ test('combat: death replaces the correct red or blue company leader', () => {
     assert.equal(state.alive[successor], 1);
     assert.equal(victimLeaders[0], successor);
     assert.equal(victimLeaders[1], otherCompanyLeader, 'other company must remain unchanged');
-    assert.equal(attackerLeaders[0], attacker, 'opposing company with the same local ID is independent');
+    assert.equal(
+      attackerLeaders[0],
+      attacker,
+      'opposing company with the same local ID is independent'
+    );
     assert.equal(state.companyId[victimLeader], 0);
     assert.equal(state.companySlot[victimLeader], 0);
     assert.equal(state.intellect[victimLeader], 17);
@@ -232,7 +240,9 @@ test('deployment removal: swap-remove clears index-based group and target refere
   assert.equal(state.count, 2);
 });
 
-test('deployment removal: running/ended phases and invalid indices cannot compact soldier state', () => {
+test(
+  'deployment removal: running/ended phases and invalid indices cannot compact soldier state',
+  () => {
   const state = new WorldState(2);
   state.addSoldier(0, 0, TEAM_RED, 0);
   state.addSoldier(100, 0, TEAM_BLUE, Math.PI);
