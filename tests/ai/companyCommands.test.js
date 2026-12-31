@@ -111,6 +111,45 @@ test('high-intellect company selects a deterministic lateral flank objective', (
   assert.ok(Math.abs(redCommand(state, 'redCompanyObjectiveY') - expectedY) < 1e-4);
 });
 
+test('red and blue companies keep independent commands for the same local company ID', () => {
+  const { state, spatial } = createBattle();
+  const redLeader = state.redCompanyLeader[0];
+  const blueLeader = state.blueCompanyLeader[0];
+  state.intellect[redLeader] = 0;
+  state.intellect[blueLeader] = 85;
+
+  updateCompanyCommands(state, spatial, 1 / 60);
+
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_CHARGE);
+  assert.equal(state.blueCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
+  assert.equal(state.blueCompanyObjectiveX[0], -90);
+  assert.equal(state.blueCompanyObjectiveY[0], -5);
+  assert.equal(state.redCompanyCommandLeader[0], redLeader);
+  assert.equal(state.blueCompanyCommandLeader[0], blueLeader);
+});
+
+test('company objectives refresh when their command timer expires', () => {
+  const { state, spatial } = createBattle();
+  const leader = state.redCompanyLeader[0];
+  state.intellect[leader] = 85;
+
+  updateCompanyCommands(state, spatial, 1 / 60);
+  assert.equal(state.redCompanyObjectiveX[0], 75);
+  assert.equal(state.redCompanyObjectiveY[0], 10);
+
+  state.x[state.blueCompanyLeader[0]] = 90;
+  state.x[state.blueCompanyLeader[0] === 2 ? 3 : 2] = 95;
+  spatial.rebuild(state);
+
+  updateCompanyCommands(state, spatial, 0.2);
+  assert.equal(state.redCompanyObjectiveX[0], 75, 'order remains stable before its timer expires');
+  assert.equal(state.redCompanyCommandTimer[0], 0.3);
+
+  updateCompanyCommands(state, spatial, 0.31);
+  assert.equal(state.redCompanyObjectiveX[0], 92.5);
+  assert.equal(state.redCompanyObjectiveY[0], 10);
+});
+
 test('companies without a visible enemy use the central objective fallback', () => {
   const { state, spatial } = createBattle();
   const leader = state.redCompanyLeader[0];
