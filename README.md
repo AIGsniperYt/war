@@ -199,7 +199,7 @@ threatAvoidance (16-dir scoring)
 - Simple local rules → emergent collective behaviour. No hardcoded tactics.
 - Explainable mechanics. No arbitrary stat boosts or hidden RNG.
 - Performance-aware: typed arrays, spatial hash, squared distances, staggered decisions.
-- 126 tests (unit, property, integration, perf regression) + CI pipeline.
+- 203 tests (unit, property, integration, company AI, flank routing and performance regression) + CI pipeline.
 
 ## Performance
 
@@ -213,16 +213,16 @@ Headless bench: `npm run bench:headless`
 
 ## Status
 
-**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stages 2–3 and Phases 4–5B company AI are implemented**: deterministic team-local companies of up to 100, stable membership and intellect, same-company leader replacement, safe deployment removal, tiered Charge/Advance/Flank commands based on normal leader perception, movement integration for target-free members, and company-leader positioning behind an independent vanguard. Company and formation leadership remain separate. **Still planned:** deterministic skirmisher routes (5C), company-sector coordination (5D), enhanced commander perception and leader visualisation.
+**M0–M4 complete** — Deployment, autonomous AI, physics, combat, strategic goals, morale, threat maps, archetypes and 10-soldier formations. **Stages 2–3 and Phases 4–5C company AI are implemented**: deterministic team-local companies of up to 100, stable membership and intellect, same-company leader replacement, safe deployment removal, tiered Charge/Advance/Flank commands based on normal leader perception, movement integration for target-free members, commander positioning behind an independent vanguard, and deterministic perpendicular routes for selected Skirmishers during Flank commands. Company and formation leadership remain separate. **Still planned:** company-sector coordination (5D), enhanced commander perception and leader visualisation.
 
 **Quality Status:**
-- ✅ 198 Node.js tests (unit, property-based, integration, command-AI, movement and performance) passed in Phase 5B verification.
+- ✅ 203 Node.js tests (unit, property-based, integration, company command AI, movement, flank-routing and performance) passed in Phase 5C verification.
 - ✅ Deterministic simulation (fixed 60Hz timestep; no uncontrolled random values).
 - ✅ Blocking TypeScript `checkJs` source check passes. `noImplicitAny` remains intentionally disabled.
 - ✅ ESLint and Prettier formatting checks pass.
 - ✅ Playwright Chromium browser tests pass.
-- ✅ Headless performance benchmarks pass at 100v100 (**1.82 ms/step**), 200v200 (**4.27 ms/step**) and 500v500 (**15.57 ms/step**).
-- ✅ Phase 5B full verification: [GitHub Actions run #52961979225](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52961979225) (attempt 2; all three jobs passed with the original benchmark thresholds).
+- ✅ Headless performance benchmarks pass at 100v100 (**1.424 ms/step**), 200v200 (**3.551 ms/step**) and 500v500 (**12.816 ms/step**).
+- ✅ Phase 5C full verification: [GitHub Actions run #52964463920](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52964463920) (all three jobs passed; 203 tests, typecheck, lint, Prettier, benchmarks and Playwright).
 - ℹ️ Run `npm audit` to check current development-dependency advisories; the lockfile contains no production dependencies.
 
 See `CHANGELOG.md` for detailed history, `docs/todo.md` for planned features (terrain, commanders, morale visualizers, campaign layer).
