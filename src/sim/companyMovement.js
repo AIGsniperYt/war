@@ -134,12 +134,8 @@ export function applyCompanySteer(
     const visibleEnemyCounts = isRed
       ? state.redCompanyVisibleEnemyCount
       : state.blueCompanyVisibleEnemyCount;
-    const companyObjectiveX = isRed
-      ? state.redCompanyObjectiveX
-      : state.blueCompanyObjectiveX;
-    const companyObjectiveY = isRed
-      ? state.redCompanyObjectiveY
-      : state.blueCompanyObjectiveY;
+    const companyObjectiveX = isRed ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
+    const companyObjectiveY = isRed ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
 
     // With no leader-visible opposition, follow the sector patrol waypoint.
     // Reserve cohorts returned above remain held and available for support.
