@@ -11,6 +11,7 @@ import {
   ACTION_PHASE_RECOVERY,
 } from '../sim/constants.js';
 import { getAction } from '../sim/actions.js';
+import { getCompanyIdentity } from './companyIdentity.js';
 
 /**
  * Build the inspector DOM for a soldier.
@@ -33,6 +34,13 @@ export function buildInspector(inspector, id, state, uiState, callbacks, signal)
         <div class="stat"><strong style="color:${teamColor}" id="insp-team"></strong> <span id="insp-id"></span> <span id="insp-dead" style="color:#ff8080"></span></div>
       </div>
       <button id="insp-close" class="insp-close" type="button" aria-label="Close unit inspector">×</button>
+    </div>
+
+    <div class="insp-section" aria-label="Company identity">
+      <div class="label" style="margin-bottom:8px">Company identity</div>
+      <div class="insp-kv"><span>Company</span><strong id="insp-company"></strong></div>
+      <div class="insp-kv"><span>Role</span><strong id="insp-company-role"></strong></div>
+      <div class="insp-kv"><span>Leader</span><strong id="insp-company-leader"></strong></div>
     </div>
 
     <div class="insp-section">
@@ -102,7 +110,7 @@ export function updateInspector(inspector, id, state) {
   const hpPct = Math.max(0, Math.min(1, state.hp[id] / cfg.hp));
   const staPct = Math.max(0, Math.min(1, state.stamina[id] / cfg.stamina));
   const speed = Math.hypot(state.vx[id], state.vy[id]);
-  const teamName = state.team[id] === TEAM_RED ? 'Red' : 'Blue';
+  const identity = getCompanyIdentity(state, id);
   const set = (selector, value) => {
     const element = inspector.querySelector(selector);
     if (element && element.textContent !== value) {
@@ -110,7 +118,10 @@ export function updateInspector(inspector, id, state) {
     }
   };
 
-  set('#insp-team', teamName);
+  set('#insp-team', identity?.teamLabel ?? 'Unknown');
+  set('#insp-company', identity?.companyLabel ?? 'Unassigned');
+  set('#insp-company-role', identity?.roleLabel ?? '—');
+  set('#insp-company-leader', identity?.leaderLabel ?? '—');
   set('#insp-id', `soldier #${id}`);
   set('#insp-dead', state.alive[id] ? '' : '(dead)');
   set('#insp-hp-text', `${fmt(state.hp[id], 1)} / ${fmt(cfg.hp, 0)}`);

@@ -51,17 +51,18 @@
 - [ ] **Original 5D.1 Encirclement Response (excluded)** — Enemy-position-based flank-gap/encirclement detection and proactive sector widening are not implemented.
 - [x] **5D.1-R Report-only scoring-zone summary** — Pure read-only aggregation of externally supplied fixed score-zone owner IDs. It reports red/blue/neutral zone counts and shares; it does not inspect unit positions, assign zones, rebalance units or affect simulation behaviour.
 
-### Phase 6 — Visualisation and inspection (planned)
+### Phase 6 — Visualisation and inspection
 
-- [x] **6A Architecture audit** — Completed `docs/architecture/visualisation-design.md`: renderer/inspector data flow, entity identity, selection and lifecycle sources, render cadence, read-only boundaries and Mermaid diagrams are documented. The audit found duplicated renderer passes that must be consolidated before 6B.
-- [x] **6B.1-S Selection/hover ownership (bounded safe subset)** — `Renderer` owns the hover/selection ring once; `drawSoldiers()` no longer draws it. Regression coverage: `tests/rendering/selectionOwnership.test.js`. This does not complete overall renderer consolidation.
-- [ ] **6B Cosmetic identity markers** — Not started. Remaining renderer-pass findings must be reviewed before adding cosmetic, factual, read-only team/company/leader identity.
-- [ ] **6C Company inspector** — Show factual team, company ID, leader identity, assigned/alive counts and leader-present/vacant status.
-- [ ] **6D Non-tactical debug panel** — Show membership/lifecycle integrity and aggregate simulation status only.
+- [x] **6A Architecture audit** — Completed `docs/architecture/visualisation-design.md`: renderer/inspector data flow, entity identity, selection and lifecycle sources, render cadence, read-only boundaries and Mermaid diagrams.
+- [x] **6B.1-S Selection/hover ownership** — Renderer owns the hover/selection ring once; regression coverage in `tests/rendering/selectionOwnership.test.js`.
+- [x] **6B.1-R Renderer organisation** — Added `Renderer.renderFrame()` as the single owner of top-level canvas order. Removed the duplicate selected-unit inspection draw from `drawSoldiers()`; the dedicated inspector pass remains the only owner. Added frame-order and single-inspection regression tests.
+- [x] **6B-I Company identity labels (DOM-only)** — Selected-unit inspector displays team, team-local company ID, member/leader role and current leader identity. Labels are factual and non-spatial; no labels are attached to battlefield positions.
+- [ ] **6C Company inspector summary** — Add factual assigned/alive counts and leader-present/vacant status.
+- [ ] **6D Non-tactical debug panel** — Show membership/lifecycle integrity and aggregate application status only.
 - [ ] **6E Browser/performance validation** — Test identity, leader replacement, reset, inspector accuracy and enabled/disabled render overhead.
 - [ ] **6F Documentation and final review** — Reconcile diagrams/JSDoc and run exact-head quality gates.
 
-Excluded from this scope: commander-vision overlays, tactical routes, flank indicators, command-objective arrows and displays explaining tactical manoeuvres.
+Excluded from this scope: commander-vision overlays, tactical routes, flank indicators, command-objective arrows and displays explaining tactical manoeuvres. Existing legacy debug and action-arc drawing implementations are unchanged and are not prerequisites for the completed renderer organisation work.
 
 ### Stage 7 — Full simulation validation (release gate)
 

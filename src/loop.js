@@ -6,10 +6,7 @@
 /**
  * @typedef {Object} Renderer
  * @property {Function} resize
- * @property {Function} clear
- * @property {Function} drawGrid
- * @property {Function} drawSoldiers
- * @property {Function} drawBrushPreview
+ * @property {Function} renderFrame
  */
 
 /**
@@ -146,16 +143,17 @@ export function runGameLoop(
             : 'default'
     );
 
-    renderer.clear();
-    renderer.drawGrid();
-    renderer.drawSoldiers(
+    renderer.renderFrame({
       world,
-      getDebug(),
-      inputState.selectedId,
-      inputState.hoverId,
-      ui.state.inspect
-    );
-    renderer.drawBrushPreview(inputState.mouse.world, ui.state.brush, ui.state.team, world.phase);
+      debug: getDebug(),
+      selectedId: inputState.selectedId,
+      hoverId: inputState.hoverId,
+      inspect: ui.state.inspect,
+      mouseWorld: inputState.mouse.world,
+      brushSize: ui.state.brush,
+      team: ui.state.team,
+      phase: world.phase,
+    });
 
     ui.update(world, sim, inputState.selectedId, perf);
 

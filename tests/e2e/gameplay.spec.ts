@@ -151,6 +151,9 @@ test.describe('WAR Gameplay', () => {
     const inspector = page.locator('#inspector');
     await expect(inspector).toBeVisible();
     await expect(inspector.locator('.title')).toContainText('UNIT INSPECTOR');
+    await expect(inspector.locator('#insp-company')).toHaveText('Company 0');
+    await expect(inspector.locator('#insp-company-role')).toHaveText('Leader');
+    await expect(inspector.locator('#insp-company-leader')).toHaveText('Soldier #0');
 
     await inspector.locator('.insp-head').evaluate(element => {
       (window as Window & { __testInspectorHead?: Element }).__testInspectorHead = element;

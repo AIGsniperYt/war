@@ -1,7 +1,7 @@
 # Visualisation and inspection architecture
 
-**Milestone:** Stage 6A  
-**Status:** Architecture audit complete on PR #6 at source checkpoint `9b857758fc37e146cce73a4cdf07c92815830cf9`.  
+**Milestone:** Stage 6A plus bounded Stage 6B.1 renderer and inspector work
+**Status:** Architecture audit complete; renderer frame composition and single-owner inspection cleanup implemented on PR #6.  
 **Scope:** Presentation architecture, entity identity, selection/inspector flow, lifecycle boundaries, rendering cadence and read-only contracts. This document does not introduce new visual features.
 
 ## 1. Architecture summary
@@ -26,7 +26,7 @@ The simulation remains the source of truth. The renderer and inspector read `Wor
 | DOM UI | `src/ui/ui.js`, `src/ui/inspector.js`, `src/ui/tabs.js`, `src/ui/performancePanel.js` | Controls, status, performance display, selected-unit inspector and UI-local inspection preferences. | Writing simulation arrays directly; mutations go through callbacks wired by `main.js`. |
 | Frame orchestration | `src/loop.js` | Runs one animation-frame cycle, invokes simulation update, canvas drawing and UI refresh; owns the scheduled animation-frame handle. | Duplicating the business rules owned by simulation or renderer modules. |
 
-The renderer is not a second state owner. Company metadata shown by future presentation features must be read from the existing `WorldState` arrays and validated at the presentation boundary.
+The renderer is not a second state owner. Company metadata shown by presentation features is read from the existing `WorldState` arrays and validated at the presentation boundary. The current identity presentation is DOM-only: it labels the selected soldier's team, team-local company, member/leader role and current leader index. It does not place identity markers at battlefield coordinates.
 
 ## 3. Current execution and data flow
 
@@ -43,13 +43,11 @@ The active frame path in `src/loop.js` is:
 1. Calculate elapsed frame time and call `sim.update(dt)`.
 2. Accumulate simulation timing and periodically publish performance metrics.
 3. Update the cursor presentation.
-4. Clear the canvas and draw the grid.
-5. Draw soldiers and the current selection/inspection presentation.
-6. Draw the deployment brush preview.
-7. Refresh DOM status, performance and the selected-unit inspector.
-8. Schedule the next animation frame.
+4. Call `Renderer.renderFrame()`, which owns the canvas sequence: clear, grid, soldier layer, the single inspector/selection presentation and deployment brush preview.
+5. Refresh DOM status, performance and the selected-unit inspector.
+6. Schedule the next animation frame.
 
-The simulation update happens before presentation. The presentation portion is read-only with respect to `WorldState`.
+The simulation update happens before presentation. The game loop supplies current world and UI values to `Renderer.renderFrame()`; it no longer sequences individual canvas calls. Renderer owns that order. The presentation portion is read-only with respect to `WorldState`.
 
 ```mermaid
 flowchart TD
@@ -166,16 +164,16 @@ The following boundaries are mandatory for 6B–6F:
 
 ## 7. Findings and required cleanup before 6B
 
-### 7.1 Selection and hover-ring ownership
+### 7.1 Selection, hover and inspection ownership
 
-The duplicate selection/hover-ring pass has been corrected as a bounded, UI-only part of Stage 6B.1-S:
+The UI-only ownership cleanup now covers selection/hover rings and selected-unit inspection overlays:
 
-- `drawSoldiers()` in `src/render/drawSoldiers.js` no longer accepts a hover index or draws a selection/hover ring.
-- `Renderer.drawSoldiers()` remains the single owner and invokes `drawHoverSelection()` once after the other renderer calls.
-- `tests/rendering/selectionOwnership.test.js` verifies that the soldier-body pass draws no ring and that the renderer draws exactly one hover ring for one hovered soldier.
+- `drawSoldiers()` no longer accepts selection or inspection arguments.
+- `Renderer.drawSoldiers()` is the single owner of `drawInspector()` and `drawHoverSelection()`.
+- The redundant `drawInspectOverlays()` implementation and call were removed from `drawSoldiers.js`; the same inspection fields continue to be rendered once by the dedicated inspector pass.
+- `tests/rendering/selectionOwnership.test.js` verifies that the body pass does not draw selection rings, the renderer draws one hover ring, and a selected-unit FOV overlay is drawn once.
 
-This closes only the selection/hover-ring duplication. It does **not** resolve the separate inspection-overlay duplication: the existing inspection pass inside `drawSoldiers.js` and the dedicated `drawInspector()` call remain unchanged. No broader single-owner claim is made.
-
+This removes duplicate canvas work without adding inspection fields or changing simulation state.
 
 ### 7.2 Action-arc ownership
 
@@ -207,11 +205,13 @@ It does not yet cover company identity markers, company inspector fields, leader
 | Substage | Dependency / acceptance |
 |---|---|
 | 6A — Architecture audit | **Complete.** This document records the current source path, ownership, identity, lifecycle, cadence and read-only boundary. |
-| 6B.1-S — Selection/hover ownership | **Complete, bounded safe subset.** The renderer owns the selection/hover ring exactly once; the soldier-body module no longer draws it. Regression coverage is in `tests/rendering/selectionOwnership.test.js`. This does not resolve the other pass-ownership findings in Sections 7.1–7.3. |
-| 6B — Identity markers | **Not started.** Do not begin until the remaining permitted renderer baseline has been reviewed. Any later additions must remain cosmetic, factual and read-only. |
-| 6C — Company inspector | Display team plus company ID, current leader identity, assigned/alive counts and leader-present/vacant status. Values must be factual and invalidated on lifecycle changes. |
+| 6B.1-S — Selection/hover ownership | **Complete.** Renderer owns selection/hover rings exactly once. |
+| 6B.1-R — Frame composition and inspection ownership | **Complete.** `Renderer.renderFrame()` owns top-level canvas order; the redundant selected-unit inspection call was removed; direct regression tests cover pass order and single inspection rendering. |
+| 6B-I — Company identity labels | **Complete, non-spatial UI subset.** The selected-unit inspector shows team, company, member/leader role and current leader identity. No identity labels are attached to battlefield positions. |
+| 6C — Company inspector summary | Show factual assigned/alive counts and leader-present/vacant state in the DOM inspector. This remains separate from the completed identity labels. |
 | 6D — Non-tactical debug panel | Display aggregate membership/lifecycle integrity and application status only. |
 | 6E — Browser/performance validation | Exercise selection, leader replacement, reset/clear and UI cleanup. Compare render/frame-time and memory with presentation features enabled/disabled. |
 | 6F — Final consistency review | Review the entire render/UI diff, diagrams, JSDoc, browser tests, formatting, typecheck and PR metadata. |
+
 
 No Stage 6 substage changes simulation policy, member movement, target selection or combat behaviour.

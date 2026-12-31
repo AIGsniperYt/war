@@ -50,19 +50,20 @@ Leader replacement, company membership consistency, deployment removal/swap-remo
 
 ### Stage 6 — Visualisation and inspection (safe implementation plan)
 
-Stage 6 is a presentation-only layer. It must read simulation state without changing it. **6A is complete:** `docs/architecture/visualisation-design.md` records the renderer/UI composition, entity identity, selection flow, frame cadence, reset/death/removal lifecycle and read-only contracts. A bounded safe subset of 6B.1-S has since made selection/hover rings single-owner and added direct regression coverage. Other pre-existing renderer-pass findings remain unchanged, so full renderer consolidation and identity markers are not claimed complete.
+Stage 6 is a presentation-only layer. It reads simulation state without changing it. The renderer frame order is now owned by `Renderer.renderFrame()`; selection/hover rings and selected-unit inspection overlays each have a single owner. The selected-unit DOM inspector also shows factual, non-spatial team/company/leader identity.
 
 | Substage | Work | Acceptance evidence |
 |---|---|---|
-| 6A — Architecture audit | **Complete.** Renderer/UI composition, identity sources, selection flow, frame cadence, reset lifecycle and read-only ownership are documented. | `visualisation-design.md` with composition and lifecycle diagrams, current-path trace and identified renderer duplication. |
-| 6B.1-S — Selection/hover ownership | **Complete, bounded safe subset.** The renderer owns selection/hover rings once; soldier-body drawing no longer draws a ring. | `tests/rendering/selectionOwnership.test.js` verifies zero rings from the body pass and one ring from the renderer pass. Other renderer-pass findings remain open. |
-| 6B — Identity markers | **Not started.** Wait until the remaining permitted renderer baseline is reviewed. Any future markers must be cosmetic, factual and read-only. | Full renderer baseline plus browser checks for identity, visibility, selection and leader-reference changes. |
-| 6C — Company inspector | Show team, company ID, current leader identity, assigned/alive member counts and leader-present/vacant state. Keep values factual and sourced from WorldState. | Tests for accuracy after casualties, leader replacement, reset and clear. |
-| 6D — Non-tactical debug panel | Expose membership/lifecycle integrity, counts and simple simulation status. Do not add enemy vision, routes, flank indicators or tactical-decision explanations. | Toggle and data-accuracy tests; no simulation-state writes. |
-| 6E — Performance and browser validation | Measure render overhead with the presentation layer enabled/disabled; test normal and maximum supported populations. | Playwright coverage plus recorded FPS/frame-time and memory observations. |
-| 6F — Final consistency review | Reconcile JSDoc, diagrams, roadmap, UI labels and the complete PR diff. | Exact-head tests, typecheck, lint, formatting, browser suite and review notes. |
+| 6A — Architecture audit | **Complete.** Renderer/UI composition, entity identity, selection flow, frame cadence, reset lifecycle and read-only ownership are documented. | `visualisation-design.md` with composition and lifecycle diagrams and current-path trace. |
+| 6B.1-S — Selection/hover ownership | **Complete.** Renderer owns selection/hover rings once. | `tests/rendering/selectionOwnership.test.js`. |
+| 6B.1-R — Renderer organisation | **Complete.** Renderer owns frame order; duplicate selected-unit inspection drawing was removed without adding or changing displayed fields. | `tests/rendering/frameComposition.test.js` and inspection single-pass regression. |
+| 6B-I — Company identity labels | **Complete, DOM-only.** Selected-unit inspector shows team, company, role and leader identity; no spatial markers are introduced. | `tests/ui/companyIdentity.test.js` and Playwright inspector assertions. |
+| 6C — Company inspector summary | **Planned.** Add factual assigned/alive counts and leader-present/vacant status to the DOM inspector. | Accuracy tests after casualties, leader replacement, reset and clear. |
+| 6D — Non-tactical debug panel | **Planned.** Show membership/lifecycle integrity and aggregate simulation status only. | Toggle and data-accuracy tests; no simulation-state writes. |
+| 6E — Performance and browser validation | **Planned.** Measure render overhead with presentation additions enabled/disabled; test normal and maximum supported populations. | Playwright coverage plus recorded FPS/frame-time and memory observations. |
+| 6F — Final consistency review | **Planned.** Reconcile JSDoc, diagrams, roadmap, UI labels and the complete PR diff. | Exact-head tests, typecheck, lint, formatting, browser suite and review notes. |
 
-The prior ideas for commander vision, command-objective arrows and tactical route/decision overlays are not included in this Stage 6 scope.
+The existing combat/debug rendering code that was not needed for these changes remains unchanged. No new vision, route, flank, objective or tactical-decision overlays are included. The standalone debug module and separate action-arc implementation remain review notes, not blockers for this bounded renderer organisation work.
 
 ### Stage 7 — Full simulation validation
 

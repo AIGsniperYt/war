@@ -74,7 +74,14 @@ The architecture baseline and read-only boundary are documented in `docs/archite
 - scrollability on short viewports;
 - bounded DOM mutation and aggregate-stat update frequency.
 
-The audit records several duplicated or unresolved renderer-pass responsibilities. The bounded 6B.1-S regression in `tests/rendering/selectionOwnership.test.js` verifies that `drawSoldiers()` does not draw a hover/selection ring and that `Renderer.drawSoldiers()` draws one hover ring. This establishes ownership only for that UI pass; it does not certify every renderer pass or close the other audit findings. Keep the remaining findings unchanged until they can be reviewed within the permitted non-tactical scope.
+The bounded renderer and identity work has direct regression coverage:
+- `tests/rendering/selectionOwnership.test.js` verifies that `drawSoldiers()` does not draw selection/hover rings and that `Renderer.drawSoldiers()` draws one hover ring.
+- The same test verifies that the selected-unit inspection overlay is drawn once through the dedicated renderer-owned inspector.
+- `tests/rendering/frameComposition.test.js` verifies that `Renderer.renderFrame()` owns the top-level sequence and invokes clear, grid, soldier and brush passes exactly once.
+- `tests/ui/companyIdentity.test.js` verifies team-local company IDs, current leader lookup, leader replacement, vacant references, unassigned deployment soldiers and read-only behaviour.
+- The Playwright inspector test verifies that DOM identity labels appear for a selected soldier.
+
+The separate action-arc implementation and standalone debug module remain unchanged. This work does not add or optimise their display information.
 
 ### 6B–6F acceptance
 
