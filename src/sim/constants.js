@@ -182,6 +182,9 @@ export const COMPANIES_PER_SIDE = 5; // Standard 500-member side: 500 / 100
 // it on one team. Reserve enough company leader slots for that valid case.
 export const MAX_COMPANIES_PER_TEAM = Math.ceil(MAX_SOLDIERS / COMPANY_SIZE);
 export const COMPANY_SLOT_RADIUS = 14; // Slot spacing within company line
+export const COMPANY_VANGUARD_SIZE = 10; // First ten stable company slots form the leading cohort
+export const COMPANY_LEADER_STEER_WEIGHT = 1.2; // Keep the commander near its station behind the vanguard
+export const COMPANY_LEADER_ARRIVAL_RADIUS = 8; // Taper leader steering at its station
 
 // Company command intellect tiers use inclusive lower-bound thresholds.
 export const INTELLECT_LOW = 0; // 0-84: Charge toward the nearest visible enemy
