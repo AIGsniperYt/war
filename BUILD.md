@@ -167,11 +167,11 @@ npm run ci
 
 CI runs three independent jobs on pull requests and pushes to `main`:
 
-1. **Lint and tests** — ESLint, the complete Node suite (249 tests), headless performance regression benchmarks, and Prettier. Verified on head `73cee07` in [CI run #52996460729](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52996460729).
+1. **Lint and tests** — ESLint, the complete Node suite (249 tests), headless performance regression benchmarks, and the standard non-mutating Prettier check. Verified on head `541e807` in [CI run #52999363739](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52999363739).
 2. **Typecheck** — blocking TypeScript `checkJs` over source JavaScript.
 3. **Browser tests** — Playwright Chromium end-to-end tests.
 
-The Phase 5D workflow currently uses a temporary Prettier capture step for selected legacy files. Batch 6 tracks restoring a non-mutating format check.
+**Batch 6 complete:** CI uses the original `npm run format:check` step directly. No formatter write/capture step or formatting mutation occurs during CI.
 
 ## 5. Project structure notes
 
