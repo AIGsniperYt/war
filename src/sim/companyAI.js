@@ -85,7 +85,9 @@ function chooseCommand(
 
   directionX /= directionLength;
   directionY /= directionLength;
-  const side = companyId % 2 === 0 ? 1 : -1;
+  const companySide = companyId % 2 === 0 ? 1 : -1;
+  const teamSide = state.team[leader] === TEAM_RED ? 1 : -1;
+  const side = companySide * teamSide;
   return {
     intent: COMPANY_COMMAND_FLANK,
     objectiveX: enemyCx - directionY * side * COMPANY_FLANK_OFFSET,

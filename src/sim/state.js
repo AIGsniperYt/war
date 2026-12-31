@@ -37,17 +37,17 @@ import {
 import { DEFAULT_CONFIG } from './actions.js';
 
 /**
- * Derive a reproducible 8-bit intellect rating from the soldier's deployment
- * index and team. The same ordered deployment therefore receives the same
- * ratings without consuming simulation randomness.
+ * Derive a reproducible 8-bit intellect rating from team-local company identity
+ * and stable member slot. Mirrored companies therefore assign the same value
+ * to corresponding roles without consuming simulation randomness.
  *
- * @param {number} soldierIndex
- * @param {number} team
+ * @param {number} companyId
+ * @param {number} companySlot
  * @returns {number} Integer in the inclusive range 0-255.
  */
-function deterministicIntellect(soldierIndex, team) {
-  let hash = Math.imul(soldierIndex + 1, 0x9e3779b1);
-  hash ^= Math.imul(team + 1, 0x85ebca6b);
+function deterministicIntellect(companyId, companySlot) {
+  let hash = Math.imul(companyId + 1, 0x9e3779b1);
+  hash ^= Math.imul(companySlot + 1, 0x85ebca6b);
   hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
   hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
   hash ^= hash >>> 16;
@@ -498,7 +498,7 @@ export class WorldState {
           const soldierId = members[slot];
           this.companyId[soldierId] = companyCount;
           this.companySlot[soldierId] = slot;
-          this.intellect[soldierId] = deterministicIntellect(soldierId, team);
+          this.intellect[soldierId] = deterministicIntellect(companyCount, slot);
           companyCx += this.x[soldierId];
           companyCy += this.y[soldierId];
         }

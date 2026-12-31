@@ -299,3 +299,28 @@ test('company assignment: battle startup assigns companies and deployment reset 
   assert.ok(state.redCompanyLeader.every(value => value === -1));
   assert.ok(state.blueCompanyLeader.every(value => value === -1));
 });
+
+test('company assignment: mirrored team-local roles receive matching intellect', () => {
+  const state = new WorldState(10);
+  const coords = [[-60, -20], [-60, 0], [-60, 20], [-40, -10], [-40, 10]];
+  for (const [x, y] of coords) state.addSoldier(x, y, TEAM_RED, 0);
+  for (const [x, y] of coords) state.addSoldier(-x, y, TEAM_BLUE, Math.PI);
+
+  state.assignCompanies();
+  assert.equal(state.redCompanyCount, state.blueCompanyCount);
+
+  const blueByRole = new Map();
+  for (let i = 0; i < state.count; i++) {
+    if (state.team[i] !== TEAM_BLUE) continue;
+    blueByRole.set(`${state.companyId[i]}:${state.companySlot[i]}`, state.intellect[i]);
+  }
+  for (let i = 0; i < state.count; i++) {
+    if (state.team[i] !== TEAM_RED) continue;
+    const role = `${state.companyId[i]}:${state.companySlot[i]}`;
+    assert.equal(state.intellect[i], blueByRole.get(role), `mirrored role ${role} should match`);
+  }
+
+  const redLeader = state.redCompanyLeader[0];
+  const blueLeader = state.blueCompanyLeader[0];
+  assert.equal(state.intellect[redLeader], state.intellect[blueLeader]);
+});

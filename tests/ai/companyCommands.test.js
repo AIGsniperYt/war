@@ -401,3 +401,21 @@ test('Phase 5A: isolated Advance-to-centre reuses the established fallback', () 
   const result = applyCompanySteer(state, red, 0.1, -0.2, false);
   assert.deepEqual(result, { steerX: 0.1, steerY: -0.2 });
 });
+
+test('Phase 5A: mirrored high-intellect companies choose mirrored flank objectives', () => {
+  const state = new WorldState(2);
+  const red = state.addSoldier(-80, 0, TEAM_RED, 0);
+  const blue = state.addSoldier(80, 0, TEAM_BLUE, Math.PI);
+  state.assignCompanies();
+  state.intellect[red] = 200;
+  state.intellect[blue] = 200;
+
+  const spatial = new SpatialHash();
+  spatial.rebuild(state);
+  updateCompanyCommands(state, spatial, 1 / 60);
+
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
+  assert.equal(state.blueCompanyCommandIntent[0], COMPANY_COMMAND_FLANK);
+  assert.ok(Math.abs(state.redCompanyObjectiveX[0] + state.blueCompanyObjectiveX[0]) < 1e-4);
+  assert.ok(Math.abs(state.redCompanyObjectiveY[0] - state.blueCompanyObjectiveY[0]) < 1e-4);
+});

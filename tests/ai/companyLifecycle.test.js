@@ -197,6 +197,27 @@ test('combat: death of a non-leader does not change the company leader', () => {
   assert.equal(state.redCompanyLeader[0], attacker);
 });
 
+
+
+test('combat: death immediately clears live target and action-target references', () => {
+  const state = new WorldState(4);
+  const attacker = state.addSoldier(-20, 0, TEAM_RED, 0);
+  const victim = state.addSoldier(0, 0, TEAM_BLUE, Math.PI);
+  const redObserver = state.addSoldier(-30, 20, TEAM_RED, 0);
+  const blueObserver = state.addSoldier(20, 20, TEAM_BLUE, Math.PI);
+
+  state.targetId[redObserver] = victim;
+  state.targetCommit[redObserver] = 0.8;
+  state.actionTargetId[blueObserver] = victim;
+
+  strike(state, attacker, victim, 1);
+
+  assert.equal(state.alive[victim], 0);
+  assert.equal(state.targetId[redObserver], -1);
+  assert.equal(state.targetCommit[redObserver], 0);
+  assert.equal(state.actionTargetId[blueObserver], -1);
+});
+
 test('deployment removal: swap-remove clears index-based group and target references', () => {
   const state = new WorldState(4);
   state.addSoldier(0, 0, TEAM_RED, 0);

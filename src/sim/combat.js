@@ -287,14 +287,23 @@ function applyHit(state, attacker, target, action) {
       state.actionPhase[target] = ACTION_PHASE_IDLE;
       state.actionId[target] = ACTION_NONE;
       state.targetId[target] = -1;
+      state.targetCommit[target] = 0;
       if (state.team[attacker] === TEAM_RED) {
         state.killsRed++;
       } else {
         state.killsBlue++;
       }
 
-      // Increment nearby deaths for allies of the victim
+      // Invalidate references to the dead soldier immediately. Waiting for each
+      // observer's next reaction tick can leave stale target IDs at battle end.
       for (let i = 0; i < state.count; i++) {
+        if (state.targetId[i] === target) {
+          state.targetId[i] = -1;
+          state.targetCommit[i] = 0;
+        }
+        if (state.actionTargetId[i] === target) {
+          state.actionTargetId[i] = -1;
+        }
         if (!state.alive[i] || state.team[i] !== victimTeam) {
           continue;
         }
