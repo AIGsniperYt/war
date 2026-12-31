@@ -1,7 +1,7 @@
 # WAR Development Roadmap
 
 **Current branch:** `docs/stage-0-architecture-audit` (PR #6, draft)  
-**Current status:** Stages 0–3 and Stage 4B are implemented. The non-tactical Stage 4C-S lifecycle/data-integrity subset is implemented; original command-policy verification is not claimed. Phase 5A–5D core is present. The report-only Stage 5D.1-R scoring-zone summary is implemented; positional gap/encirclement work remains excluded. Stage 6 is planned below; Stage 7 remains outstanding.
+**Current status:** Stages 0–3 and Stage 4B are implemented. The non-tactical Stage 4C-S lifecycle/data-integrity subset is implemented; original command-policy verification is not claimed. Phase 5A–5D core is present. The report-only Stage 5D.1-R scoring-zone summary is implemented; positional gap/encirclement work remains excluded. Stage 6A–6D and the 6F documentation pass are implemented; 6E manual browser/performance playtesting remains. Stage 7 remains outstanding.
 
 This roadmap is the status index. Detailed requirements and implementation evidence live in `docs/architecture/architecture-audit.md`, `docs/architecture/company-command-design.md` and `docs/architecture/company-sector-reinforcement-design.md`.
 
@@ -15,7 +15,7 @@ This roadmap is the status index. Detailed requirements and implementation evide
 | 3 | Leader lifecycle | Complete | No known Stage 3 exit criteria outstanding on the current PR. |
 | 4 | Intellect and command AI | 4B implemented; 4C-S lifecycle subset implemented | Exact-head CI for the current safe subset and source/data-lifecycle review. Original command-policy verification is not claimed. |
 | 5 | Company movement integration | 5A–5D core present; 5D.1-R report-only summary implemented | Original positional gap/encirclement detection and proactive sector widening remain excluded. |
-| 6 | Visualisation and inspection | 6A complete; 6B.1-S selection/hover ownership complete; remaining 6B–6F not claimed | The UI-only selection/hover pass has one owner and regression coverage. This does not close the other pre-existing renderer-pass findings. No new tactical visualisation. |
+| 6 | Visualisation and inspection | 6A–6D and 6F implemented; 6E manual playtesting pending | Renderer ownership is consolidated; selected-unit identity/summary and aggregate non-spatial integrity diagnostics are implemented. Manual browser/performance review remains. No new tactical visualisation. |
 | 7 | Full simulation validation | Partial foundation only | Full battle matrix, memory/FPS/CPU measurements, debug-on/off comparison and manual 500v500 playtest. |
 
 ## Stage acceptance
@@ -58,12 +58,12 @@ Stage 6 is a presentation-only layer. It reads simulation state without changing
 | 6B.1-S — Selection/hover ownership | **Complete.** Renderer owns selection/hover rings once. | `tests/rendering/selectionOwnership.test.js`. |
 | 6B.1-R — Renderer organisation | **Complete.** Renderer owns frame order; duplicate selected-unit inspection drawing was removed without adding or changing displayed fields. | `tests/rendering/frameComposition.test.js` and inspection single-pass regression. |
 | 6B-I — Company identity labels | **Complete, DOM-only.** Selected-unit inspector shows team, company, role and leader identity; no spatial markers are introduced. | `tests/ui/companyIdentity.test.js` and Playwright inspector assertions. |
-| 6C — Company inspector summary | **Planned.** Add factual assigned/alive counts and leader-present/vacant status to the DOM inspector. | Accuracy tests after casualties, leader replacement, reset and clear. |
-| 6D — Non-tactical debug panel | **Planned.** Show membership/lifecycle integrity and aggregate simulation status only. | Toggle and data-accuracy tests; no simulation-state writes. |
-| 6E — Performance and browser validation | **Planned.** Measure render overhead with presentation additions enabled/disabled; test normal and maximum supported populations. | Playwright coverage plus recorded FPS/frame-time and memory observations. |
-| 6F — Final consistency review | **Planned.** Reconcile JSDoc, diagrams, roadmap, UI labels and the complete PR diff. | Exact-head tests, typecheck, lint, formatting, browser suite and review notes. |
+| 6C — Company inspector summary | **Complete.** DOM inspector reports assigned/alive member counts and leader-present/vacant status. | `tests/ui/companyStatus.test.js` and Playwright inspector assertions. |
+| 6D — Non-tactical data-integrity panel | **Complete.** Collapsed read-only DOM panel reports aggregate membership and leader-reference integrity; no spatial or tactical fields. | Unit tests for valid/vacant/invalid records and Playwright toggle/reset/clear coverage. |
+| 6E — Performance and browser validation | **Manual playtest pending.** Automated browser coverage is present; record real gameplay observations, FPS/frame time and memory during playtesting. | Playtest notes and unchanged benchmark thresholds. |
+| 6F — Final consistency review | **Complete.** Reconcile JSDoc, diagrams, roadmap, UI labels, tests and PR description. | Documentation/source cross-check completed; exact-head CI remains to be checked. |
 
-The existing combat/debug rendering code that was not needed for these changes remains unchanged. No new vision, route, flank, objective or tactical-decision overlays are included. The standalone debug module and separate action-arc implementation remain review notes, not blockers for this bounded renderer organisation work.
+The existing debug rendering path remains unchanged. The active action-arc call now uses the single dedicated rendering module with no intended display change. The standalone debug module remains disconnected legacy code. No new vision, route, flank, objective or tactical-decision overlays are included.
 
 ### Stage 7 — Full simulation validation
 

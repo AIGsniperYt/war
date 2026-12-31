@@ -79,13 +79,18 @@ The bounded renderer and identity work has direct regression coverage:
 - The same test verifies that the selected-unit inspection overlay is drawn once through the dedicated renderer-owned inspector.
 - `tests/rendering/frameComposition.test.js` verifies that `Renderer.renderFrame()` owns the top-level sequence and invokes clear, grid, soldier and brush passes exactly once.
 - `tests/ui/companyIdentity.test.js` verifies team-local company IDs, current leader lookup, leader replacement, vacant references, unassigned deployment soldiers and read-only behaviour.
-- The Playwright inspector test verifies that DOM identity labels appear for a selected soldier.
+- `tests/ui/companyStatus.test.js` verifies assigned/alive counts, leader status, valid/vacant/invalid leader references, slot integrity, read-only behaviour and operation without coordinate fields.
+- Playwright verifies the selected-unit identity/company summary and the data-integrity panel's toggle and refresh after start, reset and clear.
 
-The separate action-arc implementation and standalone debug module remain unchanged. This work does not add or optimise their display information.
+The active action-arc drawing call now uses the dedicated shared module; its previous duplicate and unused renderer wrapper were removed without changing its intended presentation. The standalone debug module remains disconnected legacy code and is not reactivated or expanded.
 
 ### 6B–6F acceptance
 
-Test leader/company identity, factual inspector values, leader replacement, reset/clear, debug-panel toggling and read-only behaviour. Record render/frame-time and memory overhead with the optional presentation layer enabled and disabled. No tests for vision, routes, flank indicators or tactical-decision explanation are included.
+- **6B–6D automated coverage:** renderer frame ownership, selection/hover ownership, DOM identity, factual company summary, membership-slot integrity and leader-reference status are tested. The integrity panel is read-only and its browser test covers toggle, start, reset and clear.
+- **6E manual validation pending:** use the playtest phase to review leader replacement, reset/clear behaviour, inspector accuracy, normal/max-population rendering, FPS/frame time and memory. Keep existing performance thresholds unchanged.
+- **6F documentation review:** renderer/inspector ownership, diagrams, roadmap, test inventory and PR scope have been reconciled.
+
+No tests or visualisations for vision, routes, flank indicators or tactical-decision explanation are included.
 
 ## Full release matrix
 

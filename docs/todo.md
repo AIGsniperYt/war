@@ -57,12 +57,12 @@
 - [x] **6B.1-S Selection/hover ownership** — Renderer owns the hover/selection ring once; regression coverage in `tests/rendering/selectionOwnership.test.js`.
 - [x] **6B.1-R Renderer organisation** — Added `Renderer.renderFrame()` as the single owner of top-level canvas order. Removed the duplicate selected-unit inspection draw from `drawSoldiers()`; the dedicated inspector pass remains the only owner. Added frame-order and single-inspection regression tests.
 - [x] **6B-I Company identity labels (DOM-only)** — Selected-unit inspector displays team, team-local company ID, member/leader role and current leader identity. Labels are factual and non-spatial; no labels are attached to battlefield positions.
-- [ ] **6C Company inspector summary** — Add factual assigned/alive counts and leader-present/vacant status.
-- [ ] **6D Non-tactical debug panel** — Show membership/lifecycle integrity and aggregate application status only.
-- [ ] **6E Browser/performance validation** — Test identity, leader replacement, reset, inspector accuracy and enabled/disabled render overhead.
-- [ ] **6F Documentation and final review** — Reconcile diagrams/JSDoc and run exact-head quality gates.
+- [x] **6C Company inspector summary** — Selected-unit DOM inspector reports factual assigned/alive counts and leader-present/vacant status.
+- [x] **6D Non-tactical data-integrity panel** — Collapsed read-only panel reports aggregate membership-slot and leader-reference integrity; no spatial or tactical data.
+- [ ] **6E Browser/performance validation** — Automated browser coverage is present. Manual playtesting must review leader replacement, reset/clear, inspector accuracy, frame time and memory.
+- [x] **6F Documentation and final review** — Reconcile diagrams/JSDoc, tests, roadmap and PR scope; exact-head CI review remains the final verification check.
 
-Excluded from this scope: commander-vision overlays, tactical routes, flank indicators, command-objective arrows and displays explaining tactical manoeuvres. Existing legacy debug and action-arc drawing implementations are unchanged and are not prerequisites for the completed renderer organisation work.
+Excluded from this scope: commander-vision overlays, tactical routes, flank indicators, command-objective arrows and displays explaining tactical manoeuvres. The active action-arc call now uses one shared module without changing its intended display. The standalone debug module remains disconnected legacy code and is not reactivated.
 
 ### Stage 7 — Full simulation validation (release gate)
 

@@ -1,8 +1,8 @@
 # Visualisation and inspection architecture
 
-**Milestone:** Stage 6A plus bounded Stage 6B.1 renderer and inspector work
-**Status:** Architecture audit complete; renderer frame composition and single-owner inspection cleanup implemented on PR #6.  
-**Scope:** Presentation architecture, entity identity, selection/inspector flow, lifecycle boundaries, rendering cadence and read-only contracts. This document does not introduce new visual features.
+**Milestone:** Stage 6A plus bounded Stage 6B.1–6D presentation and inspection work
+**Status:** Renderer ownership, company identity/summary and non-tactical integrity diagnostics are implemented. Manual browser/performance playtesting remains open.
+**Scope:** Presentation architecture, entity identity, selection/inspector flow, lifecycle boundaries, rendering cadence and read-only contracts. No new battlefield-position information is introduced.
 
 ## 1. Architecture summary
 
@@ -23,10 +23,10 @@ The simulation remains the source of truth. The renderer and inspector read `Wor
 | Input/selection | `src/input.js` | Pointer/touch events, camera-coordinate conversion, hover and selected soldier indices in the shared `inputState`. | Company metadata or derived simulation decisions. |
 | Camera | `src/render/camera.js` | View translation, zoom, viewport and world/screen conversion. | Soldier/company state. |
 | Canvas renderer | `src/render/renderer.js` and `src/render/draw*.js` | Draws the current state into the canvas; uses camera and presentation flags. | Mutating `WorldState`, changing company membership or retaining authoritative simulation state. |
-| DOM UI | `src/ui/ui.js`, `src/ui/inspector.js`, `src/ui/tabs.js`, `src/ui/performancePanel.js` | Controls, status, performance display, selected-unit inspector and UI-local inspection preferences. | Writing simulation arrays directly; mutations go through callbacks wired by `main.js`. |
+| DOM UI | `src/ui/ui.js`, `src/ui/inspector.js`, `src/ui/companyStatus.js`, `src/ui/tabs.js`, `src/ui/performancePanel.js` | Controls, status, performance display, selected-unit identity/company summary, aggregate membership-integrity panel and UI-local inspection preferences. | Writing simulation arrays directly; mutations go through callbacks wired by `main.js`. |
 | Frame orchestration | `src/loop.js` | Runs one animation-frame cycle, invokes simulation update, canvas drawing and UI refresh; owns the scheduled animation-frame handle. | Duplicating the business rules owned by simulation or renderer modules. |
 
-The renderer is not a second state owner. Company metadata shown by presentation features is read from the existing `WorldState` arrays and validated at the presentation boundary. The current identity presentation is DOM-only: it labels the selected soldier's team, team-local company, member/leader role and current leader index. It does not place identity markers at battlefield coordinates.
+The renderer is not a second state owner. Company metadata shown by presentation features is read from the existing `WorldState` arrays and validated at the presentation boundary. The company UI is DOM-only: it labels the selected soldier's team, team-local company, member/leader role and current leader, summarises assigned/alive membership, and provides aggregate membership/leader-reference checks. It does not place identity markers or diagnostic markers at battlefield coordinates.
 
 ## 3. Current execution and data flow
 
@@ -112,7 +112,7 @@ The current source-of-truth fields are:
 - `redCompanyCount` / `blueCompanyCount`: active company-array bounds;
 - `redCompanyLeader[companyId]` / `blueCompanyLeader[companyId]`: current leader soldier index.
 
-Leader arrays are updated by the company lifecycle path when a leader is replaced. Empty companies keep their company identity and have a leader index of `-1`. Rendering should resolve the current leader from these arrays rather than caching a soldier index as a separate visual truth. Any lookup must check array bounds, living status and team consistency before drawing a marker.
+Leader arrays are updated by the company lifecycle path when a leader is replaced. Empty companies keep their company identity and have a leader index of `-1`. DOM summaries resolve the current leader from these arrays rather than caching a soldier index as a separate view truth. Any lookup must check array bounds, living status, team and company consistency before reporting a leader as present. No battlefield marker is created.
 
 Company IDs and slots are battle-local derived assignment data. They are cleared on reset/clear and rebuilt when a new battle starts; they are not campaign-level identities.
 
@@ -152,7 +152,7 @@ flowchart TD
 
 ## 6. Read-only presentation contract
 
-The following boundaries are mandatory for 6B–6F:
+The following boundaries apply to all Stage 6 presentation work:
 
 1. **WorldState is authoritative.** Markers and inspector fields are derived from existing state. Do not store a second copy of company membership, leader identity, alive counts or simulation status in renderer-owned mutable state.
 2. **Renderer code only draws.** A renderer may read the state and mutate the canvas context/camera presentation, but must not write to `WorldState` or trigger simulation updates.
@@ -162,7 +162,7 @@ The following boundaries are mandatory for 6B–6F:
 6. **Respect lifecycle boundaries.** Clear or refresh cached view data when selection changes, deployment is edited, a preset is loaded, reset/clear occurs, or a leader is replaced.
 7. **No inferred tactical presentation.** The new Stage 6 work is limited to cosmetic identity, factual company membership/lifecycle information and aggregate application status. Do not add vision, route, flank, objective or tactical-decision overlays.
 
-## 7. Findings and required cleanup before 6B
+## 7. Implementation decisions and retained legacy paths
 
 ### 7.1 Selection, hover and inspection ownership
 
@@ -171,21 +171,17 @@ The UI-only ownership cleanup now covers selection/hover rings and selected-unit
 - `drawSoldiers()` no longer accepts selection or inspection arguments.
 - `Renderer.drawSoldiers()` is the single owner of `drawInspector()` and `drawHoverSelection()`.
 - The redundant `drawInspectOverlays()` implementation and call were removed from `drawSoldiers.js`; the same inspection fields continue to be rendered once by the dedicated inspector pass.
-- `tests/rendering/selectionOwnership.test.js` verifies that the body pass does not draw selection rings, the renderer draws one hover ring, and a selected-unit FOV overlay is drawn once.
+- `tests/rendering/selectionOwnership.test.js` verifies that the body pass does not draw selection/hover rings and that the renderer draws one hover ring. `tests/rendering/frameComposition.test.js` verifies one call to the renderer-owned soldier/inspector layer in the frame sequence. The DOM inspector is covered separately by Playwright.
 
 This removes duplicate canvas work without adding inspection fields or changing simulation state.
 
 ### 7.2 Action-arc ownership
 
-There are two implementations of the all-soldier action-arc pass: a local implementation in `drawSoldiers.js` and the dedicated `src/render/drawActionArcs.js` module. `Renderer` exposes a wrapper for the dedicated module, but `runGameLoop()` does not call that wrapper; the currently active route is the local copy in `drawSoldiers.js`.
+The active soldier layer now imports and invokes the single shared implementation in `src/render/drawActionArcs.js`. The duplicate local implementation and unused `Renderer.drawActionArcs()` wrapper were removed. The call remains at the same point in the soldier layer and receives the same world, camera and viewport values, so this is a code-ownership consolidation rather than a new overlay or changed display behaviour.
 
-This duplicate remains unchanged by Stage 6B.1-S. It is not included in the completed selection/hover-ring ownership fix.
+### 7.3 Standalone debug module
 
-### 7.3 Debug module ownership
-
-`src/render/drawDebug.js` exists as a standalone drawing module. The active `Renderer` import list does not connect it to the frame composition; `drawSoldiers.js` contains its own debug drawing implementation. Treat the standalone module as unconnected to the current renderer path until a tracked-source reference audit confirms whether it has any other consumer.
-
-This reference ownership remains unresolved and unchanged by Stage 6B.1-S.
+`src/render/drawDebug.js` remains disconnected from the active frame path; the existing debug toggle continues to use the pre-existing internal drawing implementation in `drawSoldiers.js`. The standalone module is retained as legacy code and is deliberately not reconnected, expanded or optimised in this scope. This is an explicit scope decision, not a pending Stage 6 task.
 
 ### 7.4 Existing browser-test baseline
 
@@ -198,7 +194,7 @@ The current Playwright suite already covers:
 - responsive panel reachability;
 - bounded DOM mutation and aggregate-stat refresh frequency.
 
-It does not yet cover company identity markers, company inspector fields, leader-marker replacement, stale company view data after reset, or the single-owner rendering-pass contract. Those belong to later Stage 6 acceptance tests.
+The current suite also verifies selected-unit identity and company-summary fields, and toggles the non-spatial integrity panel through battle start, reset and clear. It does not introduce or test battlefield identity markers; those remain excluded.
 
 ## 8. Stage 6 implementation sequence
 
@@ -208,10 +204,10 @@ It does not yet cover company identity markers, company inspector fields, leader
 | 6B.1-S — Selection/hover ownership | **Complete.** Renderer owns selection/hover rings exactly once. |
 | 6B.1-R — Frame composition and inspection ownership | **Complete.** `Renderer.renderFrame()` owns top-level canvas order; the redundant selected-unit inspection call was removed; direct regression tests cover pass order and single inspection rendering. |
 | 6B-I — Company identity labels | **Complete, non-spatial UI subset.** The selected-unit inspector shows team, company, member/leader role and current leader identity. No identity labels are attached to battlefield positions. |
-| 6C — Company inspector summary | Show factual assigned/alive counts and leader-present/vacant state in the DOM inspector. This remains separate from the completed identity labels. |
-| 6D — Non-tactical debug panel | Display aggregate membership/lifecycle integrity and application status only. |
-| 6E — Browser/performance validation | Exercise selection, leader replacement, reset/clear and UI cleanup. Compare render/frame-time and memory with presentation features enabled/disabled. |
-| 6F — Final consistency review | Review the entire render/UI diff, diagrams, JSDoc, browser tests, formatting, typecheck and PR metadata. |
+| 6C — Company inspector summary | **Complete.** The selected-unit DOM inspector reports assigned members, living members and present/vacant leader status. `tests/ui/companyStatus.test.js` covers the pure projection; Playwright checks the visible values. |
+| 6D — Non-tactical data-integrity panel | **Complete.** A collapsed, read-only DOM panel reports company-record totals, assigned/unassigned members, membership-slot issues and valid/vacant/invalid leader references. It reads no coordinates or tactical state. |
+| 6E — Browser/performance validation | **Manual playtest pending.** Automated browser coverage exercises panel toggling and refresh after start/reset/clear. Manual gameplay review and render/frame-time/memory observations remain for the playtest phase. |
+| 6F — Final consistency review | **Documentation pass complete.** Source ownership, tests, roadmap and scope notes have been reconciled. Exact-head CI remains the final code-quality check. |
 
 
-No Stage 6 substage changes simulation policy, member movement, target selection or combat behaviour.
+No Stage 6 substage changes simulation policy, member movement, target selection or combat behaviour. The aggregate integrity panel is read-only and reports data consistency only; the standalone debug module remains intentionally disconnected.
