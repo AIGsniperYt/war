@@ -91,7 +91,7 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Playwright Chromium browser tests passed on head `73cee07`.
 - [x] All three CI jobs passed on head `73cee07` in [run #52996460729](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52996460729).
 - [x] Reviewed the 40-file PR changed-path list: changes map to the audited simulation refactor, company/sector modules and tests, app wiring, CI formatting capture and documentation. No unrelated path additions were identified. A full source-wide dead-export inventory is not claimed.
-- [x] Reconciled README, BUILD, docs/todo.md, PHASE2_CHECKLIST.md, architecture audit, sector design/checklist, changelog and simulation pipeline comments. PR #6 title/body are the final remaining Batch 5 metadata update.
+- [x] Reconciled README, BUILD, docs/todo.md, PHASE2_CHECKLIST.md, architecture audit, sector design/checklist, changelog and simulation pipeline comments. PR #6 title/body updated to describe Phases 5A–5D, Batch 3/4 evidence, deferred work and final CI verification.
 
 ## H. Completion criteria
 
