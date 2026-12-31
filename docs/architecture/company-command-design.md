@@ -177,7 +177,7 @@ The four-mode redesign must preserve this layering. Company commands must not wr
 | `src/sim/companyCommands.js` | Leader validation, normal perception, visible-enemy aggregation, command choice and timer | Replace fixed intellect-to-command mapping with a deterministic four-mode decision policy, hysteresis and defined no-observation handling. |
 | `src/sim/perception.js` | Shared range and field-of-view rule | Preserve as the only company observation rule; add tests for visibility changes across refresh boundaries. |
 | `src/sim/companies.js` and `src/sim/combat.js` | Leader selection, death and replacement | Ensure replacement leader's intellect is used immediately and old command/observation state cannot leak. |
-| `src/sim/companySectors.js` | Support orders, recovery, patrol and sector state | Resolve shared-objective ownership and define how each command interacts with sector overrides. |
+| `src/sim/companySectors.js` | Support orders, recovery, patrol and sector state | Sector proposal ownership is separated; define how each new command interacts with sector fallback/override policy. |
 | `src/sim/companyMovement.js` | Member steering, temporary sector orders, Flank lanes | Consume all four modes while preserving Charge and Flank as behaviours; test each mode through the existing priority gates. |
 | `src/sim/companyLeadership.js` | Leader station and orientation derived from company objective | Verify Hold, Regroup and Reposition do not create invalid stations or misleading facing. |
 | `src/sim/ai.js` | Individual perception, target/action choice and steering priorities | Preserve target, strategic-gradient, close-threat, morale, formation and threat-scoring order. |
@@ -331,8 +331,8 @@ The current `tests/ai/companyCommands.test.js` mixes Stage 4 command-policy chec
 - [x] The absence of a dedicated cohesion/dispersion metric is recorded.
 - [x] The current aggression configuration is distinguished from an implemented live aggression decision input.
 - [x] The Stage 4C unit/integration test split is specified.
-- [ ] The design contracts in section 10 still require explicit resolution before Stage 4B.
-- [ ] Production command logic remains unchanged until the specification is approved.
+- [ ] The remaining 4B policy contracts (cohesion thresholds, aggression behaviour, hysteresis and stale-observation rules) still require explicit resolution.
+- [x] The legacy three-command selector remains unchanged; the separate objective-proposal/resolver plumbing is a partial 4B production change.
 
 
 ## 14. Stage 4B consistency audit — PR #6 checkpoint
