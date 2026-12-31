@@ -148,7 +148,8 @@ function updateTeamCommands(
   flankDirX,
   flankDirY,
   timers,
-  commandLeaders
+  commandLeaders,
+  visibleEnemyCounts
 ) {
   const limit = Math.min(
     companyCount,
@@ -159,7 +160,8 @@ function updateTeamCommands(
     flankDirX.length,
     flankDirY.length,
     timers.length,
-    commandLeaders.length
+    commandLeaders.length,
+    visibleEnemyCounts.length
   );
 
   for (let companyId = 0; companyId < limit; companyId++) {
@@ -181,6 +183,7 @@ function updateTeamCommands(
         commandLeaders,
         companyId
       );
+      visibleEnemyCounts[companyId] = 0;
       continue;
     }
 
@@ -238,6 +241,7 @@ function updateTeamCommands(
       enemyCy,
       nearestEnemy
     );
+    visibleEnemyCounts[companyId] = visibleEnemyCount;
     intents[companyId] = command.intent;
     objectiveX[companyId] = command.objectiveX;
     objectiveY[companyId] = command.objectiveY;
@@ -271,7 +275,8 @@ export function updateCompanyCommands(state, spatial, dt) {
     state.redCompanyFlankDirX,
     state.redCompanyFlankDirY,
     state.redCompanyCommandTimer,
-    state.redCompanyCommandLeader
+    state.redCompanyCommandLeader,
+    state.redCompanyVisibleEnemyCount
   );
   updateTeamCommands(
     state,
@@ -286,6 +291,7 @@ export function updateCompanyCommands(state, spatial, dt) {
     state.blueCompanyFlankDirX,
     state.blueCompanyFlankDirY,
     state.blueCompanyCommandTimer,
-    state.blueCompanyCommandLeader
+    state.blueCompanyCommandLeader,
+    state.blueCompanyVisibleEnemyCount
   );
 }

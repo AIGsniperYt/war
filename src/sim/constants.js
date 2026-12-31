@@ -205,6 +205,27 @@ export const COMPANY_FLANKER_ROUTE_OFFSET = 48; // Offset parallel flank lanes f
 export const COMPANY_STEER_WEIGHT = 0.9; // Additive influence compared with ally cohesion steering
 export const COMPANY_OBJECTIVE_ARRIVAL_RADIUS = 40; // Smoothly taper command steering near its objective
 
+// Sector coordination is a company-level pass, refreshed at the command cadence.
+export const COMPANY_SECTOR_UPDATE_INTERVAL = COMPANY_COMMAND_UPDATE_INTERVAL;
+export const COMPANY_SECTOR_MIN_VISIBLE_ENEMIES = 6;
+export const COMPANY_SECTOR_OUTNUMBERED_RATIO = 0.4;
+export const COMPANY_SECTOR_ENGAGED_RATIO = 0.25;
+export const COMPANY_SECTOR_DONOR_ENGAGED_RATIO = 0.45;
+export const COMPANY_SECTOR_LOW_MORALE = 0.65;
+export const COMPANY_SECTOR_DONOR_MIN_MORALE = 0.65;
+export const COMPANY_SECTOR_PROGRESS_EPSILON = 2;
+export const COMPANY_SECTOR_RETREAT_DISTANCE = 10;
+export const COMPANY_SECTOR_STAGNANT_INTERVALS = 3;
+export const COMPANY_SECTOR_STABLE_INTERVALS_TO_RECALL = 3;
+export const COMPANY_SECTOR_MAX_SUPPORT_TROOPS = 20;
+export const COMPANY_SECTOR_MIN_DETACHMENT_SIZE = 5;
+export const COMPANY_SECTOR_DONOR_MIN_REMAINING = 10;
+export const COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO = 0.5;
+export const COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER = 1.5;
+export const COMPANY_SECTOR_STEER_WEIGHT = 0.45;
+export const COMPANY_SECTOR_SUPPORT_STEER_WEIGHT = 0.9;
+export const COMPANY_SECTOR_BOUNDARY_MARGIN = 10;
+
 // Leader behavior
 export const LEADER_DEATH_MORALE_HIT = 0.15; // Morale hit on leader death
 export const LEADER_OFFSET_DIST = 20; // Distance behind vanguard

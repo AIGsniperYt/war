@@ -17,8 +17,9 @@
  * TICK PIPELINE (per fixed step):
  * 1. spatial.rebuild()           - O(N) spatial hash rebuild
  * 2. updateCompanyCommands()      - One due decision per company
- * 3. updateCompanyLeaderAnchors() - Refresh behind-vanguard leader stations
- * 4. updateAI()                  - Perception, targeting, actions, steering
+ * 3. updateCompanySectorCoordination() - Assess sector needs and reinforce safely
+ * 4. updateCompanyLeaderAnchors() - Refresh behind-vanguard leader stations
+ * 5. updateAI()                  - Perception, targeting, actions, steering
  * 4. updateCombat()              - Action state machine, damage, knockback
  * 5. updatePhysics()             - Velocity integration, soft collision
  * 6. decayStrategicGrids()       - Exponential decay + capture/casualty accumulation
@@ -53,6 +54,7 @@ import { WorldState } from './state.js';
 import { updateAI, assignFormations } from './ai.js';
 import { updateCompanyCommands } from './companyCommands.js';
 import { updateCompanyLeaderAnchors } from './companyLeadership.js';
+import { updateCompanySectorCoordination } from './companySectors.js';
 import { updateCombat } from './combat.js';
 import { updatePhysics } from './physics.js';
 import { worldToGridIndex } from './grid.js';
@@ -190,6 +192,7 @@ export class Simulation {
 
     // 2. Company decisions run once per company, before member-level decisions.
     updateCompanyCommands(s, this.spatial, dt);
+    updateCompanySectorCoordination(s, dt);
     updateCompanyLeaderAnchors(s);
 
     // 3-5. Individual soldier AI consumes company commands and leader stations.

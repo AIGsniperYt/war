@@ -175,6 +175,44 @@ export class WorldState {
     this.blueCompanySectorCenterY = new Float32Array(this.maxCompaniesPerTeam);
     this.redCompanySectorAssignedCount = new Uint16Array(this.maxCompaniesPerTeam);
     this.blueCompanySectorAssignedCount = new Uint16Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorLiveCenterX = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorLiveCenterX = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorLiveCenterY = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorLiveCenterY = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorLastDepth = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorLastDepth = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorDepthValid = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorDepthValid = new Uint8Array(this.maxCompaniesPerTeam);
+    this.redCompanyVisibleEnemyCount = new Uint16Array(this.maxCompaniesPerTeam);
+    this.blueCompanyVisibleEnemyCount = new Uint16Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorAliveCount = new Uint16Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorAliveCount = new Uint16Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorEngagedCount = new Uint16Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorEngagedCount = new Uint16Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorAverageMorale = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorAverageMorale = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorNeed = new Uint16Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorNeed = new Uint16Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorRetreating = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorRetreating = new Uint8Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorStagnantTicks = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorStagnantTicks = new Uint8Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorStableTicks = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorStableTicks = new Uint8Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorAbandoned = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorAbandoned = new Uint8Array(this.maxCompaniesPerTeam);
+    this.redCompanySectorExpanded = new Uint8Array(this.maxCompaniesPerTeam);
+    this.blueCompanySectorExpanded = new Uint8Array(this.maxCompaniesPerTeam);
+    const subunitsPerCompany = Math.ceil(COMPANY_SIZE / COMPANY_SUBUNIT_SIZE);
+    this.redCompanySubunitSupportSector = new Int16Array(
+      this.maxCompaniesPerTeam * subunitsPerCompany
+    );
+    this.blueCompanySubunitSupportSector = new Int16Array(
+      this.maxCompaniesPerTeam * subunitsPerCompany
+    );
+    this.redCompanySubunitSupportSector.fill(-1);
+    this.blueCompanySubunitSupportSector.fill(-1);
+    this.companySectorCoordinationTimer = 0;
 
     this.redCompanyLeader = new Int32Array(this.maxCompaniesPerTeam);
     this.blueCompanyLeader = new Int32Array(this.maxCompaniesPerTeam);
@@ -437,6 +475,37 @@ export class WorldState {
     this.blueCompanySectorCenterY.fill(0);
     this.redCompanySectorAssignedCount.fill(0);
     this.blueCompanySectorAssignedCount.fill(0);
+    this.redCompanySectorLiveCenterX.fill(0);
+    this.blueCompanySectorLiveCenterX.fill(0);
+    this.redCompanySectorLiveCenterY.fill(0);
+    this.blueCompanySectorLiveCenterY.fill(0);
+    this.redCompanySectorLastDepth.fill(0);
+    this.blueCompanySectorLastDepth.fill(0);
+    this.redCompanySectorDepthValid.fill(0);
+    this.blueCompanySectorDepthValid.fill(0);
+    this.redCompanyVisibleEnemyCount.fill(0);
+    this.blueCompanyVisibleEnemyCount.fill(0);
+    this.redCompanySectorAliveCount.fill(0);
+    this.blueCompanySectorAliveCount.fill(0);
+    this.redCompanySectorEngagedCount.fill(0);
+    this.blueCompanySectorEngagedCount.fill(0);
+    this.redCompanySectorAverageMorale.fill(0);
+    this.blueCompanySectorAverageMorale.fill(0);
+    this.redCompanySectorNeed.fill(0);
+    this.blueCompanySectorNeed.fill(0);
+    this.redCompanySectorRetreating.fill(0);
+    this.blueCompanySectorRetreating.fill(0);
+    this.redCompanySectorStagnantTicks.fill(0);
+    this.blueCompanySectorStagnantTicks.fill(0);
+    this.redCompanySectorStableTicks.fill(0);
+    this.blueCompanySectorStableTicks.fill(0);
+    this.redCompanySectorAbandoned.fill(0);
+    this.blueCompanySectorAbandoned.fill(0);
+    this.redCompanySectorExpanded.fill(0);
+    this.blueCompanySectorExpanded.fill(0);
+    this.redCompanySubunitSupportSector.fill(-1);
+    this.blueCompanySubunitSupportSector.fill(-1);
+    this.companySectorCoordinationTimer = 0;
     this.redCompanyLeader.fill(-1);
     this.blueCompanyLeader.fill(-1);
     this.redCompanyCommandIntent.fill(COMPANY_COMMAND_NONE);
@@ -482,14 +551,15 @@ export class WorldState {
    * Deterministically assign every living soldier to a team-local company of
    * at most COMPANY_SIZE members and select one leading-edge member per company.
    *
-   * Membership order is stable for an identical deployment: members are
-   * ordered by squared distance to the opposing team's centroid, then by
-   * soldier index. If the opposing team is empty, the team's default forward
-   * direction (red +X, blue -X) provides a deterministic fallback.
+   * Membership is grouped into contiguous lateral battlefield sectors using
+   * a canonical team-local axis derived from deployment geometry. When the
+   * perpendicular spread is degenerate, the deployment's principal spread
+   * axis provides a deterministic fallback.
    *
-   * The leader is the member with the greatest projection from the company
-   * centroid toward the opposing centroid. Equal projections use the lower
-   * soldier index as a stable tie-breaker.
+   * Members inside each company are ordered front-to-back, so the first stable
+   * slots remain a leading cohort for commander positioning. Sector ownership,
+   * company IDs and member slots are fixed for the battle; casualties do not
+   * compact or reshuffle them.
    *
    * Intellect is stored per soldier and generated without random values. Later
    * command-AI code should read the designated leader's intellect directly.
@@ -651,6 +721,7 @@ export class WorldState {
 
         let companyCx = 0;
         let companyCy = 0;
+        let companyDepth = 0;
         let leaderId = members[0];
         let leadingProjection = -Infinity;
         for (let slot = 0; slot < members.length; slot++) {
@@ -660,6 +731,7 @@ export class WorldState {
           this.intellect[soldierId] = deterministicIntellect(companyCount, slot);
           companyCx += this.x[soldierId];
           companyCy += this.y[soldierId];
+          companyDepth += forwardProjection[soldierId];
           const projection = forwardProjection[soldierId];
           if (
             projection > leadingProjection ||
@@ -674,6 +746,26 @@ export class WorldState {
         companyCy /= members.length;
         sectorCenterX[companyCount] = companyCx;
         sectorCenterY[companyCount] = companyCy;
+        const lastDepth =
+          team === TEAM_RED
+            ? this.redCompanySectorLastDepth
+            : this.blueCompanySectorLastDepth;
+        const depthValid =
+          team === TEAM_RED
+            ? this.redCompanySectorDepthValid
+            : this.blueCompanySectorDepthValid;
+        const liveCenterX =
+          team === TEAM_RED
+            ? this.redCompanySectorLiveCenterX
+            : this.blueCompanySectorLiveCenterX;
+        const liveCenterY =
+          team === TEAM_RED
+            ? this.redCompanySectorLiveCenterY
+            : this.blueCompanySectorLiveCenterY;
+        lastDepth[companyCount] = companyDepth / members.length;
+        depthValid[companyCount] = 1;
+        liveCenterX[companyCount] = companyCx;
+        liveCenterY[companyCount] = companyCy;
         assignedCount[companyCount] = members.length;
         companyMin[companyCount] = lateralProjection[ids[start]];
         companyMax[companyCount] = lateralProjection[ids[start + members.length - 1]];

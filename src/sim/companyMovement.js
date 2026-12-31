@@ -19,6 +19,19 @@ import {
   COMPANY_STEER_WEIGHT,
   COMPANY_OBJECTIVE_ARRIVAL_RADIUS,
 } from './constants.js';
+import {
+  resolveCompanySectorOrder,
+  applyCompanySectorSteer,
+} from './companySectors.js';
+
+const _sectorOrder = {
+  valid: false,
+  companyId: -1,
+  sectorId: -1,
+  status: -1,
+  isReserve: false,
+};
+const _sectorSteering = { steerX: 0, steerY: 0 };
 
 /**
  * Add the active company's objective as a steering influence for one member.
@@ -55,6 +68,21 @@ export function applyCompanySteer(
   const companyId = state.companyId[soldier];
   const companyCount = isRed ? state.redCompanyCount : state.blueCompanyCount;
   if (companyId < 0 || companyId >= companyCount) return out;
+
+  const sectorOrder = resolveCompanySectorOrder(state, soldier, _sectorOrder);
+  if (sectorOrder.valid && (sectorOrder.status >= 0 || sectorOrder.status === -2 || sectorOrder.isReserve)) {
+    const sectorSteering = applyCompanySectorSteer(
+      state,
+      soldier,
+      sectorOrder,
+      steerX,
+      steerY,
+      _sectorSteering
+    );
+    out.steerX = sectorSteering.steerX;
+    out.steerY = sectorSteering.steerY;
+    return out;
+  }
 
   const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
   const intent = intents[companyId];
@@ -102,5 +130,17 @@ export function applyCompanySteer(
   const weight = (COMPANY_STEER_WEIGHT * arrivalScale) / distance;
   out.steerX += dx * weight;
   out.steerY += dy * weight;
+  if (sectorOrder.valid) {
+    const sectorSteering = applyCompanySectorSteer(
+      state,
+      soldier,
+      sectorOrder,
+      out.steerX,
+      out.steerY,
+      _sectorSteering
+    );
+    out.steerX = sectorSteering.steerX;
+    out.steerY = sectorSteering.steerY;
+  }
   return out;
 }

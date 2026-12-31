@@ -1,0 +1,575 @@
+/**
+ * Deterministic company-sector lifecycle and reinforcement coordination.
+ *
+ * Sector geometry is established once during company assignment. This module
+ * evaluates sector pressure at the command cadence, validates donor security,
+ * assigns stable company-slot cohorts as temporary detachments, and returns
+ * them when support is no longer required.
+ *
+ * Company membership and formation membership are deliberately independent:
+ * reinforcement cohorts are derived from stable company slots, never from
+ * formationId.
+ *
+ * @module sim/companySectors
+ */
+import {
+  TEAM_RED,
+  TEAM_BLUE,
+  COMPANY_SIZE,
+  COMPANY_SUBUNIT_SIZE,
+  COMPANY_SECTOR_UPDATE_INTERVAL,
+  COMPANY_SECTOR_MIN_VISIBLE_ENEMIES,
+  COMPANY_SECTOR_OUTNUMBERED_RATIO,
+  COMPANY_SECTOR_ENGAGED_RATIO,
+  COMPANY_SECTOR_DONOR_ENGAGED_RATIO,
+  COMPANY_SECTOR_LOW_MORALE,
+  COMPANY_SECTOR_DONOR_MIN_MORALE,
+  COMPANY_SECTOR_PROGRESS_EPSILON,
+  COMPANY_SECTOR_RETREAT_DISTANCE,
+  COMPANY_SECTOR_STAGNANT_INTERVALS,
+  COMPANY_SECTOR_STABLE_INTERVALS_TO_RECALL,
+  COMPANY_SECTOR_MAX_SUPPORT_TROOPS,
+  COMPANY_SECTOR_MIN_DETACHMENT_SIZE,
+  COMPANY_SECTOR_DONOR_MIN_REMAINING,
+  COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO,
+  COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER,
+  COMPANY_SECTOR_STEER_WEIGHT,
+  COMPANY_SECTOR_SUPPORT_STEER_WEIGHT,
+  COMPANY_SECTOR_BOUNDARY_MARGIN,
+} from './constants.js';
+
+const SUBUNITS_PER_COMPANY = Math.ceil(COMPANY_SIZE / COMPANY_SUBUNIT_SIZE);
+let _companyAlive = new Uint16Array(0);
+let _companyEngaged = new Uint16Array(0);
+let _companyMorale = new Float64Array(0);
+let _companyDepth = new Float64Array(0);
+let _companyX = new Float64Array(0);
+let _companyY = new Float64Array(0);
+let _subunitAlive = new Uint16Array(0);
+let _subunitLateral = new Float64Array(0);
+let _incoming = new Uint16Array(0);
+let _committed = new Uint16Array(0);
+let _requestIds = [];
+
+function ensureScratch(maxCompanies) {
+  const companyCapacity = maxCompanies * 2;
+  const subunitCapacity = companyCapacity * SUBUNITS_PER_COMPANY;
+  if (_companyAlive.length >= companyCapacity && _subunitAlive.length >= subunitCapacity) {
+    return;
+  }
+  _companyAlive = new Uint16Array(companyCapacity);
+  _companyEngaged = new Uint16Array(companyCapacity);
+  _companyMorale = new Float64Array(companyCapacity);
+  _companyDepth = new Float64Array(companyCapacity);
+  _companyX = new Float64Array(companyCapacity);
+  _companyY = new Float64Array(companyCapacity);
+  _subunitAlive = new Uint16Array(subunitCapacity);
+  _subunitLateral = new Float64Array(subunitCapacity);
+  _incoming = new Uint16Array(companyCapacity);
+  _committed = new Uint16Array(companyCapacity);
+  _requestIds = new Array(maxCompanies);
+}
+
+function teamData(state, team) {
+  const red = team === TEAM_RED;
+  return {
+    team,
+    count: red ? state.redCompanyCount : state.blueCompanyCount,
+    leaders: red ? state.redCompanyLeader : state.blueCompanyLeader,
+    visible: red ? state.redCompanyVisibleEnemyCount : state.blueCompanyVisibleEnemyCount,
+    assigned: red ? state.redCompanySectorAssignedCount : state.blueCompanySectorAssignedCount,
+    min: red ? state.redCompanySectorMin : state.blueCompanySectorMin,
+    max: red ? state.redCompanySectorMax : state.blueCompanySectorMax,
+    centerX: red ? state.redCompanySectorCenterX : state.blueCompanySectorCenterX,
+    centerY: red ? state.redCompanySectorCenterY : state.blueCompanySectorCenterY,
+    liveX: red ? state.redCompanySectorLiveCenterX : state.blueCompanySectorLiveCenterX,
+    liveY: red ? state.redCompanySectorLiveCenterY : state.blueCompanySectorLiveCenterY,
+    lastDepth: red ? state.redCompanySectorLastDepth : state.blueCompanySectorLastDepth,
+    depthValid: red ? state.redCompanySectorDepthValid : state.blueCompanySectorDepthValid,
+    alive: red ? state.redCompanySectorAliveCount : state.blueCompanySectorAliveCount,
+    engaged: red ? state.redCompanySectorEngagedCount : state.blueCompanySectorEngagedCount,
+    averageMorale: red ? state.redCompanySectorAverageMorale : state.blueCompanySectorAverageMorale,
+    need: red ? state.redCompanySectorNeed : state.blueCompanySectorNeed,
+    retreating: red ? state.redCompanySectorRetreating : state.blueCompanySectorRetreating,
+    stagnant: red ? state.redCompanySectorStagnantTicks : state.blueCompanySectorStagnantTicks,
+    stable: red ? state.redCompanySectorStableTicks : state.blueCompanySectorStableTicks,
+    abandoned: red ? state.redCompanySectorAbandoned : state.blueCompanySectorAbandoned,
+    expanded: red ? state.redCompanySectorExpanded : state.blueCompanySectorExpanded,
+    subunitOrders: red
+      ? state.redCompanySubunitSupportSector
+      : state.blueCompanySubunitSupportSector,
+  };
+}
+
+function companyKey(team, companyId, maxCompanies) {
+  return team * maxCompanies + companyId;
+}
+
+function subunitKey(companyIndex, companyId, subunitId) {
+  return companyIndex * SUBUNITS_PER_COMPANY + companyId * SUBUNITS_PER_COMPANY + subunitId;
+}
+
+function reserveStartFor(assignedCount) {
+  const subunitCount = Math.ceil(assignedCount / COMPANY_SUBUNIT_SIZE);
+  if (subunitCount <= 1) return subunitCount;
+  const reserveCount = Math.max(1, Math.floor(subunitCount * 0.2));
+  return subunitCount - reserveCount;
+}
+
+function updateTeamMeasurements(state, data, maxCompanies) {
+  const teamOffset = data.team * maxCompanies;
+  const subunitOffset = teamOffset * SUBUNITS_PER_COMPANY;
+  _companyAlive.fill(0, teamOffset, teamOffset + data.count);
+  _companyEngaged.fill(0, teamOffset, teamOffset + data.count);
+  _companyMorale.fill(0, teamOffset, teamOffset + data.count);
+  _companyDepth.fill(0, teamOffset, teamOffset + data.count);
+  _companyX.fill(0, teamOffset, teamOffset + data.count);
+  _companyY.fill(0, teamOffset, teamOffset + data.count);
+  _subunitAlive.fill(0, subunitOffset, subunitOffset + maxCompanies * SUBUNITS_PER_COMPANY);
+  _subunitLateral.fill(0, subunitOffset, subunitOffset + maxCompanies * SUBUNITS_PER_COMPANY);
+
+  const axisX = state.companySectorAxisX[data.team];
+  const axisY = state.companySectorAxisY[data.team];
+  const forwardX = state.companyForwardAxisX[data.team];
+  const forwardY = state.companyForwardAxisY[data.team];
+
+  for (let soldier = 0; soldier < state.count; soldier++) {
+    if (!state.alive[soldier] || state.team[soldier] !== data.team) continue;
+    const companyId = state.companyId[soldier];
+    const slot = state.companySlot[soldier];
+    if (companyId < 0 || companyId >= data.count || slot < 0) continue;
+
+    const cKey = teamOffset + companyId;
+    const depth = state.x[soldier] * forwardX + state.y[soldier] * forwardY;
+    const lateral = state.x[soldier] * axisX + state.y[soldier] * axisY;
+    _companyAlive[cKey]++;
+    _companyMorale[cKey] += state.morale[soldier];
+    _companyDepth[cKey] += depth;
+    _companyX[cKey] += state.x[soldier];
+    _companyY[cKey] += state.y[soldier];
+
+    const target = state.targetId[soldier];
+    if (
+      target >= 0 &&
+      target < state.count &&
+      state.alive[target] &&
+      state.team[target] !== data.team
+    ) {
+      _companyEngaged[cKey]++;
+    }
+
+    const subunitId = Math.floor(slot / COMPANY_SUBUNIT_SIZE);
+    if (subunitId < SUBUNITS_PER_COMPANY) {
+      const sKey = subunitOffset + companyId * SUBUNITS_PER_COMPANY + subunitId;
+      _subunitAlive[sKey]++;
+      _subunitLateral[sKey] += lateral;
+    }
+  }
+
+  for (let companyId = 0; companyId < data.count; companyId++) {
+    const key = teamOffset + companyId;
+    const alive = _companyAlive[key];
+    data.alive[companyId] = alive;
+    data.engaged[companyId] = _companyEngaged[key];
+    if (alive === 0) {
+      data.averageMorale[companyId] = 0;
+      data.retreating[companyId] = 0;
+      data.need[companyId] = 0;
+      continue;
+    }
+
+    const depth = _companyDepth[key] / alive;
+    data.liveX[companyId] = _companyX[key] / alive;
+    data.liveY[companyId] = _companyY[key] / alive;
+    data.averageMorale[companyId] = _companyMorale[key] / alive;
+
+    const deltaDepth = data.depthValid[companyId]
+      ? depth - data.lastDepth[companyId]
+      : 0;
+    data.retreating[companyId] = deltaDepth <= -COMPANY_SECTOR_RETREAT_DISTANCE ? 1 : 0;
+    if (data.visible[companyId] > 0 && deltaDepth < COMPANY_SECTOR_PROGRESS_EPSILON) {
+      data.stagnant[companyId] = Math.min(
+        COMPANY_SECTOR_STAGNANT_INTERVALS,
+        data.stagnant[companyId] + 1
+      );
+    } else if (deltaDepth >= COMPANY_SECTOR_PROGRESS_EPSILON || data.visible[companyId] === 0) {
+      data.stagnant[companyId] = 0;
+    }
+    data.lastDepth[companyId] = depth;
+    data.depthValid[companyId] = 1;
+
+    const visibleEnemies = data.visible[companyId];
+    const engagedRatio = _companyEngaged[key] / alive;
+    const outnumbered = visibleEnemies >= alive * COMPANY_SECTOR_OUTNUMBERED_RATIO;
+    const heavilyEngaged = engagedRatio >= COMPANY_SECTOR_ENGAGED_RATIO;
+    const moraleLow = data.averageMorale[companyId] <= COMPANY_SECTOR_LOW_MORALE;
+    const losingGround =
+      data.retreating[companyId] !== 0 ||
+      data.stagnant[companyId] >= COMPANY_SECTOR_STAGNANT_INTERVALS;
+    const rawNeed =
+      visibleEnemies >= COMPANY_SECTOR_MIN_VISIBLE_ENEMIES &&
+      (outnumbered || heavilyEngaged || moraleLow || losingGround);
+
+    if (rawNeed) {
+      const deficit = Math.max(1, visibleEnemies - Math.floor(alive * 0.6));
+      data.need[companyId] = Math.min(
+        COMPANY_SECTOR_MAX_SUPPORT_TROOPS,
+        Math.max(
+          COMPANY_SUBUNIT_SIZE,
+          Math.ceil(deficit / COMPANY_SUBUNIT_SIZE) * COMPANY_SUBUNIT_SIZE
+        )
+      );
+      data.stable[companyId] = 0;
+    } else if (data.need[companyId] > 0) {
+      data.stable[companyId]++;
+      if (data.stable[companyId] >= COMPANY_SECTOR_STABLE_INTERVALS_TO_RECALL) {
+        data.need[companyId] = 0;
+        data.stable[companyId] = 0;
+      }
+    } else {
+      data.stable[companyId] = 0;
+    }
+  }
+}
+
+function absorbEliminatedSectors(state, data, maxCompanies) {
+  for (let abandonedId = 0; abandonedId < data.count; abandonedId++) {
+    if (
+      data.assigned[abandonedId] === 0 ||
+      data.alive[abandonedId] > 0 ||
+      data.abandoned[abandonedId]
+    ) {
+      continue;
+    }
+
+    let bestOwner = -1;
+    let bestMargin = -Infinity;
+    for (const candidate of [abandonedId - 1, abandonedId + 1]) {
+      if (
+        candidate < 0 ||
+        candidate >= data.count ||
+        data.alive[candidate] === 0 ||
+        data.need[candidate] > 0 ||
+        data.retreating[candidate] ||
+        data.averageMorale[candidate] < COMPANY_SECTOR_DONOR_MIN_MORALE
+      ) {
+        continue;
+      }
+      const margin =
+        data.alive[candidate] -
+        data.visible[candidate] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER -
+        data.assigned[candidate] * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO;
+      if (margin > bestMargin || (margin === bestMargin && candidate < bestOwner)) {
+        bestMargin = margin;
+        bestOwner = candidate;
+      }
+    }
+    if (bestOwner < 0) continue;
+
+    const oldCount = data.assigned[bestOwner];
+    const mergedCount = oldCount + data.assigned[abandonedId];
+    data.centerX[bestOwner] =
+      (data.centerX[bestOwner] * oldCount +
+        data.centerX[abandonedId] * data.assigned[abandonedId]) /
+      mergedCount;
+    data.centerY[bestOwner] =
+      (data.centerY[bestOwner] * oldCount +
+        data.centerY[abandonedId] * data.assigned[abandonedId]) /
+      mergedCount;
+
+    if (abandonedId < bestOwner) {
+      data.min[bestOwner] = data.min[abandonedId];
+    } else {
+      data.max[bestOwner] = data.max[abandonedId];
+    }
+    data.assigned[bestOwner] = mergedCount;
+    data.expanded[bestOwner] = 1;
+    data.abandoned[abandonedId] = 1;
+    data.need[abandonedId] = 0;
+
+    for (let donor = 0; donor < data.count; donor++) {
+      for (let subunit = 0; subunit < SUBUNITS_PER_COMPANY; subunit++) {
+        const orderIndex = donor * SUBUNITS_PER_COMPANY + subunit;
+        if (data.subunitOrders[orderIndex] === abandonedId) {
+          data.subunitOrders[orderIndex] = -2;
+        }
+      }
+    }
+  }
+}
+
+function updateReturnsAndIncoming(state, data, maxCompanies) {
+  const teamOffset = data.team * maxCompanies;
+  const subunitOffset = teamOffset * SUBUNITS_PER_COMPANY;
+  _incoming.fill(0, teamOffset, teamOffset + data.count);
+  _committed.fill(0, teamOffset, teamOffset + data.count);
+
+  for (let companyId = 0; companyId < data.count; companyId++) {
+    for (let subunitId = 0; subunitId < SUBUNITS_PER_COMPANY; subunitId++) {
+      const orderIndex = companyId * SUBUNITS_PER_COMPANY + subunitId;
+      const status = data.subunitOrders[orderIndex];
+      const sKey = subunitOffset + companyId * SUBUNITS_PER_COMPANY + subunitId;
+      const unitCount = _subunitAlive[sKey];
+
+      if (status >= 0) {
+        if (
+          status >= data.count ||
+          data.need[status] === 0 ||
+          data.abandoned[status]
+        ) {
+          data.subunitOrders[orderIndex] = -2;
+        } else {
+          _incoming[teamOffset + status] += unitCount;
+          _committed[teamOffset + companyId] += unitCount;
+        }
+      } else if (status === -2) {
+        _committed[teamOffset + companyId] += unitCount;
+        const homeMin = data.min[companyId];
+        const homeMax = data.max[companyId];
+        const projection = unitCount > 0 ? _subunitLateral[sKey] / unitCount : 0;
+        if (unitCount === 0 || (projection >= homeMin && projection <= homeMax)) {
+          data.subunitOrders[orderIndex] = -1;
+        }
+      }
+    }
+  }
+}
+
+function canDonate(data, donorId, cohortSize, committed) {
+  const alive = data.alive[donorId];
+  if (
+    alive === 0 ||
+    data.need[donorId] > 0 ||
+    data.retreating[donorId] ||
+    data.stagnant[donorId] >= COMPANY_SECTOR_STAGNANT_INTERVALS ||
+    data.averageMorale[donorId] < COMPANY_SECTOR_DONOR_MIN_MORALE ||
+    data.engaged[donorId] / alive >= COMPANY_SECTOR_DONOR_ENGAGED_RATIO
+  ) {
+    return false;
+  }
+
+  const remaining = alive - committed - cohortSize;
+  const required = Math.max(
+    COMPANY_SECTOR_DONOR_MIN_REMAINING,
+    data.assigned[donorId] * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO,
+    data.visible[donorId] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER
+  );
+  // A donor is safe only when its own sector remains adequately staffed after
+  // this cohort leaves; uncommitted headcount alone is never an eligibility test.
+  return remaining >= required;
+}
+
+/**
+ * Resolve a member's sector-level order into a reusable result object.
+ *
+ * @param {WorldState} state
+ * @param {number} soldier
+ * @param {{valid:boolean,companyId:number,sectorId:number,status:number,isReserve:boolean}} [out]
+ */
+export function resolveCompanySectorOrder(
+  state,
+  soldier,
+  out = { valid: false, companyId: -1, sectorId: -1, status: -1, isReserve: false }
+) {
+  out.valid = false;
+  out.companyId = -1;
+  out.sectorId = -1;
+  out.status = -1;
+  out.isReserve = false;
+  if (!state.alive[soldier]) return out;
+
+  const team = state.team[soldier];
+  if (team !== TEAM_RED && team !== TEAM_BLUE) return out;
+  const companyId = state.companyId[soldier];
+  const companyCount = team === TEAM_RED ? state.redCompanyCount : state.blueCompanyCount;
+  const assigned = team === TEAM_RED
+    ? state.redCompanySectorAssignedCount
+    : state.blueCompanySectorAssignedCount;
+  if (companyId < 0 || companyId >= companyCount || assigned[companyId] === 0) return out;
+
+  const slot = state.companySlot[soldier];
+  if (slot < 0) return out;
+  const subunitId = Math.floor(slot / COMPANY_SUBUNIT_SIZE);
+  if (subunitId >= SUBUNITS_PER_COMPANY) return out;
+  const orders = team === TEAM_RED
+    ? state.redCompanySubunitSupportSector
+    : state.blueCompanySubunitSupportSector;
+  const order = orders[companyId * SUBUNITS_PER_COMPANY + subunitId];
+  const subunitCount = Math.ceil(assigned[companyId] / COMPANY_SUBUNIT_SIZE);
+  const reserveStart = reserveStartFor(assigned[companyId]);
+
+  out.valid = true;
+  out.companyId = companyId;
+  out.status = order;
+  out.sectorId = order >= 0 ? order : companyId;
+  out.isReserve = order === -1 && subunitCount > 1 && subunitId >= reserveStart;
+  return out;
+}
+
+/**
+ * Add soft steering toward the assigned support sector and gently keep the
+ * member within that sector's lateral responsibility interval.
+ *
+ * @param {WorldState} state
+ * @param {number} soldier
+ * @param {{valid:boolean,companyId:number,sectorId:number,status:number,isReserve:boolean}} order
+ * @param {number} steerX
+ * @param {number} steerY
+ * @param {{steerX:number,steerY:number}} [out]
+ */
+export function applyCompanySectorSteer(
+  state,
+  soldier,
+  order,
+  steerX,
+  steerY,
+  out = { steerX: 0, steerY: 0 }
+) {
+  out.steerX = steerX;
+  out.steerY = steerY;
+  if (!order.valid) return out;
+
+  const team = state.team[soldier];
+  const red = team === TEAM_RED;
+  const min = red ? state.redCompanySectorMin : state.blueCompanySectorMin;
+  const max = red ? state.redCompanySectorMax : state.blueCompanySectorMax;
+  const centerX = red ? state.redCompanySectorCenterX : state.blueCompanySectorCenterX;
+  const centerY = red ? state.redCompanySectorCenterY : state.blueCompanySectorCenterY;
+  const liveX = red ? state.redCompanySectorLiveCenterX : state.blueCompanySectorLiveCenterX;
+  const liveY = red ? state.redCompanySectorLiveCenterY : state.blueCompanySectorLiveCenterY;
+  const expanded = red ? state.redCompanySectorExpanded : state.blueCompanySectorExpanded;
+  const axisX = state.companySectorAxisX[team];
+  const axisY = state.companySectorAxisY[team];
+  const sectorId = order.sectorId;
+  if (sectorId < 0 || sectorId >= min.length) return out;
+
+  if (order.status >= 0) {
+    const targetX = liveX[sectorId] || centerX[sectorId];
+    const targetY = liveY[sectorId] || centerY[sectorId];
+    const dx = targetX - state.x[soldier];
+    const dy = targetY - state.y[soldier];
+    const distance = Math.hypot(dx, dy);
+    if (distance > 1e-6) {
+      const taper = Math.min(1, distance / 40);
+      const weight = (COMPANY_SECTOR_SUPPORT_STEER_WEIGHT * taper) / distance;
+      out.steerX += dx * weight;
+      out.steerY += dy * weight;
+    }
+  } else if (expanded[sectorId] && !order.isReserve && order.status !== -2) {
+    const dx = centerX[sectorId] - state.x[soldier];
+    const dy = centerY[sectorId] - state.y[soldier];
+    const distance = Math.hypot(dx, dy);
+    if (distance > 1e-6) {
+      const taper = Math.min(1, distance / 80);
+      const weight = (COMPANY_SECTOR_STEER_WEIGHT * 0.5 * taper) / distance;
+      out.steerX += dx * weight;
+      out.steerY += dy * weight;
+    }
+  }
+
+  const projection = state.x[soldier] * axisX + state.y[soldier] * axisY;
+  const lower = min[sectorId];
+  const upper = max[sectorId];
+  const margin = Math.min(COMPANY_SECTOR_BOUNDARY_MARGIN, Math.max(0, (upper - lower) * 0.2));
+  const innerLower = lower + margin;
+  const innerUpper = upper - margin;
+  let correction = 0;
+  if (projection < innerLower) correction = innerLower - projection;
+  else if (projection > innerUpper) correction = innerUpper - projection;
+  if (correction !== 0) {
+    const weight =
+      COMPANY_SECTOR_STEER_WEIGHT *
+      Math.min(1, Math.abs(correction) / COMPANY_SECTOR_BOUNDARY_MARGIN);
+    out.steerX += axisX * Math.sign(correction) * weight;
+    out.steerY += axisY * Math.sign(correction) * weight;
+  }
+  return out;
+}
+
+/**
+ * Reassess sector pressure, donor eligibility, reserve dispatch and return
+ * orders once per coordination interval. This is one O(N) aggregate pass plus
+ * bounded work over team-local companies and their stable ten-slot cohorts.
+ *
+ * @param {WorldState} state
+ * @param {number} dt
+ */
+export function updateCompanySectorCoordination(state, dt) {
+  state.companySectorCoordinationTimer = Math.max(0, state.companySectorCoordinationTimer - dt);
+  if (state.companySectorCoordinationTimer > 0) return;
+  state.companySectorCoordinationTimer = COMPANY_SECTOR_UPDATE_INTERVAL;
+
+  const maxCompanies = state.maxCompaniesPerTeam;
+  ensureScratch(maxCompanies);
+  for (const team of [TEAM_RED, TEAM_BLUE]) {
+    const data = teamData(state, team);
+    if (data.count === 0) continue;
+    updateTeamMeasurements(state, data, maxCompanies);
+    absorbEliminatedSectors(state, data, maxCompanies);
+    updateReturnsAndIncoming(state, data, maxCompanies);
+
+    let requestCount = 0;
+    for (let companyId = 0; companyId < data.count; companyId++) {
+      if (data.need[companyId] > 0 && !data.abandoned[companyId]) {
+        _requestIds[requestCount++] = companyId;
+      }
+    }
+    _requestIds.length = requestCount;
+    _requestIds.sort((a, b) => data.need[b] - data.need[a] || a - b);
+
+    const teamOffset = team * maxCompanies;
+    const subunitOffset = teamOffset * SUBUNITS_PER_COMPANY;
+    for (const requestId of _requestIds) {
+      while (_incoming[teamOffset + requestId] < data.need[requestId]) {
+        let bestDonor = -1;
+        let bestSubunit = -1;
+        let bestMargin = -Infinity;
+        let bestSize = 0;
+
+        for (const donorId of [requestId - 1, requestId + 1]) {
+          if (donorId < 0 || donorId >= data.count) continue;
+          const donorAlive = data.alive[donorId];
+          if (donorAlive === 0 || data.need[donorId] > 0 || data.abandoned[donorId]) {
+            continue;
+          }
+
+          const reserveStart = reserveStartFor(data.assigned[donorId]);
+          const donorKey = teamOffset + donorId;
+          for (let subunitId = reserveStart; subunitId < SUBUNITS_PER_COMPANY; subunitId++) {
+            const orderIndex = donorId * SUBUNITS_PER_COMPANY + subunitId;
+            if (data.subunitOrders[orderIndex] !== -1) continue;
+            const sKey = subunitOffset + donorId * SUBUNITS_PER_COMPANY + subunitId;
+            const cohortSize = _subunitAlive[sKey];
+            if (cohortSize < COMPANY_SECTOR_MIN_DETACHMENT_SIZE) continue;
+            if (!canDonate(data, donorId, cohortSize, _committed[donorKey])) continue;
+
+            const remaining = donorAlive - _committed[donorKey] - cohortSize;
+            const required = Math.max(
+              COMPANY_SECTOR_DONOR_MIN_REMAINING,
+              data.assigned[donorId] * COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO,
+              data.visible[donorId] * COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER
+            );
+            const margin = remaining - required;
+            if (
+              margin > bestMargin ||
+              (margin === bestMargin &&
+                (bestDonor < 0 || donorId < bestDonor ||
+                  (donorId === bestDonor && subunitId < bestSubunit)))
+            ) {
+              bestDonor = donorId;
+              bestSubunit = subunitId;
+              bestMargin = margin;
+              bestSize = cohortSize;
+            }
+          }
+        }
+
+        if (bestDonor < 0) break;
+        const orderIndex = bestDonor * SUBUNITS_PER_COMPANY + bestSubunit;
+        data.subunitOrders[orderIndex] = requestId;
+        _incoming[teamOffset + requestId] += bestSize;
+        _committed[teamOffset + bestDonor] += bestSize;
+      }
+    }
+  }
+}
