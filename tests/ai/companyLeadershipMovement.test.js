@@ -62,6 +62,9 @@ test('Phase 5B: leader station is 20 units behind the live first-ten-slot vangua
   assert.ok(Math.abs(Math.hypot(offsetX, offsetY) - LEADER_OFFSET_DIST) < 1e-4);
   assert.ok(offsetX > 0, 'red commander station should be behind the eastward vanguard');
   assert.equal(state.redCompanyLeader[0], leader);
+  assert.equal(state.companyLeaderStationValid[leader], 1);
+  assert.equal(state.companyLeaderStationX[leader], state.redCompanyLeaderAnchorX[0]);
+  assert.equal(state.companyLeaderStationY[leader], state.redCompanyLeaderAnchorY[0]);
 });
 
 test('Phase 5B: only the current company leader receives the behind-vanguard station', () => {
@@ -71,6 +74,7 @@ test('Phase 5B: only the current company leader receives the behind-vanguard sta
   assert.equal(commander.isLeader, true);
   assert.ok(commander.anchorDistance > 0);
   assert.equal(member.isLeader, false);
+  assert.equal(state.companyLeaderStationValid[redIds.find(id => id !== leader)], 0);
   assert.equal(member.steerX, 0);
   assert.equal(member.steerY, 0);
 });
