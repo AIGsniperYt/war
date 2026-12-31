@@ -336,9 +336,7 @@ test('target-free members follow sector patrol waypoints when no command is acti
   const companyId = 1;
   const soldier = Array.from({ length: state.count }, (_, index) => index).find(
     index =>
-      state.alive[index] &&
-      state.team[index] === TEAM_RED &&
-      state.companyId[index] === companyId
+      state.alive[index] && state.team[index] === TEAM_RED && state.companyId[index] === companyId
   );
   assert.notEqual(soldier, undefined);
 
