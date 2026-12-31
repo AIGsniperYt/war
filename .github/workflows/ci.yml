@@ -30,6 +30,11 @@ jobs:
       - name: Run benchmarks
         run: npm run bench:headless
 
+      - name: Temporary formatter diagnostic
+        run: |
+          npx prettier --write src/sim/companyCommands.js tests/ai/companyObjective.test.js
+          git --no-pager diff -- src/sim/companyCommands.js tests/ai/companyObjective.test.js
+
       - name: Check formatting (JavaScript, TypeScript tests, and CSS)
         run: npm run format:check
 
