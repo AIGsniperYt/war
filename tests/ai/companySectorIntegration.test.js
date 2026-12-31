@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { WorldState } from '../../src/sim/state.js';
 import { updateCompanySectorCoordination } from '../../src/sim/companySectors.js';
 import { reassignCompanyLeader } from '../../src/sim/companies.js';
-import { TEAM_RED, TEAM_BLUE, COMPANY_SIZE, COMPANY_SUBUNIT_SIZE } from '../../src/sim/constants.js';
+import {
+  TEAM_RED,
+  TEAM_BLUE,
+  COMPANY_SIZE,
+  COMPANY_SUBUNIT_SIZE,
+} from '../../src/sim/constants.js';
 
 const SUBUNITS_PER_COMPANY = Math.ceil(COMPANY_SIZE / COMPANY_SUBUNIT_SIZE);
 
@@ -66,7 +71,9 @@ function activeOrdersFor(state, destinationId) {
   const active = [];
   for (let companyId = 0; companyId < state.redCompanyCount; companyId++) {
     for (let subunitId = 0; subunitId < SUBUNITS_PER_COMPANY; subunitId++) {
-      if (state.redCompanySubunitSupportSector[orderIndex(companyId, subunitId)] === destinationId) {
+      if (
+        state.redCompanySubunitSupportSector[orderIndex(companyId, subunitId)] === destinationId
+      ) {
         active.push({ companyId, subunitId });
       }
     }
@@ -202,7 +209,9 @@ test('one request can be filled by two distinct adjacent donors', () => {
   assert.equal(state.redCompanySubunitSupportSector[orderIndex(1, 8)], 2);
   assert.equal(state.redCompanySubunitSupportSector[orderIndex(3, 8)], 2);
   assert.deepEqual(
-    activeOrdersFor(state, 2).map(order => order.companyId).sort((a, b) => a - b),
+    activeOrdersFor(state, 2)
+      .map(order => order.companyId)
+      .sort((a, b) => a - b),
     [1, 3]
   );
 });

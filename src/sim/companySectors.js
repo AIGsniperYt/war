@@ -423,11 +423,7 @@ function trimExcessIncoming(data, maxCompanies) {
     // Keep the closest/lowest-ID donor commitment where possible. Return
     // higher-ID adjacent donors first, and later cohorts before earlier ones.
     for (let donorId = data.count - 1; donorId >= 0 && excess > 0; donorId--) {
-      for (
-        let subunitId = SUBUNITS_PER_COMPANY - 1;
-        subunitId >= 0 && excess > 0;
-        subunitId--
-      ) {
+      for (let subunitId = SUBUNITS_PER_COMPANY - 1; subunitId >= 0 && excess > 0; subunitId--) {
         const orderIndex = donorId * SUBUNITS_PER_COMPANY + subunitId;
         if (data.subunitOrders[orderIndex] !== targetId) continue;
 
@@ -443,7 +439,6 @@ function trimExcessIncoming(data, maxCompanies) {
     }
   }
 }
-
 
 /**
  * Return the team's central active company as its abstract network anchor.
@@ -583,11 +578,7 @@ function updateIsolationRecoveryObjectives(state, data, anchor) {
   if (!Number.isFinite(targetX) || !Number.isFinite(targetY)) return;
 
   for (let companyId = 0; companyId < data.count; companyId++) {
-    if (
-      !data.isolated[companyId] ||
-      data.alive[companyId] === 0 ||
-      data.visible[companyId] > 0
-    ) {
+    if (!data.isolated[companyId] || data.alive[companyId] === 0 || data.visible[companyId] > 0) {
       continue;
     }
     objectiveX[companyId] = targetX;
