@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stages 0–4 and Phases 5A–5B are implemented on this branch. Phase 5B verification passed on the final restored-workflow run [#52961979225](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52961979225), attempt 2: 198 Node tests, blocking typecheck, lint, formatting, benchmarks and browser tests. Original benchmark thresholds and the repository CI workflow are unchanged.  
+**Status:** Stages 0–4 and Phases 5A–5C are implemented on this branch. Phase 5C code verification is pending on the final updated commit; the last verified baseline was Phase 5B, with 198 Node tests, blocking typecheck, lint, formatting, benchmarks and browser tests. Original benchmark thresholds and the repository CI workflow remain unchanged.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -504,6 +504,21 @@ flowchart TD
 
 **Regression coverage:** `tests/ai/companyLeadershipMovement.test.js` verifies independent first-rank centroid geometry, the 20-unit offset, red/blue mirrored stations, commander movement despite a distant personal target, tactical action retention, independent formation leadership, leader replacement, single-formation fallback, lifecycle clearing and deterministic results.
 
+### Phase 5C — Deterministic skirmisher flank routes
+
+**Objective:** give a deterministic subset of Skirmishers a perpendicular route when their company holds a Flank command, without redirecting Infantry/Heavy members or overriding individual targets.
+
+**Trace findings and implementation decisions:**
+
+- Every soldier retains a stable team-local `companySlot` for the battle. `ARCHETYPE_SKIRMISHER` already uses `formationRole: 'skirmish'`, and `formationBias()` explicitly exempts it; no formation reassignment or extra per-soldier role state is needed.
+- One in four company slots is route-eligible (`slot % 4 === 2`). Only eligible Skirmishers use the alternate route, and only while the current intent is `COMPANY_COMMAND_FLANK`. Other Skirmishers follow the ordinary company objective; Infantry and Heavy are unchanged.
+- The command pass stores the unit perpendicular flank direction alongside the existing objective. This is calculated from the leader's visible-enemy centroid and deterministic company/team flank side. It remains fixed between the 0.5-second command decisions, preventing route orientation from rotating with individual soldiers.
+- Selected slots alternate between two parallel route lanes using `floor(companySlot / 4) % 2`. The waypoint is offset 48 world units along the stored flank direction from the main company objective. The route remains deterministic and team-local.
+- Route steering reuses `applyCompanySteer()` and its existing 40-unit taper. It is only reached for target-free members when the existing priority gate allows company steering; valid individual targets, populated strategic gradients and close-enemy repulsion therefore retain priority. Morale, the formation pipeline (Skirmishers remain exempt), and final 16-direction threat scoring remain active.
+- No per-soldier arrays, spatial queries, random values or extra simulation pass are introduced. The two per-company flank direction arrays are reset with the rest of company command state.
+
+**Regression coverage:** `tests/ai/companyCommands.test.js` covers selected versus unselected Skirmisher slots, Infantry exclusion, alternating lanes, red/blue team-local mirroring, non-Flank commands, normalized stored flank direction and reset lifecycle. Existing company-command and movement tests continue to exercise target priority and steering order.
+
 ## 8. Quality gate for every later stage
 
 A feature is not complete merely because code compiles or a test passes. Each stage must include:
@@ -534,4 +549,4 @@ These items remain separate from the completed Stage 0–4 implementation and sh
 
 **Stage 1C is implemented and verified on this same PR.** The complete CI suite passed on commit `8cd2640dcd687731b523e86b59b86213830351ef`: source typecheck, lint, full Node tests, headless benchmarks, formatting, and browser tests.
 
-**Stages 1–3, Phase 4, Phase 5A and Phase 5B are complete on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns living soldiers to deterministic team-local companies of up to 100 and assigns intellect. Stage 3 maintains company leadership through deaths and safe deployment edits. Phase 4 records deterministic Charge, Advance and Flank orders from leader intellect and visible enemies. Phase 5A applies those objectives to target-free members while preserving individual target priority, formation bias and threat scoring. Phases 5C–5D (skirmisher flank routes and company-sector coordination), enhanced commander perception and leader visualisation remain future work.
+**Stages 1–3, Phase 4 and Phases 5A–5C are complete on this PR.** Stage 1 establishes coordinate mapping, formation correctness, movement fallback and lifecycle hardening. Stage 2 assigns living soldiers to deterministic team-local companies of up to 100 and assigns intellect. Stage 3 maintains company leadership through deaths and safe deployment edits. Phase 4 records deterministic Charge, Advance and Flank orders from leader intellect and visible enemies. Phase 5A applies those objectives to target-free members while preserving individual target priority, formation bias and threat scoring. Phase 5B positions commanders behind an independent vanguard while keeping the two leadership layers separate. Phase 5C adds deterministic perpendicular route lanes for selected Skirmishers during Flank commands. Phase 5D (company-sector coordination), enhanced commander perception and leader visualisation remain future work.
