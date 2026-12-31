@@ -331,12 +331,8 @@ export function updateCompanyLeaderAnchors(state) {
 
     const key = (team === TEAM_BLUE ? maxCompanies : 0) + companyId;
     const leaderFormationId = _leaderFormationId[key];
-    const companyLeaders =
-      team === TEAM_RED ? state.redCompanyLeader : state.blueCompanyLeader;
-    if (
-      leaderFormationId === -2 ||
-      i === companyLeaders[companyId]
-    ) {
+    const companyLeaders = team === TEAM_RED ? state.redCompanyLeader : state.blueCompanyLeader;
+    if (leaderFormationId === -2 || i === companyLeaders[companyId]) {
       continue;
     }
     if (leaderFormationId >= 0 && state.formationId[i] === leaderFormationId) continue;
