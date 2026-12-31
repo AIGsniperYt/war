@@ -286,11 +286,19 @@ function assertFiniteSectorSteeringAndPatrol(state, team) {
   }
 }
 
-function assertAllSectorInvariants(state) {
+function assertAllSectorInvariants(state, context) {
   for (const team of [TEAM_RED, TEAM_BLUE]) {
-    assertOwnershipAndCoverage(state, team);
-    assertReinforcementOrders(state, team);
-    assertFiniteSectorSteeringAndPatrol(state, team);
+    try {
+      assertOwnershipAndCoverage(state, team);
+      assertReinforcementOrders(state, team);
+      assertFiniteSectorSteeringAndPatrol(state, team);
+    } catch (error) {
+      console.error(
+        '[company-sector property invariant failure]',
+        JSON.stringify({ context, team, stack: error?.stack || String(error) })
+      );
+      throw error;
+    }
   }
 }
 
@@ -307,7 +315,7 @@ test('property: randomized sector ownership conserves coverage through simultane
         }
       }
       updateCompanySectorCoordination(state, 0.5);
-      assertAllSectorInvariants(state);
+      assertAllSectorInvariants(state, { phase: 'elimination', input });
     }),
     { numRuns: PROPERTY_RUNS, seed: PROPERTY_SEED, endOnFailure: true, verbose: 2 }
   );
@@ -333,7 +341,7 @@ test('property: randomized pressure and casualty traces keep reinforcement order
         }
         state.time += 0.75;
         updateCompanySectorCoordination(state, 0.5);
-        assertAllSectorInvariants(state);
+        assertAllSectorInvariants(state, { phase: 'pressure', interval, input });
       }
     }),
     { numRuns: PROPERTY_RUNS, seed: PROPERTY_SEED + 1, endOnFailure: true, verbose: 2 }
