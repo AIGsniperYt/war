@@ -171,6 +171,11 @@ export class WorldState {
     this.blueCompanyObjectiveX = new Float32Array(this.maxCompaniesPerTeam);
     this.redCompanyObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
     this.blueCompanyObjectiveY = new Float32Array(this.maxCompaniesPerTeam);
+    // Stable perpendicular axis from the last Flank command decision.
+    this.redCompanyFlankDirX = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyFlankDirX = new Float32Array(this.maxCompaniesPerTeam);
+    this.redCompanyFlankDirY = new Float32Array(this.maxCompaniesPerTeam);
+    this.blueCompanyFlankDirY = new Float32Array(this.maxCompaniesPerTeam);
     this.redCompanyCommandTimer = new Float32Array(this.maxCompaniesPerTeam);
     this.blueCompanyCommandTimer = new Float32Array(this.maxCompaniesPerTeam);
     this.redCompanyCommandLeader = new Int32Array(this.maxCompaniesPerTeam);
@@ -407,6 +412,10 @@ export class WorldState {
     this.blueCompanyObjectiveX.fill(0);
     this.redCompanyObjectiveY.fill(0);
     this.blueCompanyObjectiveY.fill(0);
+    this.redCompanyFlankDirX.fill(0);
+    this.blueCompanyFlankDirX.fill(0);
+    this.redCompanyFlankDirY.fill(0);
+    this.blueCompanyFlankDirY.fill(0);
     this.redCompanyCommandTimer.fill(0);
     this.blueCompanyCommandTimer.fill(0);
     this.redCompanyCommandLeader.fill(-1);
