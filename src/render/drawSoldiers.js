@@ -4,7 +4,6 @@
  * @module render/drawSoldiers
  */
 import { TEAM_RED } from '../sim/constants.js';
-import { drawHoverSelection } from './drawInspector.js';
 
 /**
  * Draw all alive soldiers as directional triangles.
@@ -61,7 +60,6 @@ export function drawSoldiers(ctx, camera, state, debug, selectedId, inspect) {
     ctx.closePath();
     ctx.fill();
   }
-
 }
 
 /**
