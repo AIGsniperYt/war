@@ -7,8 +7,5 @@
  * @module sim/companyAI
  */
 export { updateCompanyCommands } from './companyCommands.js';
-export {
-  applyCompanyLeaderSteer,
-  updateCompanyLeaderAnchors,
-} from './companyLeadership.js';
+export { applyCompanyLeaderSteer, updateCompanyLeaderAnchors } from './companyLeadership.js';
 export { applyCompanySteer } from './companyMovement.js';

@@ -177,9 +177,7 @@ function updateTeamMeasurements(state, data, maxCompanies) {
     data.liveY[companyId] = _companyY[key] / alive;
     data.averageMorale[companyId] = _companyMorale[key] / alive;
 
-    const deltaDepth = data.depthValid[companyId]
-      ? depth - data.lastDepth[companyId]
-      : 0;
+    const deltaDepth = data.depthValid[companyId] ? depth - data.lastDepth[companyId] : 0;
     data.retreating[companyId] = deltaDepth <= -COMPANY_SECTOR_RETREAT_DISTANCE ? 1 : 0;
     if (data.visible[companyId] > 0 && deltaDepth < COMPANY_SECTOR_PROGRESS_EPSILON) {
       data.stagnant[companyId] = Math.min(
@@ -305,11 +303,7 @@ function updateReturnsAndIncoming(data, maxCompanies) {
       const unitCount = _subunitAlive[sKey];
 
       if (status >= 0) {
-        if (
-          status >= data.count ||
-          data.need[status] === 0 ||
-          data.abandoned[status]
-        ) {
+        if (status >= data.count || data.need[status] === 0 || data.abandoned[status]) {
           data.subunitOrders[orderIndex] = -2;
           _committed[teamOffset + companyId] += unitCount;
         } else {
@@ -376,18 +370,18 @@ export function resolveCompanySectorOrder(
   if (team !== TEAM_RED && team !== TEAM_BLUE) return out;
   const companyId = state.companyId[soldier];
   const companyCount = team === TEAM_RED ? state.redCompanyCount : state.blueCompanyCount;
-  const assigned = team === TEAM_RED
-    ? state.redCompanySectorAssignedCount
-    : state.blueCompanySectorAssignedCount;
+  const assigned =
+    team === TEAM_RED ? state.redCompanySectorAssignedCount : state.blueCompanySectorAssignedCount;
   if (companyId < 0 || companyId >= companyCount || assigned[companyId] === 0) return out;
 
   const slot = state.companySlot[soldier];
   if (slot < 0) return out;
   const subunitId = Math.floor(slot / COMPANY_SUBUNIT_SIZE);
   if (subunitId >= SUBUNITS_PER_COMPANY) return out;
-  const orders = team === TEAM_RED
-    ? state.redCompanySubunitSupportSector
-    : state.blueCompanySubunitSupportSector;
+  const orders =
+    team === TEAM_RED
+      ? state.redCompanySubunitSupportSector
+      : state.blueCompanySubunitSupportSector;
   const order = orders[companyId * SUBUNITS_PER_COMPANY + subunitId];
   const subunitCount = Math.ceil(assigned[companyId] / COMPANY_SUBUNIT_SIZE);
   const reserveStart = reserveStartFor(assigned[companyId]);
@@ -469,10 +463,7 @@ export function applyCompanySectorSteer(
     const projection = state.x[soldier] * axisX + state.y[soldier] * axisY;
     const lower = min[sectorId];
     const upper = max[sectorId];
-    const margin = Math.min(
-      COMPANY_SECTOR_BOUNDARY_MARGIN,
-      Math.max(0, (upper - lower) * 0.2)
-    );
+    const margin = Math.min(COMPANY_SECTOR_BOUNDARY_MARGIN, Math.max(0, (upper - lower) * 0.2));
     const innerLower = lower + margin;
     const innerUpper = upper - margin;
     let correction = 0;
@@ -480,8 +471,8 @@ export function applyCompanySectorSteer(
     else if (projection > innerUpper) correction = innerUpper - projection;
     if (correction !== 0) {
       const weight =
-        (COMPANY_SECTOR_STEER_WEIGHT *
-          Math.min(1, Math.abs(correction) / COMPANY_SECTOR_BOUNDARY_MARGIN));
+        COMPANY_SECTOR_STEER_WEIGHT *
+        Math.min(1, Math.abs(correction) / COMPANY_SECTOR_BOUNDARY_MARGIN);
       out.steerX += axisX * Math.sign(correction) * weight;
       out.steerY += axisY * Math.sign(correction) * weight;
     }
@@ -515,16 +506,16 @@ function updatePatrolObjectives(state, data) {
       continue;
     }
 
-    const phase = Math.floor(
-      (state.time + companyId * (COMPANY_SECTOR_PATROL_INTERVAL / 4)) /
-        COMPANY_SECTOR_PATROL_INTERVAL
-    ) % 4;
+    const phase =
+      Math.floor(
+        (state.time + companyId * (COMPANY_SECTOR_PATROL_INTERVAL / 4)) /
+          COMPANY_SECTOR_PATROL_INTERVAL
+      ) % 4;
     const lateralSide = phase === 0 || phase === 3 ? -1 : 1;
     const forwardSide = phase < 2 ? -1 : 1;
     const lower = data.min[companyId];
     const upper = data.max[companyId];
-    const centreProjection =
-      data.centerX[companyId] * axisX + data.centerY[companyId] * axisY;
+    const centreProjection = data.centerX[companyId] * axisX + data.centerY[companyId] * axisY;
     const lateralOffset =
       (lower + upper) * 0.5 -
       centreProjection +
@@ -532,13 +523,9 @@ function updatePatrolObjectives(state, data) {
     const forwardOffset = COMPANY_SECTOR_PATROL_FORWARD_OFFSET * forwardSide;
 
     objectiveX[companyId] =
-      data.centerX[companyId] +
-      axisX * lateralOffset +
-      forwardX * forwardOffset;
+      data.centerX[companyId] + axisX * lateralOffset + forwardX * forwardOffset;
     objectiveY[companyId] =
-      data.centerY[companyId] +
-      axisY * lateralOffset +
-      forwardY * forwardOffset;
+      data.centerY[companyId] + axisY * lateralOffset + forwardY * forwardOffset;
   }
 }
 
@@ -625,7 +612,8 @@ export function updateCompanySectorCoordination(state, dt) {
             if (
               margin > bestMargin ||
               (margin === bestMargin &&
-                (bestDonor < 0 || donorId < bestDonor ||
+                (bestDonor < 0 ||
+                  donorId < bestDonor ||
                   (donorId === bestDonor && subunitId < bestSubunit)))
             ) {
               bestDonor = donorId;

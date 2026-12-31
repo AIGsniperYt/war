@@ -644,20 +644,10 @@ export class WorldState {
         const lateralOffset = dx * lateralX + dy * lateralY;
         lateralVariance += lateralOffset * lateralOffset;
       }
-      const principalDiscriminant = Math.hypot(
-        covarianceXX - covarianceYY,
-        2 * covarianceXY
-      );
-      const principalVariance =
-        (covarianceXX + covarianceYY + principalDiscriminant) * 0.5;
-      if (
-        principalVariance > 1e-8 &&
-        lateralVariance < principalVariance * 0.1
-      ) {
-        const principalAngle = 0.5 * Math.atan2(
-          2 * covarianceXY,
-          covarianceXX - covarianceYY
-        );
+      const principalDiscriminant = Math.hypot(covarianceXX - covarianceYY, 2 * covarianceXY);
+      const principalVariance = (covarianceXX + covarianceYY + principalDiscriminant) * 0.5;
+      if (principalVariance > 1e-8 && lateralVariance < principalVariance * 0.1) {
+        const principalAngle = 0.5 * Math.atan2(2 * covarianceXY, covarianceXX - covarianceYY);
         lateralX = Math.cos(principalAngle);
         lateralY = Math.sin(principalAngle);
         if (lateralY < -1e-8 || (Math.abs(lateralY) <= 1e-8 && lateralX < 0)) {
@@ -672,10 +662,8 @@ export class WorldState {
       this.companyForwardAxisY[team] = forwardY;
 
       for (const soldierId of ids) {
-        lateralProjection[soldierId] =
-          this.x[soldierId] * lateralX + this.y[soldierId] * lateralY;
-        forwardProjection[soldierId] =
-          this.x[soldierId] * forwardX + this.y[soldierId] * forwardY;
+        lateralProjection[soldierId] = this.x[soldierId] * lateralX + this.y[soldierId] * lateralY;
+        forwardProjection[soldierId] = this.x[soldierId] * forwardX + this.y[soldierId] * forwardY;
       }
 
       // Companies are contiguous lateral strips. Members within each strip
@@ -747,21 +735,13 @@ export class WorldState {
         sectorCenterX[companyCount] = companyCx;
         sectorCenterY[companyCount] = companyCy;
         const lastDepth =
-          team === TEAM_RED
-            ? this.redCompanySectorLastDepth
-            : this.blueCompanySectorLastDepth;
+          team === TEAM_RED ? this.redCompanySectorLastDepth : this.blueCompanySectorLastDepth;
         const depthValid =
-          team === TEAM_RED
-            ? this.redCompanySectorDepthValid
-            : this.blueCompanySectorDepthValid;
+          team === TEAM_RED ? this.redCompanySectorDepthValid : this.blueCompanySectorDepthValid;
         const liveCenterX =
-          team === TEAM_RED
-            ? this.redCompanySectorLiveCenterX
-            : this.blueCompanySectorLiveCenterX;
+          team === TEAM_RED ? this.redCompanySectorLiveCenterX : this.blueCompanySectorLiveCenterX;
         const liveCenterY =
-          team === TEAM_RED
-            ? this.redCompanySectorLiveCenterY
-            : this.blueCompanySectorLiveCenterY;
+          team === TEAM_RED ? this.redCompanySectorLiveCenterY : this.blueCompanySectorLiveCenterY;
         lastDepth[companyCount] = companyDepth / members.length;
         depthValid[companyCount] = 1;
         liveCenterX[companyCount] = companyCx;

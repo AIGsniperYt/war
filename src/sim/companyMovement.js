@@ -63,10 +63,7 @@ function needsSectorBoundarySteer(state, soldier, team, companyId, isRed) {
   const projection = state.x[soldier] * axisX + state.y[soldier] * axisY;
   const lower = minimums[companyId];
   const upper = maximums[companyId];
-  const margin = Math.min(
-    COMPANY_SECTOR_BOUNDARY_MARGIN,
-    Math.max(0, (upper - lower) * 0.2)
-  );
+  const margin = Math.min(COMPANY_SECTOR_BOUNDARY_MARGIN, Math.max(0, (upper - lower) * 0.2));
   return projection < lower + margin || projection > upper - margin;
 }
 
@@ -109,37 +106,28 @@ export function applyCompanySteer(
   // Permanent company slots make support-order lookup a compact hot-path check.
   const slot = state.companySlot[soldier];
   const subunitId = slot >= 0 ? Math.floor(slot / COMPANY_SUBUNIT_SIZE) : -1;
-  const assigned = isRed ? state.redCompanySectorAssignedCount : state.blueCompanySectorAssignedCount;
+  const assigned = isRed
+    ? state.redCompanySectorAssignedCount
+    : state.blueCompanySectorAssignedCount;
   const supportOrders = isRed
     ? state.redCompanySubunitSupportSector
     : state.blueCompanySubunitSupportSector;
-  const subunitCount = assigned[companyId] > 0
-    ? Math.ceil(assigned[companyId] / COMPANY_SUBUNIT_SIZE)
-    : 0;
-  const reserveCount =
-    subunitCount > 1 ? Math.max(1, Math.floor(subunitCount * 0.2)) : 0;
+  const subunitCount =
+    assigned[companyId] > 0 ? Math.ceil(assigned[companyId] / COMPANY_SUBUNIT_SIZE) : 0;
+  const reserveCount = subunitCount > 1 ? Math.max(1, Math.floor(subunitCount * 0.2)) : 0;
   const reserveStart = subunitCount - reserveCount;
   const maxSubunits = Math.ceil(COMPANY_SIZE / COMPANY_SUBUNIT_SIZE);
   const supportSector =
     subunitId >= 0 && subunitId < maxSubunits
       ? supportOrders[companyId * maxSubunits + subunitId]
       : -1;
-  const isReserve =
-    supportSector === -1 &&
-    subunitCount > 1 &&
-    subunitId >= reserveStart;
+  const isReserve = supportSector === -1 && subunitCount > 1 && subunitId >= reserveStart;
   if (supportSector >= 0 || supportSector === -2 || isReserve) {
     applySectorInfluence(state, soldier, companyId, supportSector, isReserve, out);
     return out;
   }
 
-  const needsBoundarySteer = needsSectorBoundarySteer(
-    state,
-    soldier,
-    team,
-    companyId,
-    isRed
-  );
+  const needsBoundarySteer = needsSectorBoundarySteer(state, soldier, team, companyId, isRed);
   const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
   const intent = intents[companyId];
   if (intent === COMPANY_COMMAND_NONE) {

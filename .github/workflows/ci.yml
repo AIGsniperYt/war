@@ -30,26 +30,6 @@ jobs:
       - name: Run benchmarks
         run: npm run bench:headless
 
-      - name: Temporarily format and capture changed source files
-        shell: bash
-        run: |
-          files=(
-            src/sim/companyAI.js
-            src/sim/companyMovement.js
-            src/sim/companySectors.js
-            src/sim/sim.js
-            src/sim/state.js
-            tests/ai/companyAssignment.test.js
-            tests/ai/companyLeadershipMovement.test.js
-            tests/ai/companySectors.test.js
-          )
-          npx prettier --write "${files[@]}"
-          for file in "${files[@]}"; do
-            printf 'FORMATTED_FILE_BASE64|%s|' "$file"
-            base64 -w0 "$file"
-            printf '\n'
-          done
-
       - name: Check formatting (JavaScript, TypeScript tests, and CSS)
         run: npm run format:check
 

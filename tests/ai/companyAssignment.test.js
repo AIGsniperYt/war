@@ -167,10 +167,12 @@ test('company assignment: standard frontline companies occupy deterministic late
   for (const team of [TEAM_RED, TEAM_BLUE]) {
     const minimums = team === TEAM_RED ? state.redCompanySectorMin : state.blueCompanySectorMin;
     const maximums = team === TEAM_RED ? state.redCompanySectorMax : state.blueCompanySectorMax;
-    const assigned = team === TEAM_RED
-      ? state.redCompanySectorAssignedCount
-      : state.blueCompanySectorAssignedCount;
-    const centres = team === TEAM_RED ? state.redCompanySectorCenterY : state.blueCompanySectorCenterY;
+    const assigned =
+      team === TEAM_RED
+        ? state.redCompanySectorAssignedCount
+        : state.blueCompanySectorAssignedCount;
+    const centres =
+      team === TEAM_RED ? state.redCompanySectorCenterY : state.blueCompanySectorCenterY;
     const axisX = state.companySectorAxisX[team];
     const axisY = state.companySectorAxisY[team];
 
@@ -213,7 +215,10 @@ test('company and 10-soldier formation membership remain independent', () => {
     formationIds.add(state.formationId[i]);
     companyIds.add(state.companyId[i]);
   }
-  assert.deepEqual(Array.from(companyIds).sort((a, b) => a - b), [0, 1]);
+  assert.deepEqual(
+    Array.from(companyIds).sort((a, b) => a - b),
+    [0, 1]
+  );
 });
 
 test('company assignment: empty opposing teams use deterministic team-forward direction', () => {

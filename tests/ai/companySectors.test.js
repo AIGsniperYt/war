@@ -40,9 +40,7 @@ test('sector coordination requests the minimum useful support from an adjacent s
   assert.equal(state.redCompanySectorAliveCount[1], 100);
   assert.equal(state.redCompanySectorAliveCount[2], 50);
 
-  const activeOrders = Array.from(supportOrders(state).slice(0, 30)).filter(
-    target => target === 1
-  );
+  const activeOrders = Array.from(supportOrders(state).slice(0, 30)).filter(target => target === 1);
   assert.equal(activeOrders.length, 1, 'one ten-slot cohort meets the assessed need');
 });
 
@@ -140,9 +138,7 @@ test('sector coordination is team-local and leaves the opposing team unchanged',
   updateCompanySectorCoordination(state, 0.5);
 
   assert.equal(state.redCompanySectorNeed[1], 10);
-  assert.ok(
-    Array.from(state.blueCompanySubunitSupportSector).every(target => target === -1)
-  );
+  assert.ok(Array.from(state.blueCompanySubunitSupportSector).every(target => target === -1));
   assert.ok(state.blueCompanySectorNeed.every(need => need === 0));
 });
 
