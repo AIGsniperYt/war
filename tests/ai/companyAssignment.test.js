@@ -650,6 +650,33 @@ test('company sector geometry: quarter-turn rotation reverses canonical lane IDs
   }
 });
 
+test('company sector geometry: partial-company remainder follows the reversed canonical outer edge', () => {
+  const original = createWideFrontlineDeployment(250, 250);
+  const rotated = createWideFrontlineDeployment(250, 250);
+  original.assignCompanies();
+  rotateDeployment(rotated, Math.PI / 2);
+  rotated.assignCompanies();
+
+  for (const team of [TEAM_RED, TEAM_BLUE]) {
+    assertSectorGeometry(rotated, team);
+    const sourceToDestinationCounts = Array.from({ length: 3 }, () => [0, 0, 0]);
+    for (let soldier = 0; soldier < original.count; soldier++) {
+      if (!original.alive[soldier] || original.team[soldier] !== team) continue;
+      sourceToDestinationCounts[original.companyId[soldier]][rotated.companyId[soldier]]++;
+    }
+
+    assert.deepEqual(
+      sourceToDestinationCounts,
+      [
+        [0, 50, 50],
+        [50, 50, 0],
+        [50, 0, 0],
+      ],
+      'the partial 50-member company moves to the opposite canonical edge after lane reversal'
+    );
+  }
+});
+
 test('company sector geometry: large translation preserves membership and shifts interval coordinates', () => {
   const original = createWideFrontlineDeployment(257, 193);
   const translated = createWideFrontlineDeployment(257, 193);
