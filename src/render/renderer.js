@@ -104,7 +104,7 @@ export class Renderer {
    * @param {Object} inspect - Inspector overlay flags
    */
   drawSoldiers(state, debug, selectedId, hoverId, inspect) {
-    drawSoldiers(this.ctx, this.camera, state, debug, selectedId, hoverId, inspect);
+    drawSoldiers(this.ctx, this.camera, state, debug, selectedId, inspect);
     drawInspector(
       this.ctx,
       this.camera,

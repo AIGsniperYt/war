@@ -15,7 +15,7 @@ This roadmap is the status index. Detailed requirements and implementation evide
 | 3 | Leader lifecycle | Complete | No known Stage 3 exit criteria outstanding on the current PR. |
 | 4 | Intellect and command AI | 4B implemented; 4C-S lifecycle subset implemented | Exact-head CI for the current safe subset and source/data-lifecycle review. Original command-policy verification is not claimed. |
 | 5 | Company movement integration | 5A–5D core present; 5D.1-R report-only summary implemented | Original positional gap/encirclement detection and proactive sector widening remain excluded. |
-| 6 | Visualisation and inspection | 6A architecture audit complete; 6B–6F planned | Consolidate the duplicated renderer pass ownership identified by 6A before adding identity markers; then implement the read-only presentation stages. No vision or tactical-route overlays. |
+| 6 | Visualisation and inspection | 6A complete; 6B.1-S selection/hover ownership complete; remaining 6B–6F not claimed | The UI-only selection/hover pass has one owner and regression coverage. This does not close the other pre-existing renderer-pass findings. No new tactical visualisation. |
 | 7 | Full simulation validation | Partial foundation only | Full battle matrix, memory/FPS/CPU measurements, debug-on/off comparison and manual 500v500 playtest. |
 
 ## Stage acceptance
@@ -50,12 +50,13 @@ Leader replacement, company membership consistency, deployment removal/swap-remo
 
 ### Stage 6 — Visualisation and inspection (safe implementation plan)
 
-Stage 6 is a presentation-only layer. It must read simulation state without changing it. **6A is complete:** `docs/architecture/visualisation-design.md` records the renderer/UI composition, entity identity, selection flow, frame cadence, reset/death/removal lifecycle and read-only contracts. It also identifies duplicated renderer pass ownership that must be consolidated before 6B.
+Stage 6 is a presentation-only layer. It must read simulation state without changing it. **6A is complete:** `docs/architecture/visualisation-design.md` records the renderer/UI composition, entity identity, selection flow, frame cadence, reset/death/removal lifecycle and read-only contracts. A bounded safe subset of 6B.1-S has since made selection/hover rings single-owner and added direct regression coverage. Other pre-existing renderer-pass findings remain unchanged, so full renderer consolidation and identity markers are not claimed complete.
 
 | Substage | Work | Acceptance evidence |
 |---|---|---|
 | 6A — Architecture audit | **Complete.** Renderer/UI composition, identity sources, selection flow, frame cadence, reset lifecycle and read-only ownership are documented. | `visualisation-design.md` with composition and lifecycle diagrams, current-path trace and identified renderer duplication. |
-| 6B — Identity markers | First consolidate the duplicated drawing responsibilities found in 6A. Then add cosmetic leader distinction, team identity and company ID markers. Keep markers legible at supported zoom levels and avoid displaying inferred tactical information. | Single-owner render-pass trace; browser checks for identity, visibility, selection and leader-reference changes. |
+| 6B.1-S — Selection/hover ownership | **Complete, bounded safe subset.** The renderer owns selection/hover rings once; soldier-body drawing no longer draws a ring. | `tests/rendering/selectionOwnership.test.js` verifies zero rings from the body pass and one ring from the renderer pass. Other renderer-pass findings remain open. |
+| 6B — Identity markers | **Not started.** Wait until the remaining permitted renderer baseline is reviewed. Any future markers must be cosmetic, factual and read-only. | Full renderer baseline plus browser checks for identity, visibility, selection and leader-reference changes. |
 | 6C — Company inspector | Show team, company ID, current leader identity, assigned/alive member counts and leader-present/vacant state. Keep values factual and sourced from WorldState. | Tests for accuracy after casualties, leader replacement, reset and clear. |
 | 6D — Non-tactical debug panel | Expose membership/lifecycle integrity, counts and simple simulation status. Do not add enemy vision, routes, flank indicators or tactical-decision explanations. | Toggle and data-accuracy tests; no simulation-state writes. |
 | 6E — Performance and browser validation | Measure render overhead with the presentation layer enabled/disabled; test normal and maximum supported populations. | Playwright coverage plus recorded FPS/frame-time and memory observations. |

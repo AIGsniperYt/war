@@ -14,10 +14,9 @@ import { drawHoverSelection } from './drawInspector.js';
  * @param {WorldState} state
  * @param {boolean} debug
  * @param {number} selectedId
- * @param {number} hoverId
  * @param {Object} inspect
  */
-export function drawSoldiers(ctx, camera, state, debug, selectedId, hoverId, inspect) {
+export function drawSoldiers(ctx, camera, state, debug, selectedId, inspect) {
   const w = camera.width;
   const h = camera.height;
   const z = camera.zoom;
@@ -63,7 +62,6 @@ export function drawSoldiers(ctx, camera, state, debug, selectedId, hoverId, ins
     ctx.fill();
   }
 
-  drawHoverSelection(ctx, camera, state, selectedId, hoverId, w, h, z);
 }
 
 /**

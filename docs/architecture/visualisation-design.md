@@ -166,28 +166,28 @@ The following boundaries are mandatory for 6B–6F:
 
 ## 7. Findings and required cleanup before 6B
 
-### 7.1 Duplicate inspection and selection rendering
+### 7.1 Selection and hover-ring ownership
 
-The active path currently has duplicate drawing ownership:
+The duplicate selection/hover-ring pass has been corrected as a bounded, UI-only part of Stage 6B.1-S:
 
-- The `drawSoldiers()` implementation in `src/render/drawSoldiers.js` performs its own inspection-overlay pass and calls `drawHoverSelection()`.
-- `Renderer.drawSoldiers()` in `src/render/renderer.js` then calls the exported `drawInspector()` and `drawHoverSelection()` again.
+- `drawSoldiers()` in `src/render/drawSoldiers.js` no longer accepts a hover index or draws a selection/hover ring.
+- `Renderer.drawSoldiers()` remains the single owner and invokes `drawHoverSelection()` once after the other renderer calls.
+- `tests/rendering/selectionOwnership.test.js` verifies that the soldier-body pass draws no ring and that the renderer draws exactly one hover ring for one hovered soldier.
 
-Consequently, the selected inspection presentation and selection highlight are drawn more than once in a single frame. This is a correctness/clarity and avoidable drawing-cost issue, not a simulation-state issue.
+This closes only the selection/hover-ring duplication. It does **not** resolve the separate inspection-overlay duplication: the existing inspection pass inside `drawSoldiers.js` and the dedicated `drawInspector()` call remain unchanged. No broader single-owner claim is made.
 
-**Required before 6B:** establish one owner for each pass and an explicit order in the renderer composition. Keep `drawSoldiers.js` focused on soldier bodies, and let the renderer orchestrate the dedicated drawing modules (or document and test an equally clear single-owner alternative). Add a regression or test seam that proves each pass is invoked once.
 
 ### 7.2 Action-arc ownership
 
 There are two implementations of the all-soldier action-arc pass: a local implementation in `drawSoldiers.js` and the dedicated `src/render/drawActionArcs.js` module. `Renderer` exposes a wrapper for the dedicated module, but `runGameLoop()` does not call that wrapper; the currently active route is the local copy in `drawSoldiers.js`.
 
-**Required before 6B:** select the dedicated module as the single owner, remove the redundant local implementation, and verify the visible ordering is intentional.
+This duplicate remains unchanged by Stage 6B.1-S. It is not included in the completed selection/hover-ring ownership fix.
 
 ### 7.3 Debug module ownership
 
 `src/render/drawDebug.js` exists as a standalone drawing module. The active `Renderer` import list does not connect it to the frame composition; `drawSoldiers.js` contains its own debug drawing implementation. Treat the standalone module as unconnected to the current renderer path until a tracked-source reference audit confirms whether it has any other consumer.
 
-**Required before 6B:** resolve whether the standalone module is obsolete or should become the single debug-pass owner. Do not add more debug rendering until this ownership is clear.
+This reference ownership remains unresolved and unchanged by Stage 6B.1-S.
 
 ### 7.4 Existing browser-test baseline
 
@@ -207,7 +207,8 @@ It does not yet cover company identity markers, company inspector fields, leader
 | Substage | Dependency / acceptance |
 |---|---|
 | 6A — Architecture audit | **Complete.** This document records the current source path, ownership, identity, lifecycle, cadence and read-only boundary. |
-| 6B — Identity markers | First resolve Sections 7.1–7.3. Then add cosmetic leader/team/company identity with current-state lookup and zoom-aware legibility. |
+| 6B.1-S — Selection/hover ownership | **Complete, bounded safe subset.** The renderer owns the selection/hover ring exactly once; the soldier-body module no longer draws it. Regression coverage is in `tests/rendering/selectionOwnership.test.js`. This does not resolve the other pass-ownership findings in Sections 7.1–7.3. |
+| 6B — Identity markers | **Not started.** Do not begin until the remaining permitted renderer baseline has been reviewed. Any later additions must remain cosmetic, factual and read-only. |
 | 6C — Company inspector | Display team plus company ID, current leader identity, assigned/alive counts and leader-present/vacant status. Values must be factual and invalidated on lifecycle changes. |
 | 6D — Non-tactical debug panel | Display aggregate membership/lifecycle integrity and application status only. |
 | 6E — Browser/performance validation | Exercise selection, leader replacement, reset/clear and UI cleanup. Compare render/frame-time and memory with presentation features enabled/disabled. |

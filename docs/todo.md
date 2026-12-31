@@ -54,7 +54,8 @@
 ### Phase 6 — Visualisation and inspection (planned)
 
 - [x] **6A Architecture audit** — Completed `docs/architecture/visualisation-design.md`: renderer/inspector data flow, entity identity, selection and lifecycle sources, render cadence, read-only boundaries and Mermaid diagrams are documented. The audit found duplicated renderer passes that must be consolidated before 6B.
-- [ ] **6B Cosmetic identity markers** — First establish a single owner for each render pass and remove duplicate overlay drawing; then distinguish the current leader and show team/company identity without tactical overlays.
+- [x] **6B.1-S Selection/hover ownership (bounded safe subset)** — `Renderer` owns the hover/selection ring once; `drawSoldiers()` no longer draws it. Regression coverage: `tests/rendering/selectionOwnership.test.js`. This does not complete overall renderer consolidation.
+- [ ] **6B Cosmetic identity markers** — Not started. Remaining renderer-pass findings must be reviewed before adding cosmetic, factual, read-only team/company/leader identity.
 - [ ] **6C Company inspector** — Show factual team, company ID, leader identity, assigned/alive counts and leader-present/vacant status.
 - [ ] **6D Non-tactical debug panel** — Show membership/lifecycle integrity and aggregate simulation status only.
 - [ ] **6E Browser/performance validation** — Test identity, leader replacement, reset, inspector accuracy and enabled/disabled render overhead.

@@ -74,7 +74,7 @@ The architecture baseline and read-only boundary are documented in `docs/archite
 - scrollability on short viewports;
 - bounded DOM mutation and aggregate-stat update frequency.
 
-The audit also records duplicated rendering passes. Before identity markers are added, consolidate each visual pass under one renderer owner and add a regression that verifies the relevant drawing functions are invoked once per frame.
+The audit records several duplicated or unresolved renderer-pass responsibilities. The bounded 6B.1-S regression in `tests/rendering/selectionOwnership.test.js` verifies that `drawSoldiers()` does not draw a hover/selection ring and that `Renderer.drawSoldiers()` draws one hover ring. This establishes ownership only for that UI pass; it does not certify every renderer pass or close the other audit findings. Keep the remaining findings unchanged until they can be reviewed within the permitted non-tactical scope.
 
 ### 6B–6F acceptance
 
