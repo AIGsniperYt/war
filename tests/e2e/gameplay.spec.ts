@@ -181,8 +181,8 @@ test.describe('WAR Gameplay', () => {
     const panel = page.locator('#integrity-panel');
     await expect(panel).toBeHidden();
     await button.click();
-    await expect(panel).toBeHidden();
-  });
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('Company records: 0');
     await expect(panel).toContainText('Unassigned members: 1');
 
     await page.click('#start-btn');
@@ -197,10 +197,9 @@ test.describe('WAR Gameplay', () => {
 
     await page.click('#clear-btn');
     await expect(panel).toContainText('Unassigned members: 0');
-      await button.click();
-      await expect(panel).toBeHidden();
-    }
-  );
+    await button.click();
+    await expect(panel).toBeHidden();
+  });
 
   test('logs one benchmark report per click', async ({ page }) => {
     let reportCount = 0;
