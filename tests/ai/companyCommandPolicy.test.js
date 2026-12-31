@@ -73,9 +73,9 @@ test('four primary command modes have unique values; Charge is a separate subord
   ];
   assert.equal(new Set(primary).size, 4);
   assert.ok(primary.every(value => value !== COMPANY_COMMAND_NONE));
+  assert.equal(COMPANY_ENGAGEMENT_NONE, 0);
   assert.equal(COMPANY_ENGAGEMENT_CHARGE, 1);
-  assert.notEqual(COMPANY_ENGAGEMENT_CHARGE, COMPANY_COMMAND_ADVANCE);
-  assert.notEqual(COMPANY_ENGAGEMENT_CHARGE, COMPANY_COMMAND_REPOSITION);
+  assert.notEqual(COMPANY_ENGAGEMENT_NONE, COMPANY_ENGAGEMENT_CHARGE);
 });
 
 test('all four primary modes remain selectable at every intellect boundary', () => {

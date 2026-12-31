@@ -15,6 +15,8 @@
 import {
   TEAM_RED,
   TEAM_BLUE,
+  ARCHETYPES,
+  ARCHETYPE_INFANTRY,
   INTELLECT_MID,
   INTELLECT_HIGH,
   COMPANY_COMMAND_NONE,
@@ -204,11 +206,11 @@ function measureDueCompanies(state, maxCompanies) {
     }
     const key = team * maxCompanies + companyId;
     if (!due[key]) continue;
-    const cfg = state.configOf(soldier);
+    const archetype = ARCHETYPES[state.archetype[soldier]] || ARCHETYPES[ARCHETYPE_INFANTRY];
     _memberCount[key]++;
     _sumX[key] += state.x[soldier];
     _sumY[key] += state.y[soldier];
-    _sumAggression[key] += Number.isFinite(cfg.aggression) ? cfg.aggression : 0.5;
+    _sumAggression[key] += Number.isFinite(archetype.aggression) ? archetype.aggression : 0.5;
   }
 
   const required = maxCompanies * 2;
