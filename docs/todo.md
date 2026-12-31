@@ -42,7 +42,7 @@
 
 ### Phase 5 — Company Movement & Coordination
 - [x] **5A Apply company objectives** — Target-free members blend Charge/Advance/Flank objectives into steering, including when nearby allies are present; valid individual targets retain priority, with formation bias and threat avoidance applied afterwards
-- [x] **5B Leader Positioning** — Keep company leaders at a deterministic station 20 units behind the first ten company slots; preserve independent formation leadership and normal target perception/actions
+- [x] **5B Leader Positioning** — Keep company leaders 20 units behind the first ten company slots outside their own 10-soldier formation; preserve formation leadership and normal target perception/actions; use normal movement when no independent vanguard exists
 - [ ] **5C Flanker Logic** — A deterministic subset of skirmishers can use perpendicular routes when the company is flanking
 - [ ] **5D Loose Coordination** — Assign companies distinct sectors and reduce overlap/crowding between their objectives
 
