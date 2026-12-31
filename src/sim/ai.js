@@ -29,6 +29,7 @@ import {
   TEAM_BLUE,
   STRATEGIC_CELL_SIZE,
   STRATEGIC_STEER_WEIGHT,
+  STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS,
   MORALE_BASE,
   MORALE_MIN,
   THREAT_CELL_SIZE,
@@ -37,10 +38,15 @@ import {
   FORMATION_SLOT_RADIUS,
   FORMATION_BIAS_WEIGHT,
   FORMATION_MAX_DIST,
-  MAX_FORMATIONS_PER_TEAM,
+  COMPANY_LEADER_ARRIVAL_RADIUS,
+  COMPANY_LEADER_STEER_WEIGHT,
 } from './constants.js';
 import { tryStartAction } from './combat.js';
 import { angleDiff, clamp } from '../util/math.js';
+import { worldToGridCoord, worldToGridIndex } from './grid.js';
+import { formationLeaderIndex, reassignFormationLeader } from './formations.js';
+import { canSee } from './perception.js';
+import { applyCompanySteer } from './companyMovement.js';
 
 const DIR_COUNT = 16;
 const DIRS = [];
@@ -52,19 +58,11 @@ for (let i = 0; i < DIR_COUNT; i++) {
 const _perceive = [];
 const _allies = [];
 const _enemies = [];
+const _companySteering = { steerX: 0, steerY: 0 };
 
 const TWO_PI = Math.PI * 2;
-
-function canSee(state, i, j) {
-  const cfg = state.configOf(i);
-  const dx = state.x[j] - state.x[i];
-  const dy = state.y[j] - state.y[i];
-  const d2 = dx * dx + dy * dy;
-  const r = cfg.perceptionRange;
-  if (d2 > r * r) return false;
-  const ang = Math.atan2(dy, dx);
-  return Math.abs(angleDiff(state.facing[i], ang)) <= cfg.fov * 0.5;
-}
+const STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ =
+  STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS * STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS;
 
 function normalizeAngle(a) {
   let r = a % TWO_PI;
@@ -118,8 +116,12 @@ export function applyStrategicSteer(state, i, steerX, steerY) {
   if (state.targetId[i] >= 0) return { steerX, steerY };
   const team = state.team[i];
   const grid = team === TEAM_RED ? state.redStrategicGrid : state.blueStrategicGrid;
-  const gx = Math.floor(state.x[i] / STRATEGIC_CELL_SIZE);
-  const gy = Math.floor(state.y[i] / STRATEGIC_CELL_SIZE);
+  // Grid cells are centred around world origin; reject positions outside coverage.
+  const gx = worldToGridCoord(state.x[i], STRATEGIC_CELL_SIZE, state.strategicGridWidth);
+  const gy = worldToGridCoord(state.y[i], STRATEGIC_CELL_SIZE, state.strategicGridHeight);
+  if (gx < 0 || gx >= state.strategicGridWidth || gy < 0 || gy >= state.strategicGridHeight) {
+    return { steerX, steerY };
+  }
   const { dirX, dirY } = strategicGradient(
     grid,
     gx,
@@ -142,42 +144,57 @@ export function formationSlotOffset(slot) {
   return { x: 0, y: offset * FORMATION_SLOT_RADIUS };
 }
 
+/**
+ * Assign living soldiers to team-local groups of up to ten.
+ *
+ * Remainder rule: every non-empty remainder becomes a partial formation,
+ * including groups of one or two. No living soldier is left unassigned.
+ * The first member in deterministic state order is the initial leader.
+ *
+ * @param {WorldState} state
+ */
 export function assignFormations(state) {
-  for (const team of [0, 1]) {
+  state.clearFormationAssignments();
+
+  for (const team of [TEAM_RED, TEAM_BLUE]) {
     const ids = [];
     for (let i = 0; i < state.count; i++) {
-      if (state.alive[i] && state.team[i] === team && state.formationId[i] < 0) {
-        ids.push(i);
-      }
+      if (state.alive[i] && state.team[i] === team) ids.push(i);
     }
+
     let fid = 0;
     for (let i = 0; i < ids.length; i += 10) {
       const squad = ids.slice(i, i + 10);
-      if (squad.length < 3) break;
       squad.forEach((id, si) => {
         state.formationId[id] = fid;
         state.formationSlot[id] = si;
       });
-      if (team === 0) state.formationLeader[fid] = squad[0];
-      else state.formationLeader[MAX_FORMATIONS_PER_TEAM + fid] = squad[0];
+
+      const leaderIndex = formationLeaderIndex(team, fid);
+      if (leaderIndex < 0 || leaderIndex >= state.formationLeader.length) {
+        throw new RangeError(`Formation capacity exceeded for team ${team}`);
+      }
+      state.formationLeader[leaderIndex] = squad[0];
       fid++;
     }
-    if (team === 0) state.redFormationCount = fid;
+
+    if (team === TEAM_RED) state.redFormationCount = fid;
     else state.blueFormationCount = fid;
   }
 }
 
-export function reassignLeader(state, fid) {
-  if (fid >= MAX_FORMATIONS_PER_TEAM) return;
-  let newLeader = -1;
-  for (let i = 0; i < state.count; i++) {
-    if (state.alive[i] && state.formationId[i] === fid) {
-      newLeader = i;
-      break;
-    }
-  }
-  if (fid < MAX_FORMATIONS_PER_TEAM) state.formationLeader[fid] = newLeader;
-  else state.formationLeader[fid + MAX_FORMATIONS_PER_TEAM] = newLeader;
+/**
+ * Replace a formation leader with the first living member of that same
+ * team's formation. The team argument is required because formation IDs
+ * are local to each team.
+ *
+ * @param {WorldState} state
+ * @param {number} team
+ * @param {number} fid
+ * @returns {number} Replacement soldier index, or -1 if empty/invalid.
+ */
+export function reassignLeader(state, team, fid) {
+  return reassignFormationLeader(state, team, fid);
 }
 
 export function formationBias(state, i, steerX, steerY) {
@@ -189,9 +206,21 @@ export function formationBias(state, i, steerX, steerY) {
 
   if (state.morale[i] < 0.4) return { steerX, steerY };
 
-  const leaderIdx = fid < MAX_FORMATIONS_PER_TEAM ? fid : fid + MAX_FORMATIONS_PER_TEAM;
+  const leaderIdx = formationLeaderIndex(state.team[i], fid);
+  if (leaderIdx < 0) return { steerX, steerY };
   const leader = state.formationLeader[leaderIdx];
-  if (leader < 0 || !state.alive[leader]) return { steerX, steerY };
+  if (
+    leader < 0 ||
+    leader >= state.count ||
+    !state.alive[leader] ||
+    state.team[leader] !== state.team[i] ||
+    state.formationId[leader] !== fid
+  ) {
+    return { steerX, steerY };
+  }
+
+  // The leader is the formation's positional anchor, not its own follower.
+  if (leader === i) return { steerX, steerY };
 
   const slot = state.formationSlot[i];
   const { x: slotX, y: slotY } = formationSlotOffset(slot);
@@ -239,10 +268,10 @@ export function scoreDirectionsWithThreat(state, i, steerX, steerY) {
     const baseScore = dir.x * steerX + dir.y * steerY;
     const sampleX = state.x[i] + dir.x * THREAT_CELL_SIZE * 3;
     const sampleY = state.y[i] + dir.y * THREAT_CELL_SIZE * 3;
-    const gx = Math.floor(sampleX / THREAT_CELL_SIZE);
-    const gy = Math.floor(sampleY / THREAT_CELL_SIZE);
-    if (gx < 0 || gx >= gridW || gy < 0 || gy >= gridH) continue;
-    const threat = grid[gy * gridW + gx];
+    // Outside the represented world area there is no recorded threat; keep the
+    // candidate direction eligible rather than forcing a zero direction.
+    const threatIndex = worldToGridIndex(sampleX, sampleY, THREAT_CELL_SIZE, gridW, gridH);
+    const threat = threatIndex >= 0 ? grid[threatIndex] : 0;
     const score = baseScore - threat * THREAT_AVOID_WEIGHT;
     if (score > bestScore) {
       bestScore = score;
@@ -525,13 +554,59 @@ function computeSteering(state, i, input) {
   } = input;
   const state_i = state; // alias for closure
 
+  let isCompanyLeader = state.companyLeaderStationValid[i] !== 0;
+  let leaderAnchorDistance = Infinity;
+  let leaderSteerX = 0;
+  let leaderSteerY = 0;
+  let leaderFacingX = 0;
+  let leaderFacingY = 0;
+  if (isCompanyLeader) {
+    const dx = state.companyLeaderStationX[i] - state.x[i];
+    const dy = state.companyLeaderStationY[i] - state.y[i];
+    if (Number.isFinite(dx) && Number.isFinite(dy)) {
+      leaderAnchorDistance = Math.hypot(dx, dy);
+      if (leaderAnchorDistance > 1e-6) {
+        const taper = Math.min(1, leaderAnchorDistance / COMPANY_LEADER_ARRIVAL_RADIUS);
+        const weight = (COMPANY_LEADER_STEER_WEIGHT * taper) / leaderAnchorDistance;
+        leaderSteerX = dx * weight;
+        leaderSteerY = dy * weight;
+      }
+      if (!hasTarget) {
+        const companyIndex = state.companyId[i];
+        const isRedTeam = state.team[i] === TEAM_RED;
+        const objectiveX = isRedTeam
+          ? state.redCompanyObjectiveX[companyIndex]
+          : state.blueCompanyObjectiveX[companyIndex];
+        const objectiveY = isRedTeam
+          ? state.redCompanyObjectiveY[companyIndex]
+          : state.blueCompanyObjectiveY[companyIndex];
+        leaderFacingX = objectiveX - state.x[i];
+        leaderFacingY = objectiveY - state.y[i];
+        if (leaderFacingX * leaderFacingX + leaderFacingY * leaderFacingY <= 1e-12) {
+          leaderFacingX = isRedTeam ? 1 : -1;
+          leaderFacingY = 0;
+        }
+      }
+    } else {
+      isCompanyLeader = false;
+    }
+  }
+
   let steerX = 0,
     steerY = 0;
+  let centerObjectiveDistanceSq = -1;
+  let hasStrategicGradient = false;
+  let hasCloseEnemy = false;
   const curSpeed = Math.hypot(state.vx[i], state.vy[i]);
   const curDirX = curSpeed > 1e-6 ? state.vx[i] / curSpeed : Math.cos(state.facing[i]);
   const curDirY = curSpeed > 1e-6 ? state.vy[i] / curSpeed : Math.sin(state.facing[i]);
 
-  if (hasTarget) {
+  if (isCompanyLeader) {
+    // Hold a station behind the vanguard instead of chasing a distant enemy.
+    // The target remains available for normal perception and tactical actions.
+    steerX = leaderSteerX;
+    steerY = leaderSteerY;
+  } else if (hasTarget) {
     const toTargetN = tdist > 1e-6 ? { x: tx / tdist, y: ty / tdist } : { x: 0, y: 0 };
     const desiredDist = 16;
     const distFactor =
@@ -553,9 +628,26 @@ function computeSteering(state, i, input) {
     const { steerX: sx, steerY: sy } = applyStrategicSteer(state, i, steerX, steerY);
     steerX = sx;
     steerY = sy;
+    hasStrategicGradient = steerX * steerX + steerY * steerY >= 1e-12;
+
+    // A flat strategic grid gives an isolated soldier no direction. In that
+    // case, use the central capture point as a deterministic fallback.
+    if (steerX * steerX + steerY * steerY < 1e-12) {
+      centerObjectiveDistanceSq = state.x[i] * state.x[i] + state.y[i] * state.y[i];
+      if (centerObjectiveDistanceSq > STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ) {
+        const invDistance = 1 / Math.sqrt(centerObjectiveDistanceSq);
+        steerX -= state.x[i] * invDistance * STRATEGIC_STEER_WEIGHT;
+        steerY -= state.y[i] * invDistance * STRATEGIC_STEER_WEIGHT;
+      }
+    }
   }
 
-  if (curSpeed > 1) {
+  const insideCenterObjective =
+    centerObjectiveDistanceSq >= 0 &&
+    centerObjectiveDistanceSq <= STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS_SQ;
+  const insideCompanyLeaderAnchor =
+    isCompanyLeader && leaderAnchorDistance <= COMPANY_LEADER_ARRIVAL_RADIUS;
+  if (curSpeed > 1 && !insideCenterObjective && !insideCompanyLeaderAnchor) {
     steerX += curDirX * 0.25;
     steerY += curDirY * 0.25;
   }
@@ -597,6 +689,7 @@ function computeSteering(state, i, input) {
       }
     } else if (j !== state.targetId[i]) {
       if (od < 20) {
+        hasCloseEnemy = true;
         const w = (20 - od) / 20;
         steerX -= onx * 0.35 * w;
         steerY -= ony * 0.35 * w;
@@ -612,6 +705,22 @@ function computeSteering(state, i, input) {
     const nad = nearestAllyDist + 1e-6;
     steerX += (nearestAllyDx / nad) * 0.7;
     steerY += (nearestAllyDy / nad) * 0.7;
+  }
+
+  // Preserve explicit strategic gradients and urgent local enemy avoidance.
+  // The central Advance fallback is already represented by the existing
+  // isolated-soldier objective, so it is not added a second time.
+  if (!isCompanyLeader && !hasTarget && !hasStrategicGradient && !hasCloseEnemy) {
+    const companySteering = applyCompanySteer(
+      state,
+      i,
+      steerX,
+      steerY,
+      allyCount > 0,
+      _companySteering
+    );
+    steerX = companySteering.steerX;
+    steerY = companySteering.steerY;
   }
 
   // Apply morale on reaction tick
@@ -632,7 +741,18 @@ function computeSteering(state, i, input) {
 
   // Movement magnitude / facing
   let moveMag = 1;
-  if (hasTarget) {
+  if (isCompanyLeader) {
+    // Scale commander movement by remaining station correction. At the station,
+    // local separation and any applicable formation bias can still influence it.
+    moveMag = Math.min(1, Math.hypot(steerX, steerY));
+    if (hasTarget) {
+      state.desiredFacing[i] = Math.atan2(ty, tx);
+    } else if (leaderFacingX !== 0 || leaderFacingY !== 0) {
+      state.desiredFacing[i] = Math.atan2(leaderFacingY, leaderFacingX);
+    } else {
+      state.desiredFacing[i] = state.facing[i];
+    }
+  } else if (hasTarget) {
     if (tdist < 14) moveMag = 0.15;
     else if (tdist < 20) moveMag = 0.45;
     else moveMag = 1;
@@ -644,8 +764,17 @@ function computeSteering(state, i, input) {
     else moveMag = 0.1;
     if (bestDirX !== 0 || bestDirY !== 0) state.desiredFacing[i] = Math.atan2(bestDirY, bestDirX);
   } else {
-    moveMag = 0;
-    state.desiredFacing[i] = state.facing[i] + dt * 0.8;
+    const steeringMagnitudeSq = steerX * steerX + steerY * steerY;
+    if (steeringMagnitudeSq < 1e-12) {
+      // Do not let the threat scorer's tie-break direction create movement
+      // when there is no actual steering objective or local influence.
+      moveMag = 0;
+    }
+    if (moveMag > 0 && (bestDirX !== 0 || bestDirY !== 0)) {
+      state.desiredFacing[i] = Math.atan2(bestDirY, bestDirX);
+    } else {
+      state.desiredFacing[i] = state.facing[i];
+    }
   }
 
   state.moveX[i] = bestDirX * moveMag;

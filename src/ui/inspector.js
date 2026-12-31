@@ -11,6 +11,9 @@ import {
   ACTION_PHASE_RECOVERY,
 } from '../sim/constants.js';
 import { getAction } from '../sim/actions.js';
+import { getCompanyIdentity } from './companyIdentity.js';
+import { getCompanySummary } from './companyStatus.js';
+import { getArchetypeIcon } from './identityIcons.js';
 
 /**
  * Build the inspector DOM for a soldier.
@@ -24,6 +27,7 @@ import { getAction } from '../sim/actions.js';
  */
 export function buildInspector(inspector, id, state, uiState, callbacks, signal) {
   const cfg = state.configOf(id);
+  const archetypeIcon = getArchetypeIcon(cfg.name);
   const teamColor = state.team[id] === TEAM_RED ? 'var(--red)' : 'var(--blue)';
   inspector.style.display = 'block';
   inspector.innerHTML = `
@@ -33,6 +37,20 @@ export function buildInspector(inspector, id, state, uiState, callbacks, signal)
         <div class="stat"><strong style="color:${teamColor}" id="insp-team"></strong> <span id="insp-id"></span> <span id="insp-dead" style="color:#ff8080"></span></div>
       </div>
       <button id="insp-close" class="insp-close" type="button" aria-label="Close unit inspector">×</button>
+    </div>
+
+    <div class="insp-section" aria-label="Company identity">
+      <div class="label" style="margin-bottom:8px">Company identity</div>
+      <div class="insp-kv"><span>Company</span><strong id="insp-company"></strong></div>
+      <div class="insp-kv"><span>Role</span><strong id="insp-company-role"></strong></div>
+      <div class="insp-kv"><span>Leader</span><strong class="insp-value-with-icon"><span id="insp-company-leader-icon" class="insp-icon" aria-hidden="true"></span><span id="insp-company-leader"></span></strong></div>
+    </div>
+
+    <div class="insp-section" aria-label="Company summary">
+      <div class="label" style="margin-bottom:8px">Company summary</div>
+      <div class="insp-kv"><span>Assigned members</span><strong id="insp-company-assigned"></strong></div>
+      <div class="insp-kv"><span>Alive members</span><strong id="insp-company-alive"></strong></div>
+      <div class="insp-kv"><span>Leader status</span><strong id="insp-company-status"></strong></div>
     </div>
 
     <div class="insp-section">
@@ -71,7 +89,7 @@ export function buildInspector(inspector, id, state, uiState, callbacks, signal)
 
     <div class="insp-section" style="margin-bottom:0">
       <div class="label" style="margin-bottom:8px">Config</div>
-      <div class="insp-kv"><span>Archetype</span><strong>${cfg.name}</strong></div>
+      <div class="insp-kv"><span>Archetype</span><strong class="insp-value-with-icon"><span id="insp-archetype-icon" class="insp-icon" aria-hidden="true">${archetypeIcon}</span><span>${cfg.name}</span></strong></div>
       <div class="insp-kv"><span>Speed / Accel</span><strong>${fmt(cfg.speed, 0)} / ${fmt(cfg.accel, 0)}</strong></div>
       <div class="insp-kv"><span>Turn / Reaction</span><strong>${fmt(cfg.turnSpeed, 2)} / ${fmt(cfg.reactionInterval, 2)}s</strong></div>
       <div class="insp-kv"><span>Perception / FOV</span><strong>${fmt(cfg.perceptionRange, 0)} / ${fmt(cfg.fov, 2)}</strong></div>
@@ -102,7 +120,8 @@ export function updateInspector(inspector, id, state) {
   const hpPct = Math.max(0, Math.min(1, state.hp[id] / cfg.hp));
   const staPct = Math.max(0, Math.min(1, state.stamina[id] / cfg.stamina));
   const speed = Math.hypot(state.vx[id], state.vy[id]);
-  const teamName = state.team[id] === TEAM_RED ? 'Red' : 'Blue';
+  const identity = getCompanyIdentity(state, id);
+  const companySummary = getCompanySummary(state, id);
   const set = (selector, value) => {
     const element = inspector.querySelector(selector);
     if (element && element.textContent !== value) {
@@ -110,7 +129,14 @@ export function updateInspector(inspector, id, state) {
     }
   };
 
-  set('#insp-team', teamName);
+  set('#insp-team', identity?.teamLabel ?? 'Unknown');
+  set('#insp-company', identity?.companyLabel ?? 'Unassigned');
+  set('#insp-company-role', identity?.roleLabel ?? '—');
+  set('#insp-company-leader', identity?.leaderLabel ?? '—');
+  set('#insp-company-leader-icon', identity?.leaderLabel?.startsWith('Soldier #') ? '👑' : '');
+  set('#insp-company-assigned', companySummary ? String(companySummary.assignedCount) : '—');
+  set('#insp-company-alive', companySummary ? String(companySummary.aliveCount) : '—');
+  set('#insp-company-status', companySummary?.leaderStatus ?? '—');
   set('#insp-id', `soldier #${id}`);
   set('#insp-dead', state.alive[id] ? '' : '(dead)');
   set('#insp-hp-text', `${fmt(state.hp[id], 1)} / ${fmt(cfg.hp, 0)}`);

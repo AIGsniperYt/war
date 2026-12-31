@@ -1,5 +1,7 @@
 # Phase 2 Implementation Checklist
 
+> **Historical record:** this file preserves the original Phase 2 implementation notes and checklist. It is not the current roadmap. Use `docs/todo.md` for current planned work and `docs/architecture/` for current architecture, implementation evidence and status. Unchecked legacy rows below are historical notes, not a live list of outstanding project work.
+
 ## Phase 2.1: Strategic Goals ✅ COMPLETE
 
 ### Files Modified

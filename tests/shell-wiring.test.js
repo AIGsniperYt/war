@@ -124,12 +124,9 @@ test('runGameLoop reads the current debug value through its getter', () => {
   let debugEnabled = false;
   let renderedDebugValue = null;
   const renderer = {
-    clear() {},
-    drawGrid() {},
-    drawSoldiers(_world, debug) {
+    renderFrame({ debug }) {
       renderedDebugValue = debug;
     },
-    drawBrushPreview() {},
   };
   const world = { phase: 'deployment' };
   const sim = { update() {}, lastSteps: 0, paused: false };

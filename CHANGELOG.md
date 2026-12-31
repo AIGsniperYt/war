@@ -2,6 +2,29 @@
 
 ---
 
+## 2026-12-31
+
+### Stage 4A — Four-mode company command design
+
+- Documented the proposed Advance / Hold / Regroup / Reposition command model while retaining Charge and Flank as behaviours.
+- Traced command, sector, member-movement, leader-station and fixed-step dependencies. Identified shared command/sector objective arrays as a required Stage 4B arbitration change.
+- Recorded the expanded command, perception freshness, lifecycle, movement-priority and determinism test plan. No production code or tests were changed in Stage 4A.
+
+
+### Batch 6 — Clean formatting gate
+
+- Removed the temporary Phase 5D formatter-capture step and restored the standard, non-mutating `npm run format:check` CI step.
+- Applied Prettier's exact output to `src/sim/companyMovement.js` and `tests/ai/companySectors.test.js`; the other five captured files were already formatted.
+- Verified the restored formatting check and all three CI jobs on PR head `541e807` in [run #52999363739](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52999363739): 249 Node tests passed, 0 failed; ESLint, blocking TypeScript `checkJs`, Playwright and headless benchmarks passed. Existing performance thresholds were unchanged.
+
+### Company sectors, reinforcement and verification
+
+- Added block-level sector reorganisation for simultaneous company eliminations. A boundary owner must pass the staffing floor for the complete post-transfer responsibility; otherwise the block remains explicitly unowned. Persistent owner links and coverage weights preserve responsibility through later eliminations.
+- Reinforcement dispatch now rejects a partially depleted cohort if its living size exceeds the request's remaining need.
+- Added Phase 5D integration coverage for multiple simultaneous eliminations and requests, two-donor support, in-flight donor/destination losses, leader replacement, casualties, partial relief, recall and redeployment.
+- Added deterministic fast-check properties for sector ownership/coverage conservation, stable company slots, cohort orders, incoming support limits, patrol bounds and finite steering across randomized deployments.
+- Reconciled the current roadmap, architecture audit, design/checklist, README, build guide and historical Phase 2 record.
+
 ## 2026-12-30
 
 ### CI and tooling maintenance

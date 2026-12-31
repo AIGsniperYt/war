@@ -74,7 +74,7 @@ export function loadPreset(name, world, sim, camera) {
 
 /**
  * @param {WorldState} world
- * @param {{team:number,brush:number,mode:string}} uiState
+ * @param {{team:number,brush:number,mode:string,archetype:number}} uiState
  * @param {number} wx
  * @param {number} wy
  */
@@ -90,11 +90,12 @@ export function placeBrush(world, uiState, wx, wy) {
   const spacing = 16;
   const offset = (n - 1) * spacing * 0.5;
   const facing = uiState.team === TEAM_RED ? 0 : Math.PI;
+  const archetype = Number.isInteger(uiState.archetype) ? uiState.archetype : 0;
   for (let gy = 0; gy < n; gy++) {
     for (let gx = 0; gx < n; gx++) {
       const x = wx + gx * spacing - offset;
       const y = wy + gy * spacing - offset;
-      world.addSoldier(x, y, uiState.team, facing, 0);
+      world.addSoldier(x, y, uiState.team, facing, 0, archetype);
     }
   }
 }

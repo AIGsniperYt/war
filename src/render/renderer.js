@@ -3,12 +3,8 @@
  *
  * RESPONSIBILITIES:
  * - Canvas setup & resize (DPR handling)
- * - Grid rendering
- * - Soldier rendering (triangles, hit flash, team colors)
- * - Debug overlays (FOV cones, target lines)
- * - Inspector overlays (selection rings, stat overlays)
- * - Action arc indicators (windup/active/recovery)
- * - Deployment brush preview
+ * - Owns top-level canvas frame composition
+ * - Delegates grid, soldier, inspector and brush drawing to focused methods
  *
  * ARCHITECTURE:
  * - Single CanvasRenderingContext2D
@@ -17,13 +13,12 @@
  * - Modular draw functions (separated into draw*.js)
  * - Z-order: Grid → Action arcs → Soldiers → Inspector → Brush preview
  *
- * RENDER PIPELINE (per frame):
+ * RENDER PIPELINE (per frame, owned by renderFrame()):
  * 1. clear() - Full canvas clear with background
  * 2. drawGrid() - Battlefield grid
- * 3. drawActionArcs() - Windup/active/recovery arcs (all soldiers)
- * 4. drawSoldiers() - Soldier triangles + hit flash
- * 5. drawInspector() - Selection rings, stat overlays, facing/move/target lines
- * 6. drawBrushPreview() - Deployment brush ghost
+ * 3. drawSoldiers() - Existing debug/action-state pass and soldier bodies
+ * 4. drawInspector() and drawHoverSelection() - Single-owner inspector/selection UI
+ * 5. drawBrushPreview() - Deployment brush ghost
  *
  * COORDINATE SYSTEM:
  * - World coordinates (simulation space)
@@ -42,7 +37,6 @@ import { TEAM_RED } from '../sim/constants.js';
 import { drawGrid } from './drawGrid.js';
 import { drawSoldiers } from './drawSoldiers.js';
 import { drawInspector, drawHoverSelection } from './drawInspector.js';
-import { drawActionArcs } from './drawActionArcs.js';
 
 /**
  * Renderer - Canvas 2D rendering for WAR simulation.
@@ -89,6 +83,30 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
   }
 
+  /**
+   * Render one complete canvas frame.
+   *
+   * Renderer owns the canvas pass order; the game loop supplies a read-only
+   * snapshot of the current world and presentation state.
+   *
+   * @param {Object} frame
+   * @param {WorldState} frame.world
+   * @param {boolean} frame.debug
+   * @param {number} frame.selectedId
+   * @param {number} frame.hoverId
+   * @param {Object} frame.inspect
+   * @param {{x:number,y:number}|null} frame.mouseWorld
+   * @param {number} frame.brushSize
+   * @param {number} frame.team
+   * @param {string} frame.phase
+   */
+  renderFrame(frame) {
+    this.clear();
+    this.drawGrid();
+    this.drawSoldiers(frame.world, frame.debug, frame.selectedId, frame.hoverId, frame.inspect);
+    this.drawBrushPreview(frame.mouseWorld, frame.brushSize, frame.team, frame.phase);
+  }
+
   /** Draw battlefield grid. */
   drawGrid() {
     drawGrid(this.ctx, this.camera);
@@ -104,7 +122,7 @@ export class Renderer {
    * @param {Object} inspect - Inspector overlay flags
    */
   drawSoldiers(state, debug, selectedId, hoverId, inspect) {
-    drawSoldiers(this.ctx, this.camera, state, debug, selectedId, hoverId, inspect);
+    drawSoldiers(this.ctx, this.camera, state, debug);
     drawInspector(
       this.ctx,
       this.camera,
@@ -121,22 +139,6 @@ export class Renderer {
       state,
       selectedId,
       hoverId,
-      this.camera.width,
-      this.camera.height,
-      this.camera.zoom
-    );
-  }
-
-  /**
-   * Draw action arcs for all soldiers (windup/active/recovery).
-   *
-   * @param {WorldState} state
-   */
-  drawActionArcs(state) {
-    drawActionArcs(
-      this.ctx,
-      this.camera,
-      state,
       this.camera.width,
       this.camera.height,
       this.camera.zoom

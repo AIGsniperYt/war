@@ -3,10 +3,19 @@
  *
  * @module ui/ui
  */
-import { PHASE_DEPLOYMENT, PHASE_RUNNING, TEAM_RED, TEAM_BLUE } from '../sim/constants.js';
+import {
+  PHASE_DEPLOYMENT,
+  PHASE_RUNNING,
+  TEAM_RED,
+  TEAM_BLUE,
+  ARCHETYPE_INFANTRY,
+  ARCHETYPE_HEAVY,
+  ARCHETYPE_SKIRMISHER,
+} from '../sim/constants.js';
 import { initTabs } from './tabs.js';
 import { buildInspector, updateInspector } from './inspector.js';
 import { updatePerformancePanel } from './performancePanel.js';
+import { getCompanyIntegritySummary } from './companyStatus.js';
 
 function requireElement(parent, selector) {
   const element = parent.querySelector(selector);
@@ -75,6 +84,12 @@ export function createUI(root, callbacks) {
           <button data-mode="place" class="active" aria-pressed="true">Place</button>
           <button data-mode="remove" aria-pressed="false">Remove</button>
         </div>
+        <div class="label">Archetype</div>
+        <div class="row" id="archetype-row">
+          <button data-archetype="${ARCHETYPE_INFANTRY}" class="active" aria-pressed="true">Infantry</button>
+          <button data-archetype="${ARCHETYPE_HEAVY}" aria-pressed="false">Heavy</button>
+          <button data-archetype="${ARCHETYPE_SKIRMISHER}" aria-pressed="false">Skirmisher</button>
+        </div>
         <div class="row">
           <button id="start-btn" class="primary">Start Battle</button>
           <button id="pause-btn" aria-pressed="false">Pause</button>
@@ -85,6 +100,13 @@ export function createUI(root, callbacks) {
           <button id="debug-btn" aria-pressed="false">Debug</button>
         </div>
         <div class="stat" id="stats"></div>
+        <div class="row" style="margin-top:8px;">
+          <button id="integrity-btn" type="button" aria-controls="integrity-panel" aria-expanded="false">Data integrity</button>
+        </div>
+        <section id="integrity-panel" class="insp-section" aria-label="Company data integrity" hidden>
+          <div class="label" style="margin-bottom:6px">Read-only membership and leader-reference checks</div>
+          <div class="stat integrity-summary" id="integrity-summary">No summary available</div>
+        </section>
         <div class="insp-section" style="padding:10px 0 0 0; margin-top:2px;">
           <div class="label" style="margin-bottom:6px">Performance</div>
           <div class="stat" id="perf"></div>
@@ -113,12 +135,16 @@ export function createUI(root, callbacks) {
   const teamRow = requireElement(root, '#team-row');
   const brushRow = requireElement(root, '#brush-row');
   const modeRow = requireElement(root, '#mode-row');
+  const archetypeRow = requireElement(root, '#archetype-row');
   const startBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#start-btn'));
   const pauseBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#pause-btn'));
   const resetBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#reset-btn'));
   const clearBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#clear-btn'));
   const debugBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#debug-btn'));
   const statsEl = requireElement(root, '#stats');
+  const integrityBtn = /** @type {HTMLButtonElement} */ (requireElement(root, '#integrity-btn'));
+  const integrityPanel = requireElement(root, '#integrity-panel');
+  const integritySummary = requireElement(root, '#integrity-summary');
   const perfEl = requireElement(root, '#perf');
   const banner = requireElement(root, '#banner');
   const inspector = requireElement(root, '#inspector');
@@ -127,6 +153,7 @@ export function createUI(root, callbacks) {
     team: TEAM_RED,
     brush: 1,
     mode: 'place',
+    archetype: ARCHETYPE_INFANTRY,
     debug: false,
     inspect: { target: true, move: true, fov: false, action: true, details: false },
   };
@@ -136,6 +163,7 @@ export function createUI(root, callbacks) {
   let lastStatsUpdate = -Infinity;
   let lastStatsMarkup = null;
   let lastPerfReport = null;
+  let integrityPanelOpen = false;
   let lastPhase = null;
   let lastPaused = null;
   let disposed = false;
@@ -233,6 +261,24 @@ export function createUI(root, callbacks) {
     listenerOptions
   );
 
+  archetypeRow.addEventListener(
+    'click',
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const button = target.closest('button[data-archetype]');
+      if (!(button instanceof HTMLButtonElement) || !button.dataset.archetype) {
+        return;
+      }
+      state.archetype = parseInt(button.dataset.archetype, 10);
+      setActive(archetypeRow, 'archetype', state.archetype);
+      callbacks.onChange?.(state);
+    },
+    listenerOptions
+  );
+
   startBtn.addEventListener('click', () => callbacks.onStart?.(), listenerOptions);
   pauseBtn.addEventListener('click', () => callbacks.onPause?.(), listenerOptions);
   resetBtn.addEventListener('click', () => callbacks.onReset?.(), listenerOptions);
@@ -244,6 +290,18 @@ export function createUI(root, callbacks) {
       debugBtn.classList.toggle('active', state.debug);
       debugBtn.setAttribute('aria-pressed', String(state.debug));
       callbacks.onDebug?.(state.debug);
+    },
+    listenerOptions
+  );
+
+  integrityBtn.addEventListener(
+    'click',
+    () => {
+      integrityPanelOpen = !integrityPanelOpen;
+      integrityPanel.hidden = !integrityPanelOpen;
+      integrityBtn.classList.toggle('active', integrityPanelOpen);
+      integrityBtn.setAttribute('aria-expanded', String(integrityPanelOpen));
+      lastStatsUpdate = -Infinity;
     },
     listenerOptions
   );
@@ -277,6 +335,19 @@ export function createUI(root, callbacks) {
       if (statsMarkup !== lastStatsMarkup) {
         statsEl.innerHTML = statsMarkup;
         lastStatsMarkup = statsMarkup;
+      }
+
+      if (integrityPanelOpen) {
+        const integrity = getCompanyIntegritySummary(simState);
+        const integrityMarkup = [
+          `Company records: ${integrity.companyRecords}`,
+          `Assigned members: ${integrity.assignedMembers}`,
+          `Unassigned members: ${integrity.unassignedMembers}`,
+          `Membership issues: ${integrity.membershipIssues}`,
+          `Leader references: ${integrity.leaderReferencesValid} valid`,
+          `${integrity.leaderReferencesVacant} vacant · ${integrity.leaderReferencesInvalid} invalid`,
+        ].join('\n');
+        setTextIfChanged(integritySummary, integrityMarkup);
       }
 
       if (stats.phase === PHASE_DEPLOYMENT) {

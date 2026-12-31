@@ -151,6 +151,15 @@ test.describe('WAR Gameplay', () => {
     const inspector = page.locator('#inspector');
     await expect(inspector).toBeVisible();
     await expect(inspector.locator('.title')).toContainText('UNIT INSPECTOR');
+    await expect(inspector.locator('#insp-company')).toHaveText('Company 0');
+    await expect(inspector.locator('#insp-company-role')).toHaveText('Leader');
+    await expect(inspector.locator('#insp-company-leader')).toHaveText('Soldier #0');
+    await expect(inspector.locator('#insp-archetype-icon')).toHaveText('⚔️');
+    await expect(inspector.locator('#insp-company-leader-icon')).toHaveText('👑');
+
+    await expect(inspector.locator('#insp-company-assigned')).toHaveText('1');
+    await expect(inspector.locator('#insp-company-alive')).toHaveText('1');
+    await expect(inspector.locator('#insp-company-status')).toHaveText('Present');
 
     await inspector.locator('.insp-head').evaluate(element => {
       (window as Window & { __testInspectorHead?: Element }).__testInspectorHead = element;
@@ -162,6 +171,35 @@ test.describe('WAR Gameplay', () => {
         document.querySelector('#inspector .insp-head')
     );
     expect(inspectorWasPreserved).toBe(true);
+  });
+
+  test('data integrity panel updates after start, reset and clear', async ({ page }) => {
+    await page.click('#battlefield', { position: { x: 120, y: 120 } });
+    await expect.poll(() => page.evaluate(() => window.world?.stats?.().redTotal ?? 0)).toBe(1);
+
+    const button = page.locator('#integrity-btn');
+    const panel = page.locator('#integrity-panel');
+    await expect(panel).toBeHidden();
+    await button.click();
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('Company records: 0');
+    await expect(panel).toContainText('Unassigned members: 1');
+
+    await page.click('#start-btn');
+    await expect(panel).toContainText('Company records: 1');
+    await expect(panel).toContainText('Assigned members: 1');
+    await expect(panel).toContainText('Leader references: 1 valid');
+    await expect(panel).toContainText('0 vacant · 0 invalid');
+
+    await page.click('#reset-btn');
+    await expect(panel).toContainText('Company records: 0');
+    await expect(panel).toContainText('Assigned members: 0');
+    await expect(panel).toContainText('Unassigned members: 1');
+
+    await page.click('#clear-btn');
+    await expect(panel).toContainText('Unassigned members: 0');
+    await button.click();
+    await expect(panel).toBeHidden();
   });
 
   test('logs one benchmark report per click', async ({ page }) => {

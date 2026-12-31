@@ -5,10 +5,14 @@ import { Simulation } from '../../src/sim/sim.js';
 import {
   TEAM_RED,
   TEAM_BLUE,
+  ACTION_STRIKE,
   STRATEGIC_DECAY_PER_SEC,
+  STRATEGIC_CASUALTY_PER_SEC,
   STRATEGIC_CELL_SIZE,
 } from '../../src/sim/constants.js';
 import { strategicGradient, applyStrategicSteer } from '../../src/sim/ai.js';
+import { worldToGridCoord, worldToGridIndex } from '../../src/sim/grid.js';
+import { tryStartAction, updateCombat } from '../../src/sim/combat.js';
 
 test('strategic.decay half-life', () => {
   const grid = new Float32Array(100).fill(1.0);
@@ -107,11 +111,11 @@ test('strategic.bounds: gradient clamps to [0, gridW-1] x [0, gridH-1]', () => {
   assert.ok(Math.abs(mag - 1.0) < 0.001);
 });
 
-test('strategic.integration: 500v500 runs without NaN', () => {
+test('strategic.integration: 50v50 runs without NaN', () => {
   const world = new WorldState();
   const sim = new Simulation(world);
 
-  // Create a smaller battle for speed
+  // Create 50 soldiers per team for a lightweight integration check
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 10; c++) {
       world.addSoldier(-200 + c * 14, -60 + r * 14, TEAM_RED, 0, 0);
@@ -142,4 +146,92 @@ test('strategic.integration: 500v500 runs without NaN', () => {
     assert.ok(!isNaN(world.x[i]) && !isNaN(world.y[i]));
     assert.ok(!isNaN(world.vx[i]) && !isNaN(world.vy[i]));
   }
+});
+
+test('strategic.mapping: steering reads the matching cell in all four world quadrants', () => {
+  const world = new WorldState();
+  const soldierId = world.addSoldier(0, 0, TEAM_RED, 0, 0);
+  const grid = world.redStrategicGrid;
+  const width = world.strategicGridWidth;
+  const height = world.strategicGridHeight;
+
+  for (const [x, y] of [
+    [250, 250],
+    [-250, 250],
+    [-250, -250],
+    [250, -250],
+  ]) {
+    grid.fill(0);
+    world.x[soldierId] = x;
+    world.y[soldierId] = y;
+
+    const gx = worldToGridCoord(x, STRATEGIC_CELL_SIZE, width);
+    const gy = worldToGridCoord(y, STRATEGIC_CELL_SIZE, height);
+    assert.ok(gx + 1 < width && gy >= 0 && gy < height);
+
+    grid[gy * width + gx + 1] = 10;
+    const result = applyStrategicSteer(world, soldierId, 0, 0);
+
+    assert.ok(result.steerX > 0, `expected positive-X steering from position (${x}, ${y})`);
+    assert.ok(Math.abs(result.steerY) < 1e-9);
+  }
+});
+
+test('strategic.writer: capture values map both sides of origin', () => {
+  const world = new WorldState();
+  const sim = new Simulation(world);
+  const redId = world.addSoldier(-200, 0, TEAM_RED, 0, 0);
+  const blueId = world.addSoldier(200, 0, TEAM_BLUE, Math.PI, 0);
+
+  sim.decayStrategicGrids(1);
+
+  const redIndex = worldToGridIndex(
+    world.x[redId],
+    world.y[redId],
+    STRATEGIC_CELL_SIZE,
+    world.strategicGridWidth,
+    world.strategicGridHeight
+  );
+  const blueIndex = worldToGridIndex(
+    world.x[blueId],
+    world.y[blueId],
+    STRATEGIC_CELL_SIZE,
+    world.strategicGridWidth,
+    world.strategicGridHeight
+  );
+
+  assert.ok(redIndex >= 0 && blueIndex >= 0);
+  assert.ok(world.redStrategicGrid[redIndex] > 0, 'red capture cell should be populated');
+  assert.ok(world.blueStrategicGrid[blueIndex] > 0, 'blue capture cell should be populated');
+});
+
+test('strategic.writer: casualty values map negative world coordinates', () => {
+  const world = new WorldState();
+  const sim = new Simulation(world);
+  const attackerId = world.addSoldier(-500, -512, TEAM_RED, 0, 0);
+  const victimId = world.addSoldier(-486, -512, TEAM_BLUE, Math.PI, 0);
+
+  sim.startBattle();
+  assert.equal(tryStartAction(world, attackerId, ACTION_STRIKE, victimId), true);
+  world.hp[victimId] = 18;
+
+  const spatial = { queryRadius() {} };
+  for (let tick = 0; tick < 20 && world.alive[victimId]; tick++) {
+    updateCombat(world, spatial, 1 / 60);
+  }
+
+  assert.equal(world.alive[victimId], 0, 'test strike should eliminate the victim');
+  const casualtyIndex = worldToGridIndex(
+    -486,
+    -512,
+    STRATEGIC_CELL_SIZE,
+    world.strategicGridWidth,
+    world.strategicGridHeight
+  );
+
+  assert.ok(casualtyIndex >= 0);
+  assert.ok(
+    Math.abs(world.blueStrategicGrid[casualtyIndex] - STRATEGIC_CASUALTY_PER_SEC / 60) < 1e-6,
+    "casualty value should use the victim team's negative-world cell"
+  );
 });

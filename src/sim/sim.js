@@ -16,14 +16,17 @@
  *
  * TICK PIPELINE (per fixed step):
  * 1. spatial.rebuild()           - O(N) spatial hash rebuild
- * 2. updateAI()                  - Perception, targeting, actions, steering
- * 3. updateCombat()              - Action state machine, damage, knockback
- * 4. updatePhysics()             - Velocity integration, soft collision
- * 5. decayStrategicGrids()       - Exponential decay + capture/casualty accumulation
- * 6. decayThreatGrids()          - Exponential decay of threat maps
- * 7. updateMorale()              - Casualty penalties + recovery
- * 8. hitFlash decay              - Visual feedback decay
- * 9. checkWinner()               - Alive count per team
+ * 2. updateCompanyCommands()      - One due decision per company
+ * 3. updateCompanySectorCoordination() - Assess sector needs and reinforce safely
+ * 4. updateCompanyLeaderAnchors() - Refresh behind-vanguard leader stations
+ * 5. updateAI()                  - Perception, targeting, actions, steering
+ * 6. updateCombat()              - Action state machine, damage, knockback
+ * 7. updatePhysics()             - Velocity integration, soft collision
+ * 8. decayStrategicGrids()       - Exponential decay + capture/casualty accumulation
+ * 9. decayThreatGrids()          - Exponential decay of threat maps
+ * 10. updateMorale()             - Casualty penalties + recovery
+ * 11. hitFlash decay             - Visual feedback decay
+ * 12. checkWinner()              - Alive count per team
  *
  * @module sim/sim
  */
@@ -49,8 +52,15 @@ import {
 import { SpatialHash } from './spatial.js';
 import { WorldState } from './state.js';
 import { updateAI, assignFormations } from './ai.js';
+import { updateCompanyCommands, resolveCompanyObjectives } from './companyCommands.js';
+import { updateCompanyLeaderAnchors } from './companyLeadership.js';
+import {
+  updateCompanySectorCoordination,
+  clearCompanyReinforcementOrders,
+} from './companySectors.js';
 import { updateCombat } from './combat.js';
 import { updatePhysics } from './physics.js';
+import { worldToGridIndex } from './grid.js';
 
 /**
  * Simulation - Fixed-timestep orchestration for the WAR battlefield simulation.
@@ -135,8 +145,12 @@ export class Simulation {
       s.reactionTimer[i] = ((i * 0.6180339887498949) % 1) * cfg.reactionInterval;
       s.desiredFacing[i] = s.facing[i];
     }
-    // Assign formations after battle starts
+    // Influence maps belong to one battle and must not leak across restarts.
+    s.clearInfluenceGrids();
+
+    // Build both independent leadership/grouping layers before the first tick.
     assignFormations(s);
+    s.assignCompanies();
   }
 
   /** Reset to deployment snapshot (pre-battle state). */
@@ -158,13 +172,14 @@ export class Simulation {
    *
    * PIPELINE ORDER MATTERS:
    * 1. Spatial rebuild (must be first - all queries depend on it)
-   * 2. AI (perception, targeting, actions, steering)
-   * 3. Combat (action state machine, damage, knockback)
-   * 4. Physics (velocity integration, soft collision)
-   * 5. Grid decay (strategic + threat maps)
-   * 6. Morale update (casualty penalties + recovery)
-   * 7. Visual decay (hit flash)
-   * 8. Winner check
+   * 2. Company coordination: commands, sector/reinforcement state, leader anchors
+   * 3. Individual AI (perception, targeting, actions, steering)
+   * 4. Combat (action state machine, damage, knockback, leader replacement)
+   * 5. Physics (velocity integration, soft collision)
+   * 6. Grid decay (strategic + threat maps)
+   * 7. Morale update (casualty penalties + recovery)
+   * 8. Visual decay (hit flash)
+   * 9. Winner check and battle-end cleanup
    *
    * @param {number} dt - Fixed timestep (FIXED_DT)
    */
@@ -179,26 +194,36 @@ export class Simulation {
     // 1. Rebuild spatial hash for this tick
     this.spatial.rebuild(s);
 
-    // 2-4. Core simulation systems
+    // 2. Company decisions run once per company, before member-level decisions.
+    updateCompanyCommands(s, this.spatial, dt);
+    updateCompanySectorCoordination(s, dt);
+    resolveCompanyObjectives(s);
+    updateCompanyLeaderAnchors(s);
+
+    // 3. Individual soldier AI consumes company commands and leader stations.
     updateAI(s, this.spatial, dt);
+
+    // 4. Resolve actions, casualties and leadership replacement.
     updateCombat(s, this.spatial, dt);
+
+    // 5. Integrate movement and collision.
     updatePhysics(s, this.spatial, dt);
 
     // 5-6. Grid decay (strategic + threat)
     this.decayStrategicGrids(dt);
     this.decayThreatGrids(dt);
 
-    // 7. Morale update (casualty penalties + recovery)
+    // 7. Apply casualty morale penalties and safe recovery.
     this.updateMorale(dt);
 
-    // 8. Visual feedback decay
+    // 8. Decay visual feedback.
     for (let i = 0; i < s.count; i++) {
       if (s.hitFlash[i] > 0) {
         s.hitFlash[i] = Math.max(0, s.hitFlash[i] - dt * 5);
       }
     }
 
-    // 9. Win condition check
+    // 9. Check the winner and apply battle-end cleanup.
     this.checkWinner();
   }
 
@@ -208,18 +233,14 @@ export class Simulation {
     if (s.phase !== PHASE_RUNNING) {
       return;
     }
-    let red = 0,
-      blue = 0;
+    let red = 0;
+    let blue = 0;
     for (let i = 0; i < s.count; i++) {
-      if (!s.alive[i]) {
-        continue;
-      }
-      if (s.team[i] === TEAM_RED) {
-        red++;
-      } else {
-        blue++;
-      }
+      if (!s.alive[i]) continue;
+      if (s.team[i] === TEAM_RED) red++;
+      else blue++;
     }
+
     if (red === 0 && blue === 0) {
       s.winner = -1;
       s.phase = PHASE_ENDED;
@@ -229,6 +250,27 @@ export class Simulation {
     } else if (blue === 0) {
       s.winner = TEAM_RED;
       s.phase = PHASE_ENDED;
+    }
+
+    if (s.phase === PHASE_ENDED) {
+      // Preserve sector geometry for inspection, but clear all temporary
+      // detachments and requests once the battle is complete.
+      clearCompanyReinforcementOrders(s);
+
+      // Combat clears references to each casualty immediately. Keep this
+      // final sweep as a defensive boundary for restored or externally edited
+      // battle states.
+      for (let i = 0; i < s.count; i++) {
+        const target = s.targetId[i];
+        if (target >= 0 && (target >= s.count || !s.alive[target])) {
+          s.targetId[i] = -1;
+          s.targetCommit[i] = 0;
+        }
+        const actionTarget = s.actionTargetId[i];
+        if (actionTarget >= 0 && (actionTarget >= s.count || !s.alive[actionTarget])) {
+          s.actionTargetId[i] = -1;
+        }
+      }
     }
   }
 
@@ -253,7 +295,6 @@ export class Simulation {
     }
 
     // Capture points: add value for soldiers on capture points (center of map)
-    const captureValue = STRATEGIC_CAPTURE_PER_SEC * dt;
     const captureRadius = STRATEGIC_CELL_SIZE * 2;
     const captureRadiusSq = captureRadius * captureRadius;
     for (let i = 0; i < s.count; i++) {
@@ -263,13 +304,17 @@ export class Simulation {
       const dx = s.x[i];
       const dy = s.y[i];
       if (dx * dx + dy * dy <= captureRadiusSq) {
-        const gx = Math.floor(dx / STRATEGIC_CELL_SIZE) + Math.floor(s.strategicGridWidth / 2);
-        const gy = Math.floor(dy / STRATEGIC_CELL_SIZE) + Math.floor(s.strategicGridHeight / 2);
-        if (gx >= 0 && gx < s.strategicGridWidth && gy >= 0 && gy < s.strategicGridHeight) {
-          const idx = gy * s.strategicGridWidth + gx;
-          if (s.team[i] === 0) {
+        const idx = worldToGridIndex(
+          dx,
+          dy,
+          STRATEGIC_CELL_SIZE,
+          s.strategicGridWidth,
+          s.strategicGridHeight
+        );
+        if (idx >= 0) {
+          if (s.team[i] === TEAM_RED) {
             s.redStrategicGrid[idx] += STRATEGIC_CAPTURE_PER_SEC * dt;
-          } else {
+          } else if (s.team[i] === TEAM_BLUE) {
             s.blueStrategicGrid[idx] += STRATEGIC_CAPTURE_PER_SEC * dt;
           }
         }

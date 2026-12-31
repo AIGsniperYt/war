@@ -5,8 +5,8 @@ import { WorldState } from './sim/state.js';
 import { Simulation } from './sim/sim.js';
 import { PHASE_DEPLOYMENT } from './sim/constants.js';
 import { COMMIT_HASH } from './version.js';
-import { setupInputHandlers, inputState } from './input.js';
-import { loadPreset } from './brush.js';
+import { setupInputHandlers, inputState, remapIndexAfterSwapRemove } from './input.js';
+import { loadPreset, placeBrush } from './brush.js';
 import { collectBenchmarkData, logBenchmark, createWarBenchAPI } from './benchmark.js';
 import { createPerfMetrics, runGameLoop, resizeRenderer } from './loop.js';
 
@@ -49,12 +49,14 @@ function handlePause() {
 function handleReset() {
   sim.resetToDeployment();
   inputState.selectedId = -1;
+  inputState.hoverId = -1;
   currentScenario = 'custom';
 }
 
 function handleClear() {
   sim.clearAll();
   inputState.selectedId = -1;
+  inputState.hoverId = -1;
   currentScenario = 'custom';
 }
 
@@ -68,6 +70,8 @@ function handleClearSelection() {
 
 function handleLoadPreset(name) {
   loadPreset(name, world, sim, camera);
+  inputState.selectedId = -1;
+  inputState.hoverId = -1;
   currentScenario = name;
 }
 
@@ -91,17 +95,7 @@ function onPlaceBrush(wx, wy) {
   if (world.phase !== PHASE_DEPLOYMENT) {
     return;
   }
-  const n = Math.sqrt(ui.state.brush);
-  const spacing = 16;
-  const offset = (n - 1) * spacing * 0.5;
-  const facing = ui.state.team === 0 ? 0 : Math.PI;
-  for (let gy = 0; gy < n; gy++) {
-    for (let gx = 0; gx < n; gx++) {
-      const x = wx + gx * spacing - offset;
-      const y = wy + gy * spacing - offset;
-      world.addSoldier(x, y, ui.state.team, facing, 0);
-    }
-  }
+  placeBrush(world, ui.state, wx, wy);
 }
 
 function onRemoveAt(wx, wy) {
@@ -122,11 +116,14 @@ function onRemoveAt(wx, wy) {
     }
   }
   if (best >= 0) {
-    world.removeAt(best);
-    if (inputState.selectedId === best) {
-      inputState.selectedId = -1;
-    } else if (inputState.selectedId === world.count) {
-      inputState.selectedId = best;
+    const previousLastIndex = world.count - 1;
+    if (world.removeAt(best)) {
+      inputState.selectedId = remapIndexAfterSwapRemove(
+        inputState.selectedId,
+        best,
+        previousLastIndex
+      );
+      inputState.hoverId = remapIndexAfterSwapRemove(inputState.hoverId, best, previousLastIndex);
     }
   }
 }

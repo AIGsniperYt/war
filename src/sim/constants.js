@@ -58,6 +58,7 @@ export const STRATEGIC_DECAY_PER_SEC = 0.02; // 2%/sec exponential decay (half-l
 export const STRATEGIC_CAPTURE_PER_SEC = 1.0; // Value per second on capture point
 export const STRATEGIC_CASUALTY_PER_SEC = 0.5; // Value per death nearby
 export const STRATEGIC_STEER_WEIGHT = 0.3; // Steering blend weight (vs separation 1.0)
+export const STRATEGIC_OBJECTIVE_ARRIVAL_RADIUS = 50; // Slow near the central capture objective
 
 // ============================================================================
 // MORALE / SUPPRESSION
@@ -173,17 +174,82 @@ export const FORMATION_MAX_DIST = 60; // Max distance for bias
 export const MAX_FORMATIONS_PER_TEAM = 600; // MAX_SOLDIERS / 10 per team
 
 // ============================================================================
-// COMPANY (100-soldier companies, 5 per side max)
+// COMPANY (100-soldier companies; five per side for a 500v500 battle)
 // ============================================================================
-export const COMPANY_SIZE = 100; // Units per company
-export const COMPANIES_PER_SIDE = 5; // Max companies per team (500 / 100)
-export const MAX_COMPANIES_PER_TEAM = 5; // Per team
+export const COMPANY_SIZE = 100; // Maximum living/deployed members per company
+export const COMPANY_SUBUNIT_SIZE = 10; // Stable ten-member company cohorts, independent of formations
+export const COMPANIES_PER_SIDE = 5; // Standard 500-member side: 500 / 100
+// MAX_SOLDIERS is a global capacity, and an uneven deployment may put all of
+// it on one team. Reserve enough company leader slots for that valid case.
+export const MAX_COMPANIES_PER_TEAM = Math.ceil(MAX_SOLDIERS / COMPANY_SIZE);
 export const COMPANY_SLOT_RADIUS = 14; // Slot spacing within company line
+export const COMPANY_VANGUARD_SIZE = 10; // First ten stable company slots form the leading cohort
+export const COMPANY_LEADER_STEER_WEIGHT = 1.2; // Keep the commander near its station behind the vanguard
+export const COMPANY_LEADER_ARRIVAL_RADIUS = 8; // Taper leader steering at its station
 
-// Leader intellect tiers (0-255)
-export const INTELLECT_LOW = 85; // 0-84: Aggressive charge
-export const INTELLECT_MID = 170; // 85-169: Standard advance
-export const INTELLECT_HIGH = 170; // 170-255: Tactical/flanking
+// Intellect bands change decision-evaluation depth, not the available command.
+export const INTELLECT_LOW = 0;
+export const INTELLECT_MID = 85;
+export const INTELLECT_HIGH = 170;
+
+// Primary company commands. Charge and Flank are subordinate movement behaviours.
+export const COMPANY_COMMAND_NONE = 0;
+export const COMPANY_COMMAND_ADVANCE = 1;
+export const COMPANY_COMMAND_HOLD = 2;
+export const COMPANY_COMMAND_REGROUP = 3;
+export const COMPANY_COMMAND_REPOSITION = 4;
+
+// Compatibility aliases for callers being migrated from the former three-mode API.
+// They are not distinct primary command values.
+export const COMPANY_COMMAND_CHARGE = COMPANY_COMMAND_ADVANCE;
+export const COMPANY_COMMAND_FLANK = COMPANY_COMMAND_REPOSITION;
+export const COMPANY_ENGAGEMENT_NONE = 0;
+export const COMPANY_ENGAGEMENT_CHARGE = 1;
+
+export const COMPANY_COMMAND_UPDATE_INTERVAL = 0.5; // Re-evaluate at 2 Hz unless leader changes
+export const COMPANY_OBSERVATION_MAX_AGE = 0.75; // Unknown observations must not be treated as safe
+export const COMPANY_FLANK_OFFSET = 80; // Abstract lateral route offset for Reposition
+export const COMPANY_CHARGE_AGGRESSION_THRESHOLD = 0.55;
+export const COMPANY_HOLD_MAX_VISIBLE_ENEMIES = 5;
+export const COMPANY_HOLD_MAX_AGGRESSION = 0.45;
+export const COMPANY_REGROUP_ENTER_DISPERSION = 55;
+export const COMPANY_REGROUP_EXIT_DISPERSION = 34;
+export const COMPANY_REPOSITION_NEAR_DISTANCE = 36;
+export const COMPANY_REPOSITION_ARRIVAL_RADIUS = 28;
+export const COMPANY_REGROUP_COLUMNS = 10;
+export const COMPANY_REGROUP_SPACING = 14;
+export const COMPANY_FLANKER_SLOT_PERIOD = 4; // One in four stable company slots is eligible
+export const COMPANY_FLANKER_SLOT_PHASE = 2; // Select slots 2, 6, 10, ...
+export const COMPANY_FLANKER_ROUTE_OFFSET = 48; // Offset parallel flank lanes from the company objective
+export const COMPANY_STEER_WEIGHT = 0.9; // Additive influence compared with ally cohesion steering
+export const COMPANY_OBJECTIVE_ARRIVAL_RADIUS = 40; // Smoothly taper command steering near its objective
+
+// Sector coordination is a company-level pass, refreshed at the command cadence.
+export const COMPANY_SECTOR_UPDATE_INTERVAL = COMPANY_COMMAND_UPDATE_INTERVAL;
+export const COMPANY_SECTOR_MIN_VISIBLE_ENEMIES = 6;
+export const COMPANY_SECTOR_UNDERSTRENGTH_RATIO = 0.75; // Aggregate friendly-strength warning threshold
+export const COMPANY_SECTOR_NETWORK_LINK_DISTANCE = 220; // Maximum friendly-centre spacing for a network link
+export const COMPANY_SECTOR_NETWORK_RECOVERY_DISTANCE = 180; // Smaller radius prevents link-state oscillation
+export const COMPANY_SECTOR_OUTNUMBERED_RATIO = 0.4;
+export const COMPANY_SECTOR_ENGAGED_RATIO = 0.25;
+export const COMPANY_SECTOR_DONOR_ENGAGED_RATIO = 0.45;
+export const COMPANY_SECTOR_LOW_MORALE = 0.65;
+export const COMPANY_SECTOR_DONOR_MIN_MORALE = 0.65;
+export const COMPANY_SECTOR_PROGRESS_EPSILON = 2;
+export const COMPANY_SECTOR_RETREAT_DISTANCE = 10;
+export const COMPANY_SECTOR_STAGNANT_INTERVALS = 3;
+export const COMPANY_SECTOR_STABLE_INTERVALS_TO_RECALL = 3;
+export const COMPANY_SECTOR_MAX_SUPPORT_TROOPS = 20;
+export const COMPANY_SECTOR_MIN_DETACHMENT_SIZE = 5;
+export const COMPANY_SECTOR_DONOR_MIN_REMAINING = 10;
+export const COMPANY_SECTOR_DONOR_MIN_REMAINING_RATIO = 0.5;
+export const COMPANY_SECTOR_DONOR_ENEMY_MULTIPLIER = 1.5;
+export const COMPANY_SECTOR_STEER_WEIGHT = 0.45;
+export const COMPANY_SECTOR_SUPPORT_STEER_WEIGHT = 0.9;
+export const COMPANY_SECTOR_BOUNDARY_MARGIN = 10;
+export const COMPANY_SECTOR_PATROL_INTERVAL = 6;
+export const COMPANY_SECTOR_PATROL_LATERAL_FRACTION = 0.2;
+export const COMPANY_SECTOR_PATROL_FORWARD_OFFSET = 48;
 
 // Leader behavior
 export const LEADER_DEATH_MORALE_HIT = 0.15; // Morale hit on leader death
