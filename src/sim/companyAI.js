@@ -18,6 +18,8 @@ import {
   COMPANY_COMMAND_FLANK,
   COMPANY_COMMAND_UPDATE_INTERVAL,
   COMPANY_FLANK_OFFSET,
+  COMPANY_STEER_WEIGHT,
+  COMPANY_OBJECTIVE_ARRIVAL_RADIUS,
 } from './constants.js';
 import { canSee } from './perception.js';
 
@@ -240,4 +242,90 @@ export function updateCompanyCommands(state, spatial, dt) {
     state.blueCompanyCommandTimer,
     state.blueCompanyCommandLeader
   );
+}
+
+/**
+ * Add the active company's objective as a steering influence for a member.
+ *
+ * Callers must only apply this when the soldier has no valid individual
+ * target. Team-local arrays and the issuing leader are checked so stale,
+ * empty, or invalid company commands cannot influence movement.
+ *
+ * The influence tapers linearly inside the objective arrival radius to avoid
+ * a hard steering discontinuity at the destination.
+ *
+ * @param {WorldState} state
+ * @param {number} soldier
+ * @param {number} steerX
+ * @param {number} steerY
+ * @returns {{steerX:number,steerY:number}}
+ */
+export function applyCompanySteer(state, soldier, steerX, steerY) {
+  if (
+    !Number.isInteger(soldier) ||
+    soldier < 0 ||
+    soldier >= state.count ||
+    !state.alive[soldier]
+  ) {
+    return { steerX, steerY };
+  }
+
+  const team = state.team[soldier];
+  if (team !== TEAM_RED && team !== TEAM_BLUE) return { steerX, steerY };
+
+  const isRed = team === TEAM_RED;
+  const companyId = state.companyId[soldier];
+  const companyCount = isRed ? state.redCompanyCount : state.blueCompanyCount;
+  const leaders = isRed ? state.redCompanyLeader : state.blueCompanyLeader;
+  const intents = isRed ? state.redCompanyCommandIntent : state.blueCompanyCommandIntent;
+  const objectiveX = isRed ? state.redCompanyObjectiveX : state.blueCompanyObjectiveX;
+  const objectiveY = isRed ? state.redCompanyObjectiveY : state.blueCompanyObjectiveY;
+  const commandLeaders = isRed ? state.redCompanyCommandLeader : state.blueCompanyCommandLeader;
+
+  if (
+    !Number.isInteger(companyId) ||
+    companyId < 0 ||
+    companyId >= companyCount ||
+    companyId >= leaders.length ||
+    companyId >= intents.length ||
+    companyId >= objectiveX.length ||
+    companyId >= objectiveY.length ||
+    companyId >= commandLeaders.length
+  ) {
+    return { steerX, steerY };
+  }
+
+  const leader = leaders[companyId];
+  if (
+    leader < 0 ||
+    leader >= state.count ||
+    !state.alive[leader] ||
+    state.team[leader] !== team ||
+    state.companyId[leader] !== companyId ||
+    commandLeaders[companyId] !== leader
+  ) {
+    return { steerX, steerY };
+  }
+
+  const intent = intents[companyId];
+  if (
+    intent !== COMPANY_COMMAND_CHARGE &&
+    intent !== COMPANY_COMMAND_ADVANCE &&
+    intent !== COMPANY_COMMAND_FLANK
+  ) {
+    return { steerX, steerY };
+  }
+
+  const dx = objectiveX[companyId] - state.x[soldier];
+  const dy = objectiveY[companyId] - state.y[soldier];
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return { steerX, steerY };
+
+  const distance = Math.hypot(dx, dy);
+  if (!(distance > 1e-6)) return { steerX, steerY };
+
+  const arrivalScale = Math.min(1, distance / COMPANY_OBJECTIVE_ARRIVAL_RADIUS);
+  const weight = COMPANY_STEER_WEIGHT * arrivalScale;
+  steerX += (dx / distance) * weight;
+  steerY += (dy / distance) * weight;
+  return { steerX, steerY };
 }

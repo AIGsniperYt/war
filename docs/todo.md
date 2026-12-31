@@ -41,10 +41,10 @@
 ## Next / Planned
 
 ### Phase 5 — Company Movement & Coordination
-- [ ] **Apply company objectives** — Let members use Charge/Advance/Flank orders while retaining individual targets, formation cohesion and threat avoidance
-- [ ] **Leader Positioning** — Keep leaders behind the vanguard rather than sending them ahead alone
-- [ ] **Flanker Logic** — A deterministic subset of skirmishers can use perpendicular routes when the company is flanking
-- [ ] **Loose Coordination** — Assign companies distinct sectors and reduce overlap/crowding between their objectives
+- [x] **5A Apply company objectives** — Target-free members blend Charge/Advance/Flank objectives into steering, including when nearby allies are present; valid individual targets retain priority, with formation bias and threat avoidance applied afterwards
+- [ ] **5B Leader Positioning** — Keep leaders behind the vanguard rather than sending them ahead alone
+- [ ] **5C Flanker Logic** — A deterministic subset of skirmishers can use perpendicular routes when the company is flanking
+- [ ] **5D Loose Coordination** — Assign companies distinct sectors and reduce overlap/crowding between their objectives
 
 ### Phase 6 — Leader Visuals
 - [ ] **Leader Visuals** — Crown ring and optional command radius in debug mode

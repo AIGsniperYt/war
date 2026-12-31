@@ -195,6 +195,8 @@ export const COMPANY_COMMAND_ADVANCE = 2;
 export const COMPANY_COMMAND_FLANK = 3;
 export const COMPANY_COMMAND_UPDATE_INTERVAL = 0.5; // Re-evaluate at 2 Hz unless leader changes
 export const COMPANY_FLANK_OFFSET = 80; // Lateral offset beyond the visible enemy centroid
+export const COMPANY_STEER_WEIGHT = 0.9; // Additive influence compared with ally cohesion steering
+export const COMPANY_OBJECTIVE_ARRIVAL_RADIUS = 40; // Smoothly taper command steering near its objective
 
 // Leader behavior
 export const LEADER_DEATH_MORALE_HIT = 0.15; // Morale hit on leader death

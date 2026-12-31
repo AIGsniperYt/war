@@ -44,6 +44,7 @@ import { angleDiff, clamp } from '../util/math.js';
 import { worldToGridCoord, worldToGridIndex } from './grid.js';
 import { formationLeaderIndex, reassignFormationLeader } from './formations.js';
 import { canSee } from './perception.js';
+import { applyCompanySteer } from './companyAI.js';
 
 const DIR_COUNT = 16;
 const DIRS = [];
@@ -590,6 +591,15 @@ function computeSteering(state, i, input) {
         steerY -= state.y[i] * invDistance * STRATEGIC_STEER_WEIGHT;
       }
     }
+  }
+
+  // Company orders influence every member without a valid individual target,
+  // including soldiers already following nearby allies. Individual target
+  // pursuit remains dominant; formation and threat influences are applied later.
+  if (!hasTarget) {
+    const companySteering = applyCompanySteer(state, i, steerX, steerY);
+    steerX = companySteering.steerX;
+    steerY = companySteering.steerY;
   }
 
   const insideCenterObjective =

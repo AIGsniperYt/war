@@ -4,7 +4,8 @@ import { WorldState } from '../../src/sim/state.js';
 import { SpatialHash } from '../../src/sim/spatial.js';
 import { Simulation } from '../../src/sim/sim.js';
 import { reassignCompanyLeader } from '../../src/sim/companies.js';
-import { updateCompanyCommands } from '../../src/sim/companyAI.js';
+import { applyCompanySteer, updateCompanyCommands } from '../../src/sim/companyAI.js';
+import { updateAI } from '../../src/sim/ai.js';
 import { canSee } from '../../src/sim/perception.js';
 import {
   TEAM_RED,
@@ -17,6 +18,8 @@ import {
   COMPANY_COMMAND_FLANK,
   COMPANY_COMMAND_UPDATE_INTERVAL,
   COMPANY_FLANK_OFFSET,
+  COMPANY_STEER_WEIGHT,
+  COMPANY_OBJECTIVE_ARRIVAL_RADIUS,
 } from '../../src/sim/constants.js';
 
 function createBattle() {
@@ -263,4 +266,123 @@ test('company command decisions are deterministic and do not directly modify sol
   assert.deepEqual(first, second);
   assert.deepEqual(first.moveX, first.beforeX);
   assert.deepEqual(first.moveY, first.beforeY);
+});
+
+test('Phase 5A: target-free members follow company objectives even with nearby allies', () => {
+  const state = new WorldState(8);
+  const redA = state.addSoldier(-200, -10, TEAM_RED, 0);
+  const redB = state.addSoldier(-200, 10, TEAM_RED, 0);
+  state.addSoldier(1000, 1000, TEAM_BLUE, Math.PI);
+  const sim = new Simulation(state);
+
+  sim.startBattle();
+  state.reactionTimer[redA] = 1;
+  state.reactionTimer[redB] = 1;
+  sim.spatial.rebuild(state);
+  updateCompanyCommands(state, sim.spatial, 1 / 60);
+
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
+  assert.equal(state.redCompanyObjectiveX[0], 0);
+  assert.equal(state.redCompanyObjectiveY[0], 0);
+
+  // Both soldiers are within the normal local-neighbour radius of an ally.
+  updateAI(state, sim.spatial, 1 / 60);
+
+  assert.ok(state.moveX[redA] > 0, 'first member should receive the company objective');
+  assert.ok(state.moveX[redB] > 0, 'second member should receive the company objective');
+  assert.equal(state.targetId[redA], -1);
+  assert.equal(state.targetId[redB], -1);
+});
+
+test('Phase 5A: a valid individual target takes priority over the company objective', () => {
+  const state = new WorldState(8);
+  const redA = state.addSoldier(-200, 0, TEAM_RED, 0);
+  const redB = state.addSoldier(-200, 20, TEAM_RED, 0);
+  const blueTarget = state.addSoldier(-300, 0, TEAM_BLUE, Math.PI);
+  const sim = new Simulation(state);
+
+  sim.startBattle();
+  // Use a forward-facing leader that cannot see the enemy behind the company.
+  state.redCompanyLeader[0] = redB;
+  state.targetId[redA] = blueTarget;
+  state.reactionTimer[redA] = 1;
+  state.reactionTimer[redB] = 1;
+  sim.spatial.rebuild(state);
+  updateCompanyCommands(state, sim.spatial, 1 / 60);
+
+  assert.equal(state.redCompanyCommandIntent[0], COMPANY_COMMAND_ADVANCE);
+  assert.equal(state.redCompanyObjectiveX[0], 0);
+  assert.ok(state.redCompanyObjectiveX[0] > state.x[redA], 'company order points east');
+
+  updateAI(state, sim.spatial, 1 / 60);
+
+  assert.equal(state.targetId[redA], blueTarget);
+  assert.ok(state.moveX[redA] < 0, 'individual target pursuit should remain westward');
+});
+
+test('Phase 5A: company steering uses independent red and blue company objectives', () => {
+  const state = new WorldState(4);
+  const red = state.addSoldier(-100, 0, TEAM_RED, 0);
+  const blue = state.addSoldier(100, 0, TEAM_BLUE, Math.PI);
+
+  state.redCompanyCount = 1;
+  state.blueCompanyCount = 1;
+  state.companyId[red] = 0;
+  state.companyId[blue] = 0;
+  state.redCompanyLeader[0] = red;
+  state.blueCompanyLeader[0] = blue;
+  state.redCompanyCommandLeader[0] = red;
+  state.blueCompanyCommandLeader[0] = blue;
+  state.redCompanyCommandIntent[0] = COMPANY_COMMAND_ADVANCE;
+  state.blueCompanyCommandIntent[0] = COMPANY_COMMAND_FLANK;
+  state.redCompanyObjectiveX[0] = 100;
+  state.blueCompanyObjectiveX[0] = -100;
+
+  const redResult = applyCompanySteer(state, red, 0, 0);
+  const blueResult = applyCompanySteer(state, blue, 0, 0);
+
+  assert.ok(redResult.steerX > 0);
+  assert.ok(blueResult.steerX < 0);
+  assert.ok(Math.abs(redResult.steerX - COMPANY_STEER_WEIGHT) < 1e-6);
+  assert.ok(Math.abs(blueResult.steerX + COMPANY_STEER_WEIGHT) < 1e-6);
+});
+
+test('Phase 5A: company steering tapers near the objective and is zero at arrival', () => {
+  const state = new WorldState(2);
+  const red = state.addSoldier(0, 0, TEAM_RED, 0);
+  state.redCompanyCount = 1;
+  state.companyId[red] = 0;
+  state.redCompanyLeader[0] = red;
+  state.redCompanyCommandLeader[0] = red;
+  state.redCompanyCommandIntent[0] = COMPANY_COMMAND_ADVANCE;
+  state.redCompanyObjectiveX[0] = COMPANY_OBJECTIVE_ARRIVAL_RADIUS / 2;
+
+  const halfway = applyCompanySteer(state, red, 0, 0);
+  assert.ok(Math.abs(halfway.steerX - COMPANY_STEER_WEIGHT / 2) < 1e-6);
+
+  state.x[red] = state.redCompanyObjectiveX[0];
+  const arrived = applyCompanySteer(state, red, 0.2, -0.1);
+  assert.ok(Math.abs(arrived.steerX - 0.2) < 1e-6);
+  assert.ok(Math.abs(arrived.steerY + 0.1) < 1e-6);
+});
+
+test('Phase 5A: stale leaders and empty companies cannot steer members', () => {
+  const state = new WorldState(3);
+  const red = state.addSoldier(-100, 0, TEAM_RED, 0);
+  const successor = state.addSoldier(-90, 0, TEAM_RED, 0);
+  state.redCompanyCount = 1;
+  state.companyId[red] = 0;
+  state.companyId[successor] = 0;
+  state.redCompanyLeader[0] = successor;
+  state.redCompanyCommandLeader[0] = red;
+  state.redCompanyCommandIntent[0] = COMPANY_COMMAND_ADVANCE;
+  state.redCompanyObjectiveX[0] = 100;
+
+  const stale = applyCompanySteer(state, successor, 0.1, 0.2);
+  assert.deepEqual(stale, { steerX: 0.1, steerY: 0.2 });
+
+  state.redCompanyLeader[0] = -1;
+  state.redCompanyCommandLeader[0] = -1;
+  const empty = applyCompanySteer(state, successor, 0.1, 0.2);
+  assert.deepEqual(empty, { steerX: 0.1, steerY: 0.2 });
 });
