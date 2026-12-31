@@ -264,14 +264,15 @@ Eliminated sectors transfer only when a surviving boundary owner can safely staf
 
 **Explicitly not implemented:** enemy-position-based flank-gap or encirclement detection while the original company remains alive, and proactive sector widening before elimination. The friendly connectivity graph and aggregate understrength signal are not substitutes for those positional behaviours. Enhanced commander perception and leader/sector visualisation also remain future work.
 
-**Quality status at verified documentation head `73cee07`:**
+**Quality status at verified PR head `541e807`:**
 - ✅ 249 Node tests passed, 0 failed.
 - ✅ ESLint and blocking TypeScript `checkJs` passed.
-- ✅ Prettier and Playwright Chromium browser tests passed.
-- ✅ Headless performance benchmarks passed: 100v100 **2.789 ms/step**, 200v200 **4.832 ms/step**, 500v500 **8.915 ms/step**. Original thresholds were unchanged.
-- ✅ Full CI run [#52996460729](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52996460729): all three jobs passed on head `73cee07`.
+- ✅ The standard, non-mutating Prettier `format:check` passed; all matched files use Prettier code style.
+- ✅ Playwright Chromium browser tests passed.
+- ✅ Headless performance benchmarks passed: 100v100 **1.830 ms/step**, 200v200 **4.272 ms/step**, 500v500 **10.002 ms/step**. Original thresholds were unchanged.
+- ✅ Full CI run [#52999363739](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52999363739): all three jobs passed on head `541e807`.
 
-The current CI workflow temporarily formats and captures selected Phase 5D files before the format check. Those files match the captured Prettier output; a clean, non-mutating format check after restoring the original workflow remains Batch 6 work.
+Batch 6 is complete. The temporary formatter-capture step has been removed, the original non-mutating CI formatting check is restored, and the two files that needed formatting were committed.
 
 The canonical roadmap is `docs/todo.md`. The historical Phase 2 record is `PHASE2_CHECKLIST.md`; implementation evidence is in `docs/architecture/`.
 
