@@ -44,7 +44,7 @@ Track implementation and verification here. Check an item only when the code and
 ## D. Sector need and support requests
 
 - [x] Implemented a combined pressure assessment using leader-visible enemy count, friendly engagement, average morale and forward progress/stagnation.
-- [x] Added an aggregate understrength pressure signal at 75% or less of effective sector responsibility (original assignment plus inherited coverage), gated by existing normal-perception visibility; no enemy-position geometry is used.
+- [x] Added an aggregate understrength pressure signal at 75% or less of effective sector responsibility (the greater of original assigned size and inherited sector-coverage weight), gated by existing normal-perception visibility; no enemy-position geometry is used.
 - [x] Isolated sectors without visible opposition receive a friendly-network recovery objective; isolated sectors under visible pressure request support, and isolated sectors cannot donate.
 - [x] Used cached normal leader perception; no omniscient enemy positions/counts are introduced.
 - [x] Reused the 0.5-second company command cadence.
@@ -88,7 +88,7 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Complete Node suite passed **245 tests, 0 failures** on implementation head `bc0720d` (CI run [#52990114428](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52990114428)).
 - [x] Blocking TypeScript `checkJs` passed on implementation head `bc0720d`.
 - [x] ESLint passed on implementation head `bc0720d`.
-- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow; run #52987300087 passed formatting after the existing temporary capture step, and `companyAssignment.test.js` now exactly matches the committed Prettier output.
+- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow in Batch 6. Batch 3 CI passed formatting after the temporary capture step; the committed `companySectors.js` and `companySectorIntegration.test.js` match the captured Prettier output exactly.
 - [x] Playwright Chromium browser tests passed on implementation head `bc0720d`.
 - [x] All three CI jobs passed on implementation head `bc0720d` in [run #52990114428](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52990114428). A later formatting/documentation-only commit is being rechecked on its own head.
 - [ ] Inspect the final PR diff for unrelated changes, stale comments/docs, dead exports and remaining test gaps.
@@ -99,5 +99,5 @@ Track implementation and verification here. Check an item only when the code and
 - [ ] All agreed behaviours and mandatory safety-of-sector invariant are implemented and covered.
 - [x] Enemy-position-based encirclement/flank-gap detection is explicitly scoped as a possible future game feature; the agreed current implementation is abstract friendly-sector connectivity and recovery.
 - [x] The simultaneous-elimination and reinforcement integration gaps in this batch are covered; stale-visibility and property-based cohort/invariant testing remain explicit follow-ups above.
-- [x] Full CI passes on the final PR head (all three jobs passed in run #52986618790).
+- [x] All three CI jobs passed on Batch 3 implementation/design/checklist head `d714269` in [run #52990427985](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52990427985); confirm again after any later final-review commits.
 - [ ] Final review confirms PR #6 remains open, draft and unmerged.
