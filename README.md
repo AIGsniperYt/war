@@ -151,7 +151,7 @@ npm run ci
 
 **CI Pipeline** (`.github/workflows/ci.yml`) runs independent jobs so one failure does not hide other diagnostics:
 1. `lint-and-test` — ESLint, the complete Node suite, headless benchmarks and Prettier for JavaScript, TypeScript tests and CSS.
-2. `typecheck` — blocking TypeScript `checkJs` over source JavaScript. The eight outstanding diagnostics in `src/sim/` currently make this job fail; they are not suppressed or excluded.
+2. `typecheck` — blocking TypeScript `checkJs` over source JavaScript; failures remain blocking and are not suppressed or excluded.
 3. `browser-test` — Playwright Chromium E2E tests, run on every push and pull request to `main`.
 
 ## Simulation architecture
