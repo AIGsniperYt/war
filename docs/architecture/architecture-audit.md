@@ -1,6 +1,6 @@
 # Stage 0 — Architecture & Requirements Audit
 
-**Status:** Stages 0–4 and Phases 5A–5D core, including Batch 3 lifecycle integration and Batch 4 randomized property invariants, are implemented on PR #6. The current architecture and verification evidence are reconciled below and in the Phase 5D checklist. Enemy-position-based encirclement/flank-gap detection, stale-visibility testing, enhanced commander perception and leader/sector visuals remain explicitly separate future work. Original performance thresholds are unchanged.  
+**Status:** Stages 0–3, the existing three-mode Phase 4 baseline, and Phases 5A–5D core (including Batch 3 lifecycle integration and Batch 4 randomized property invariants) are implemented on PR #6. The four-mode company-command redesign is documented at Stage 4A only; production code still uses the Charge / Advance / Flank baseline. The current architecture and verification evidence are reconciled below and in the Phase 5D checklist. Enemy-position-based encirclement/flank-gap detection, stale-visibility testing, enhanced commander perception and leader/sector visuals remain explicitly separate future work. Original performance thresholds are unchanged.  
 **Audited branch:** `main`  
 **Audited commit:** `b646d87180c5f4b6bc59519cbd17304e5e0d1790` (30 December 2026)  
 **Audit branch:** `docs/stage-0-architecture-audit`
@@ -421,9 +421,11 @@ flowchart TD
 
 **Verification:** GitHub Actions run [#52952091740](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52952091740) passed on implementation commit `8842a83998968e502ed32c10e477fab2a065b16a`: blocking TypeScript `checkJs`, ESLint, 168 Node tests, headless benchmarks, Prettier and Playwright browser tests. Benchmarks were 100v100 **2.910 ms/step**, 200v200 **6.410 ms/step**, and 500v500 **12.910 ms/step**. All stayed within existing regression thresholds; none were changed.
 
-### Stage 4 / Phase 4 — Deterministic company command AI
+### Existing Phase 4 baseline — Deterministic Charge / Advance / Flank command AI
 
 **Objective:** turn the Stage 2/3 company and leader metadata into explainable, deterministic company-level decisions, without yet changing individual soldier movement.
+
+> This section records the existing three-mode implementation as a historical/current-code baseline. It is not the final four-mode design. Stage 4A now specifies Advance, Hold, Regroup and Reposition, with Charge and Flank retained as behaviours; see `docs/architecture/company-command-design.md`. Stage 4B/4C have not been implemented.
 
 Implementation decisions:
 
