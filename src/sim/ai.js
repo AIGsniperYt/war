@@ -554,57 +554,41 @@ function computeSteering(state, i, input) {
   } = input;
   const state_i = state; // alias for closure
 
-  let isCompanyLeader = false;
+  let isCompanyLeader = state.companyLeaderStationValid[i] !== 0;
   let leaderAnchorDistance = Infinity;
   let leaderSteerX = 0;
   let leaderSteerY = 0;
   let leaderFacingX = 0;
   let leaderFacingY = 0;
-  const companyIndex = state.companyId[i];
-  if (companyIndex >= 0 && companyIndex < state.maxCompaniesPerTeam) {
-    const isRedTeam = state.team[i] === TEAM_RED;
-    const companyLeaders = isRedTeam ? state.redCompanyLeader : state.blueCompanyLeader;
-    if (companyLeaders[companyIndex] === i) {
-      const commandLeaders = isRedTeam
-        ? state.redCompanyCommandLeader
-        : state.blueCompanyCommandLeader;
-      const anchorValid = isRedTeam
-        ? state.redCompanyLeaderAnchorValid
-        : state.blueCompanyLeaderAnchorValid;
-      if (commandLeaders[companyIndex] === i && anchorValid[companyIndex]) {
-        const anchorX = isRedTeam
-          ? state.redCompanyLeaderAnchorX[companyIndex]
-          : state.blueCompanyLeaderAnchorX[companyIndex];
-        const anchorY = isRedTeam
-          ? state.redCompanyLeaderAnchorY[companyIndex]
-          : state.blueCompanyLeaderAnchorY[companyIndex];
-        const dx = anchorX - state.x[i];
-        const dy = anchorY - state.y[i];
-        if (Number.isFinite(dx) && Number.isFinite(dy)) {
-          leaderAnchorDistance = Math.hypot(dx, dy);
-          isCompanyLeader = true;
-          if (leaderAnchorDistance > 1e-6) {
-            const taper = Math.min(1, leaderAnchorDistance / COMPANY_LEADER_ARRIVAL_RADIUS);
-            const weight = (COMPANY_LEADER_STEER_WEIGHT * taper) / leaderAnchorDistance;
-            leaderSteerX = dx * weight;
-            leaderSteerY = dy * weight;
-          }
-          if (!hasTarget) {
-            const objectiveX = isRedTeam
-              ? state.redCompanyObjectiveX[companyIndex]
-              : state.blueCompanyObjectiveX[companyIndex];
-            const objectiveY = isRedTeam
-              ? state.redCompanyObjectiveY[companyIndex]
-              : state.blueCompanyObjectiveY[companyIndex];
-            leaderFacingX = objectiveX - state.x[i];
-            leaderFacingY = objectiveY - state.y[i];
-            if (leaderFacingX * leaderFacingX + leaderFacingY * leaderFacingY <= 1e-12) {
-              leaderFacingX = isRedTeam ? 1 : -1;
-              leaderFacingY = 0;
-            }
-          }
+  if (isCompanyLeader) {
+    const dx = state.companyLeaderStationX[i] - state.x[i];
+    const dy = state.companyLeaderStationY[i] - state.y[i];
+    if (Number.isFinite(dx) && Number.isFinite(dy)) {
+      leaderAnchorDistance = Math.hypot(dx, dy);
+      if (leaderAnchorDistance > 1e-6) {
+        const taper = Math.min(1, leaderAnchorDistance / COMPANY_LEADER_ARRIVAL_RADIUS);
+        const weight = (COMPANY_LEADER_STEER_WEIGHT * taper) / leaderAnchorDistance;
+        leaderSteerX = dx * weight;
+        leaderSteerY = dy * weight;
+      }
+      if (!hasTarget) {
+        const companyIndex = state.companyId[i];
+        const isRedTeam = state.team[i] === TEAM_RED;
+        const objectiveX = isRedTeam
+          ? state.redCompanyObjectiveX[companyIndex]
+          : state.blueCompanyObjectiveX[companyIndex];
+        const objectiveY = isRedTeam
+          ? state.redCompanyObjectiveY[companyIndex]
+          : state.blueCompanyObjectiveY[companyIndex];
+        leaderFacingX = objectiveX - state.x[i];
+        leaderFacingY = objectiveY - state.y[i];
+        if (leaderFacingX * leaderFacingX + leaderFacingY * leaderFacingY <= 1e-12) {
+          leaderFacingX = isRedTeam ? 1 : -1;
+          leaderFacingY = 0;
         }
       }
+    } else {
+      isCompanyLeader = false;
     }
   }
 
