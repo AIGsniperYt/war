@@ -606,6 +606,15 @@ test('company sector geometry: quarter-turn rotation reverses canonical lane IDs
 
   for (const team of [TEAM_RED, TEAM_BLUE]) {
     assertSectorGeometry(rotated, team);
+    const expectedLateralX = -original.companySectorAxisY[team];
+    const expectedLateralY = original.companySectorAxisX[team];
+    const axisDot =
+      rotated.companySectorAxisX[team] * expectedLateralX +
+      rotated.companySectorAxisY[team] * expectedLateralY;
+    assert.ok(
+      axisDot < -0.9999,
+      'canonical orientation should reverse the rotated lateral axis after a quarter turn'
+    );
     const companyCount = team === TEAM_RED ? original.redCompanyCount : original.blueCompanyCount;
     const oldToNew = [];
     for (let oldCompanyId = 0; oldCompanyId < companyCount; oldCompanyId++) {
@@ -631,11 +640,12 @@ test('company sector geometry: quarter-turn rotation reverses canonical lane IDs
       companyCount,
       'each rotated sector must map to one original sector'
     );
-    const increasing = oldToNew.every((value, index) => index === 0 || value > oldToNew[index - 1]);
-    const decreasing = oldToNew.every((value, index) => index === 0 || value < oldToNew[index - 1]);
+    const decreasing = oldToNew.every(
+      (value, index) => index === 0 || value < oldToNew[index - 1]
+    );
     assert.ok(
-      increasing || decreasing,
-      'canonical lane numbering may preserve or reverse the full sector order, but must not scramble it'
+      decreasing,
+      'a quarter-turn should reverse the full sector order under canonical positive-Y orientation'
     );
   }
 });
