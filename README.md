@@ -2,7 +2,7 @@
 
 Browser-based real-time military battlefield simulation. No game engine, no build step, plain JavaScript ES modules.
 
-**Play:** https://aigsniperyt.github.io/war
+**Play ORIGINAL build:** https://aigsniperyt.github.io/war
 
 > Purposeful simplicity, emergent behaviour, explainability, computational efficiency, and incremental development.
 
@@ -278,5 +278,9 @@ The canonical roadmap is `docs/todo.md`. The historical Phase 2 record is `PHASE
 
 ---
 
-**Play:** https://aigsniperyt.github.io/war  
-**Source:** https://github.com/blusparksepik-bit/WarImproved
+**Play ORIGINAL build:** https://aigsniperyt.github.io/war  
+
+DISCLAIMER:
+
+Although this build is supposed to be an improved version, the game itself is just a unit spawner, that's it.
+There will be more updates and soon an entire revamp. Then this game will be ready for hosting!
