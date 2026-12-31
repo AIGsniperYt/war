@@ -218,15 +218,38 @@ export class WorldState {
     return i;
   }
 
+  /**
+   * Remove a soldier from the deployment with swap-remove.
+   *
+   * Soldier references are array indices, so structural removal is only safe
+   * during deployment. Battle-time deaths mark soldiers dead without moving
+   * their slots. After a deployment edit, derived group/leader and target
+   * references are invalidated and rebuilt at the next battle start.
+   *
+   * @param {number} index
+   * @returns {boolean} True when a soldier was removed.
+   */
   removeAt(index) {
-    if (index < 0 || index >= this.count) {
-      return;
+    if (
+      this.phase !== PHASE_DEPLOYMENT ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= this.count
+    ) {
+      return false;
     }
+
     const last = this.count - 1;
     if (index !== last) {
       this.copySoldier(last, index);
     }
     this.count = last;
+
+    this.clearCompanyAssignments();
+    this.clearFormationAssignments();
+    this.targetId.fill(-1, 0, this.count);
+    this.actionTargetId.fill(-1, 0, this.count);
+    return true;
   }
 
   copySoldier(src, dst) {
@@ -286,10 +309,7 @@ export class WorldState {
     this._deploymentSnapshot = null;
     this.clearInfluenceGrids();
     this.clearCompanyAssignments();
-    this.redFormationCount = 0;
-    this.blueFormationCount = 0;
-    // formationLeader is a combined array for both teams
-    this.formationLeader.fill(-1);
+    this.clearFormationAssignments();
   }
 
   snapshotDeployment() {
@@ -320,6 +340,7 @@ export class WorldState {
     this.phase = PHASE_DEPLOYMENT;
     this.clearInfluenceGrids();
     this.clearCompanyAssignments();
+    this.clearFormationAssignments();
     for (let i = 0; i < snap.count; i++) {
       this.addSoldier(
         snap.x[i],
@@ -354,6 +375,18 @@ export class WorldState {
     this.blueCompanyLeader.fill(-1);
     this.redCompanyCount = 0;
     this.blueCompanyCount = 0;
+  }
+
+  /**
+   * Clear all battle-local formation membership and leader references.
+   * Formation IDs are rebuilt from the restored deployment at battle start.
+   */
+  clearFormationAssignments() {
+    this.formationId.fill(-1);
+    this.formationSlot.fill(-1);
+    this.formationLeader.fill(-1);
+    this.redFormationCount = 0;
+    this.blueFormationCount = 0;
   }
 
   /**

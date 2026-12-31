@@ -160,9 +160,7 @@ export function formationSlotOffset(slot) {
  * @param {WorldState} state
  */
 export function assignFormations(state) {
-  state.formationId.fill(-1, 0, state.count);
-  state.formationSlot.fill(-1, 0, state.count);
-  state.formationLeader.fill(-1);
+  state.clearFormationAssignments();
 
   for (const team of [TEAM_RED, TEAM_BLUE]) {
     const ids = [];

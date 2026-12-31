@@ -6,7 +6,7 @@
  * - Damage resolution: arc+reach checks, directional blocking, health/death
  * - Knockback/displacement: attacker advance, victim displacement
  * - Threat map generation: rasterize action arcs into per-team threat grids
- * - Formation leader reassignment on death
+ * - Formation and company leader reassignment on death
  * - Strategic casualty value accumulation
  *
  * ARCHITECTURE:
@@ -50,6 +50,7 @@ import { getAction } from './actions.js';
 import { angleDiff, distSq, normalize } from '../util/math.js';
 import { worldToGridCoord, worldToGridIndex } from './grid.js';
 import { formationLeaderIndex, reassignFormationLeader } from './formations.js';
+import { companyLeaderIndex, reassignCompanyLeader } from './companies.js';
 
 const _combatNeighbors = [];
 
@@ -307,9 +308,19 @@ function applyHit(state, attacker, target, action) {
       // If the victim was a formation leader, replace them within
       // the same team and formation. Empty formations resolve to leader -1.
       const victimFid = state.formationId[target];
-      const leaderIdx = formationLeaderIndex(victimTeam, victimFid);
-      if (leaderIdx >= 0 && state.formationLeader[leaderIdx] === target) {
+      const formationIdx = formationLeaderIndex(victimTeam, victimFid);
+      if (formationIdx >= 0 && state.formationLeader[formationIdx] === target) {
         reassignFormationLeader(state, victimTeam, victimFid);
+      }
+
+      // Company IDs are team-local. Replace only the victim's own company
+      // leader; the other team's company with the same local ID is independent.
+      const victimCompanyId = state.companyId[target];
+      const companyIdx = companyLeaderIndex(state, victimTeam, victimCompanyId);
+      const companyLeaders =
+        victimTeam === TEAM_RED ? state.redCompanyLeader : state.blueCompanyLeader;
+      if (companyIdx >= 0 && companyLeaders[companyIdx] === target) {
+        reassignCompanyLeader(state, victimTeam, victimCompanyId);
       }
 
       // Add casualty value to own team's strategic grid
