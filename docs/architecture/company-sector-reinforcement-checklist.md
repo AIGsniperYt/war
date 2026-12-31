@@ -83,13 +83,13 @@ Track implementation and verification here. Check an item only when the code and
 - [x] Tests cover team-local state and mirrored sector patrol objectives.
 - [x] Add map-edge and arbitrary-orientation boundary cases for sector assignment, including exact influence-grid edges and positions outside the represented grid.
 - [x] Regression tests retain Charge/Advance/Flank, 5B leader stations and 5C Skirmisher lanes.
-- [x] Benchmarks pass on the final verified Batch 2 head: 100v100 2.174 ms/step, 200v200 4.784 ms/step, and 500v500 8.166 ms/step; original thresholds unchanged.
-- [x] Complete Node suite passed **230 tests, 0 failures** on final verified head `666498e` (CI run #52985508647).
+- [x] Benchmarks pass on the final verified Batch 2 head: 100v100 2.213 ms/step, 200v200 5.876 ms/step, and 500v500 10.365 ms/step; original thresholds unchanged.
+- [x] Complete Node suite passed **231 tests, 0 failures** on final verified head `c67405b` (CI run #52986386218).
 - [x] Blocking TypeScript `checkJs` passed on the final verified head.
 - [x] ESLint passed on the final verified head.
-- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow; run #52985508647 passed the check after the existing temporary formatting/capture step, and the new `companyAssignment.test.js` formatting was committed separately.
+- [ ] Confirm a clean, non-mutating `format:check` after restoring the original CI workflow; run #52986386218 passed formatting after the existing temporary capture step, and `companyAssignment.test.js` is committed in Prettier format.
 - [x] Playwright Chromium browser tests passed on the final verified head.
-- [x] Inspected the complete CI result on the exact final PR head; all three jobs passed in [run #52985508647](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52985508647).
+- [x] Inspected the complete CI result on the exact final PR head; all three jobs passed in [run #52986386218](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52986386218).
 - [ ] Inspect the final PR diff for unrelated changes, stale comments/docs, dead exports and remaining test gaps.
 - [ ] Update README, docs/todo.md, architecture audit and PR body from final verified CI evidence.
 
