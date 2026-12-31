@@ -44,8 +44,8 @@
 
 ### Stage 4 — Four-mode company command redesign
 - [x] **4A Design and dependency trace** — Document Advance / Hold / Regroup / Reposition, preserve Charge / Flank as behaviours, trace shared objective ownership and record the expanded test plan in `docs/architecture/company-command-design.md`. No production code changed.
-- [ ] **4B Implementation** — Add characterization tests, resolve command/objective arbitration, then implement the four primary modes and separate engagement / lateral-routing behaviours.
-- [ ] **4C Verification** — Complete command, leader, perception-loss, sector and movement regression tests; trace the full simulation pipeline; run full CI and unchanged performance thresholds.
+- [ ] **4B Implementation (partially complete)** — The command/sector objective ownership split and baseline precedence tests are complete. Still required: implement Advance / Hold / Regroup / Reposition; preserve Charge / Flank as behaviours; define intellect/aggression semantics, cohesion, hysteresis and stale-observation handling; then extend movement and leader-anchor consumers.
+- [ ] **4C Verification (not started)** — Begin only after the four-mode 4B implementation is complete. Then complete command, leader, perception-loss, sector and movement regression tests; trace the full simulation pipeline; run full CI and unchanged performance thresholds.
 
 ### Phase 5 — Company Movement & Coordination
 - [x] **5A Apply company objectives** — Target-free members blend Charge/Advance/Flank objectives into steering, including when nearby allies are present; valid individual targets retain priority, with formation bias and threat avoidance applied afterwards

@@ -1,7 +1,7 @@
 # Company Command AI — Four-Mode Design
 
-**Stage:** 4A — design and dependency trace  
-**Status:** Design baseline drafted on PR #6. No production-code or test changes are made by Stage 4A.  
+**Stage:** 4A design baseline; 4B implementation in progress  
+**Status:** The four-mode design remains unimplemented. The current PR contains a partial 4B objective-ownership refactor and its regression tests; see §14 for the consistency audit.  
 **Branch:** `docs/stage-0-architecture-audit`  
 **Scope:** Replace the current intellect-to-command mapping with four abstract company command modes while preserving useful Charge and Flank behaviour and protecting the existing individual AI and sector systems.
 
@@ -121,18 +121,18 @@ The command update cadence should initially remain 0.5 seconds. A leader change 
 
 ## 6. Critical objective ownership and priority issue
 
-The current `redCompanyObjectiveX/Y` and `blueCompanyObjectiveX/Y` arrays are not exclusively owned by `companyCommands.js`:
+The original implementation had multiple systems writing the same `redCompanyObjectiveX/Y` and `blueCompanyObjectiveX/Y` arrays. That shared-write conflict has been **partially resolved on PR #6** with separate proposal arrays and one resolver:
 
-- `companyCommands.js` writes command objectives.
-- `companySectors.js` can overwrite the same coordinates for isolated-sector recovery and patrol waypoints.
-- `companyMovement.js` consumes those coordinates for member steering.
-- `companyLeadership.js` uses them to orient the leader station / facing.
+- `companyCommands.js` writes only `red/blueCompanyCommandObjectiveX/Y`.
+- `companySectors.js` writes only `red/blueCompanySectorObjectiveX/Y` and the corresponding validity flags.
+- `resolveCompanyObjectives()` writes the effective `red/blueCompanyObjectiveX/Y` after command and sector coordination have run.
+- `companyMovement.js` and `companyLeadership.js` consume only the effective objective.
 
-This shared-write behaviour is a critical dependency. A new Hold or Regroup command could be undermined if the sector pass overwrites its objective after the command pass.
+The resolver currently preserves the old baseline: explicit command objectives win; sector recovery/patrol is selected when no command is active, or for the legacy multi-company Advance fallback when the leader's cached visible-enemy count is zero. Temporary support/return/reserve cohort orders still take priority in the movement consumer.
 
-Stage 4B must resolve this explicitly, using either separate command-objective and effective-objective state, or a single documented objective resolver with clear ownership. Do not leave multiple systems silently writing the same coordinates.
+This resolves the shared-write defect, but does **not** complete the intended four-mode priority policy. Hold, Regroup and Reposition still need explicit objective and leader-anchor semantics.
 
-The intended priority to evaluate and test is:
+The intended priority for the four-mode implementation is:
 
 1. Valid temporary reinforcement, return or reserve orders for the affected cohort retain their documented priority.
 2. The selected primary company command determines the ordinary company objective.
@@ -149,6 +149,7 @@ The current fixed-step pipeline is:
 SpatialHash.rebuild
   -> updateCompanyCommands
   -> updateCompanySectorCoordination
+  -> resolveCompanyObjectives
   -> updateCompanyLeaderAnchors
   -> updateAI
   -> updateCombat / leader replacement
@@ -156,7 +157,7 @@ SpatialHash.rebuild
   -> grid decay and morale
 ```
 
-The command pass runs before sector coordination and leader-anchor refresh. The sector pass therefore has an opportunity to alter the shared objective before both leader stations and individual movement consume it.
+The command pass runs before sector coordination. The objective resolver then combines the independently owned command and sector proposals before leader-anchor refresh and individual movement. This makes objective precedence explicit; the current resolver preserves legacy behaviour and must be extended with tested Hold, Regroup and Reposition semantics.
 
 Individual AI preserves its existing priorities:
 
@@ -172,7 +173,7 @@ The four-mode redesign must preserve this layering. Company commands must not wr
 | Component | Current responsibility | Stage 4B impact / required review |
 |---|---|---|
 | `src/sim/constants.js` | Intellect boundaries, command enum and Charge / Flank tuning | Introduce four primary modes and separate behaviour identifiers without breaking existing constants prematurely. |
-| `src/sim/state.js` | Per-soldier intellect; team-local command, objective, timer, leader and visibility arrays; lifecycle clearing | Decide whether command and effective objectives need separate state. Update initialization, clear/reset and deployment lifecycle consistently. |
+| `src/sim/state.js` | Per-soldier intellect; team-local command, sector and effective objective arrays, timer, leader and visibility arrays; lifecycle clearing | Separate proposal/effective objective state is implemented and reset. Add four-mode, observation-age, hysteresis and cohesion fields only with explicit lifecycle handling. |
 | `src/sim/companyCommands.js` | Leader validation, normal perception, visible-enemy aggregation, command choice and timer | Replace fixed intellect-to-command mapping with a deterministic four-mode decision policy, hysteresis and defined no-observation handling. |
 | `src/sim/perception.js` | Shared range and field-of-view rule | Preserve as the only company observation rule; add tests for visibility changes across refresh boundaries. |
 | `src/sim/companies.js` and `src/sim/combat.js` | Leader selection, death and replacement | Ensure replacement leader's intellect is used immediately and old command/observation state cannot leak. |
@@ -227,9 +228,9 @@ The existing sector integration/property suites remain mandatory regression cove
 
 **Stage 4A (this document):** record the four-mode direction, trace actual dependencies, identify the shared-objective issue and define the test obligations. No production code changes.
 
-**Stage 4B:** add characterization tests first, settle the open thresholds and objective-arbitration policy, then implement the four primary modes and preserve Charge / Flank as separate behaviours.
+**Stage 4B:** partially implemented. The command/sector/effective objective ownership split and baseline precedence tests are complete. The primary four-mode policy, Charge/Flank subordinate behaviour model, cohesion, aggression contract, hysteresis, stale-observation policy and Hold/Regroup/Reposition consumer semantics are still outstanding. Finish these before starting 4C.
 
-**Stage 4C:** complete command, perception-loss, lifecycle and movement integration tests; trace the full fixed-step path; update the architecture and sector documents; run full CI and benchmarks.
+**Stage 4C:** the final verification stage of Stage 4. Complete command-policy, perception-loss, lifecycle and movement integration tests; trace the full fixed-step path; update the architecture and sector documents; run full CI and unchanged benchmarks.
 
 Do not mark the four-mode command redesign complete until Stage 4C passes.
 
@@ -287,7 +288,7 @@ The call from `ai.js` is further gated: company steering is used only for an eli
 
 ### 11.5 State and lifecycle obligations
 
-The current team-local command state in `state.js` includes intent, objective coordinates, flank direction, timer, issuing leader and cached visible-enemy count. It is initialized in the constructor and cleared by `clearCompanyAssignments()`.
+The current team-local command state in `state.js` includes intent, command-proposal coordinates, effective coordinates, sector-proposal coordinates and validity, flank direction, timer, issuing leader and cached visible-enemy count. These arrays are initialized in the constructor and cleared by `clearCompanyAssignments()`.
 
 If Stage 4B adds command subtype, objective-source, hysteresis, observation-age or cohesion/dispersion state, every field must have:
 - a typed representation and documented owner;
@@ -332,3 +333,29 @@ The current `tests/ai/companyCommands.test.js` mixes Stage 4 command-policy chec
 - [x] The Stage 4C unit/integration test split is specified.
 - [ ] The design contracts in section 10 still require explicit resolution before Stage 4B.
 - [ ] Production command logic remains unchanged until the specification is approved.
+
+
+## 14. Stage 4B consistency audit — PR #6 checkpoint
+
+**Audited source commit:** `1ca17f7e0862555637e09c61f1d32a58524b9715` (31 December 2026). This audit distinguishes the implemented objective-ownership slice from the unimplemented four-mode redesign.
+
+### Completed in the current 4B slice
+
+- Command and sector systems have independent objective proposal arrays. The effective objective is written only by `resolveCompanyObjectives()`.
+- The fixed-step sequence calls the resolver after both proposal-producing passes and before leader-anchor refresh and individual AI.
+- The resolver keeps the current legacy command precedence: explicit command objective first, with sector patrol/recovery as the no-command or legacy no-visible-enemy multi-company Advance fallback.
+- Objective proposal arrays and validity flags clear through `clearCompanyAssignments()`; command and sector arrays remain team-local.
+- Focused tests cover producer isolation, legacy Advance fallback, non-Advance precedence, empty-company clearing and lifecycle reset.
+- CI on the audited source commit passed: 255 Node tests, typecheck, lint, clean Prettier, browser tests and unchanged performance thresholds. The benchmark run reported 2.488 ms/step (100v100), 7.609 ms/step (200v200) and 12.713 ms/step (500v500).
+
+### Still required before Stage 4C
+
+- Replace the fixed low-intellect Charge / mid-intellect Advance / high-intellect Flank selector with Advance, Hold, Regroup and Reposition. Preserve Charge and lateral Flank as subordinate behaviours, not primary command modes.
+- Specify and test how intellect changes decision complexity without hard-wiring a command to an intellect band; keep leader intellect authoritative.
+- Decide and implement the aggression contract without conflating it with intellect or morale.
+- Add a genuine company cohesion/dispersion metric and define Regroup entry/exit hysteresis and a deterministic rally objective.
+- Define Hold-area stability, Reposition objective validity/alternatives/tie-breaking and a bounded stale-observation policy.
+- Extend the resolver, movement and leader-anchor consumers for the four modes while retaining temporary cohort-order priority and individual AI precedence.
+- Complete dedicated policy tests before the broader cross-component integration and visibility-loss tests.
+
+**Stage decision:** Stage 4B is not complete. Do not mark Stage 4C started or complete until the remaining items above are implemented and tested. Stage 4C is the final part of Stage 4, not the final stage of the wider project; Phase 6 visuals and the explicitly deferred Phase 5D.1 work remain separate future scope.
