@@ -53,8 +53,8 @@
 
 ### Phase 6 — Visualisation and inspection (planned)
 
-- [ ] **6A Architecture audit** — Trace renderer/inspector data flow, identity sources, lifecycle and read-only boundaries; document the design and Mermaid flow.
-- [ ] **6B Cosmetic identity markers** — Distinguish the current leader and show team/company identity without tactical overlays.
+- [x] **6A Architecture audit** — Completed `docs/architecture/visualisation-design.md`: renderer/inspector data flow, entity identity, selection and lifecycle sources, render cadence, read-only boundaries and Mermaid diagrams are documented. The audit found duplicated renderer passes that must be consolidated before 6B.
+- [ ] **6B Cosmetic identity markers** — First establish a single owner for each render pass and remove duplicate overlay drawing; then distinguish the current leader and show team/company identity without tactical overlays.
 - [ ] **6C Company inspector** — Show factual team, company ID, leader identity, assigned/alive counts and leader-present/vacant status.
 - [ ] **6D Non-tactical debug panel** — Show membership/lifecycle integrity and aggregate simulation status only.
 - [ ] **6E Browser/performance validation** — Test identity, leader replacement, reset, inspector accuracy and enabled/disabled render overhead.

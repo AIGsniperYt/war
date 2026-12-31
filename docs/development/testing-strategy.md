@@ -65,7 +65,20 @@ Test the pure score-zone ownership summariser with red, blue and neutral owner I
 
 ## Stage 6 browser and rendering plan
 
-The presentation-only stage should test leader/company identity, correct inspector values, leader replacement, reset/clear, debug-panel toggling and read-only behaviour. Record render/frame-time and memory overhead with the optional presentation layer enabled and disabled. No tests for vision, routes, flank indicators or tactical-decision explanation are included.
+### 6A architecture audit (complete)
+
+The architecture baseline and read-only boundary are documented in `docs/architecture/visualisation-design.md`. The current Playwright baseline covers:
+- unit inspector visibility and preservation of the DOM node while the same entity remains selected;
+- UI control state, tabs and keyboard navigation;
+- cleanup of the animation-frame loop and event listeners;
+- scrollability on short viewports;
+- bounded DOM mutation and aggregate-stat update frequency.
+
+The audit also records duplicated rendering passes. Before identity markers are added, consolidate each visual pass under one renderer owner and add a regression that verifies the relevant drawing functions are invoked once per frame.
+
+### 6B–6F acceptance
+
+Test leader/company identity, factual inspector values, leader replacement, reset/clear, debug-panel toggling and read-only behaviour. Record render/frame-time and memory overhead with the optional presentation layer enabled and disabled. No tests for vision, routes, flank indicators or tactical-decision explanation are included.
 
 ## Full release matrix
 
