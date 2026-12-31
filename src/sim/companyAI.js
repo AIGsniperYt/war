@@ -413,6 +413,18 @@ export function updateCompanyLeaderAnchors(state) {
 }
 
 /**
+ * @typedef {Object} CompanyLeaderSteering
+ * @property {boolean} isLeader
+ * @property {number} steerX
+ * @property {number} steerY
+ * @property {number} anchorDx
+ * @property {number} anchorDy
+ * @property {number} anchorDistance
+ * @property {number} facingDx
+ * @property {number} facingDy
+ */
+
+/**
  * Resolve and apply the current company leader's behind-vanguard station.
  * Target perception/actions remain independent from this movement influence.
  *
@@ -420,8 +432,8 @@ export function updateCompanyLeaderAnchors(state) {
  * @param {number} soldier
  * @param {number} steerX
  * @param {number} steerY
- * @param {{isLeader:boolean,steerX:number,steerY:number,anchorDx:number,anchorDy:number,anchorDistance:number,facingDx:number,facingDy:number}} [out]
- * @returns {{isLeader:boolean,steerX:number,steerY:number,anchorDx:number,anchorDy:number,anchorDistance:number,facingDx:number,facingDy:number}}
+ * @param {CompanyLeaderSteering} [out]
+ * @returns {CompanyLeaderSteering}
  */
 export function applyCompanyLeaderSteer(
   state,
@@ -500,6 +512,7 @@ export function applyCompanyLeaderSteer(
   }
   return out;
 }
+
 /**
  * Add the active company's objective as a steering influence for one member.
  *
