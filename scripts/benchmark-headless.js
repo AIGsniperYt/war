@@ -7,8 +7,9 @@ function getCommit() {
     const hash = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
     const dirty = execSync('git status --porcelain', { encoding: 'utf8' }).trim().length > 0;
     return dirty ? `${hash}-dirty` : hash;
+  } catch {
+    return 'unknown';
   }
-  catch { return 'unknown'; }
 }
 
 function makeFrontline(countPerSide, cols, spacing, gap) {
@@ -24,10 +25,14 @@ function makeFrontline(countPerSide, cols, spacing, gap) {
     w.addSoldier(gap / 2 + r * spacing, y, 1, Math.PI, 0);
   }
   sim.startBattle();
-  for (let i = 0; i < 120; i++) sim.step(1 / 60); // 2s warmup
+  for (let i = 0; i < 120; i++) {
+    sim.step(1 / 60);
+  } // 2s warmup
   const steps = 300; // 5s measured
   const t0 = performance.now();
-  for (let i = 0; i < steps; i++) sim.step(1 / 60);
+  for (let i = 0; i < steps; i++) {
+    sim.step(1 / 60);
+  }
   const total = performance.now() - t0;
   const s = w.stats();
   return {

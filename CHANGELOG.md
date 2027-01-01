@@ -2,6 +2,116 @@
 
 ---
 
+## 2026-12-31
+
+### Stage 4A — Four-mode company command design
+
+- Documented the proposed Advance / Hold / Regroup / Reposition command model while retaining Charge and Flank as behaviours.
+- Traced command, sector, member-movement, leader-station and fixed-step dependencies. Identified shared command/sector objective arrays as a required Stage 4B arbitration change.
+- Recorded the expanded command, perception freshness, lifecycle, movement-priority and determinism test plan. No production code or tests were changed in Stage 4A.
+
+
+### Batch 6 — Clean formatting gate
+
+- Removed the temporary Phase 5D formatter-capture step and restored the standard, non-mutating `npm run format:check` CI step.
+- Applied Prettier's exact output to `src/sim/companyMovement.js` and `tests/ai/companySectors.test.js`; the other five captured files were already formatted.
+- Verified the restored formatting check and all three CI jobs on PR head `541e807` in [run #52999363739](https://github.com/blusparksepik-bit/WarImproved/actions/runs/52999363739): 249 Node tests passed, 0 failed; ESLint, blocking TypeScript `checkJs`, Playwright and headless benchmarks passed. Existing performance thresholds were unchanged.
+
+### Company sectors, reinforcement and verification
+
+- Added block-level sector reorganisation for simultaneous company eliminations. A boundary owner must pass the staffing floor for the complete post-transfer responsibility; otherwise the block remains explicitly unowned. Persistent owner links and coverage weights preserve responsibility through later eliminations.
+- Reinforcement dispatch now rejects a partially depleted cohort if its living size exceeds the request's remaining need.
+- Added Phase 5D integration coverage for multiple simultaneous eliminations and requests, two-donor support, in-flight donor/destination losses, leader replacement, casualties, partial relief, recall and redeployment.
+- Added deterministic fast-check properties for sector ownership/coverage conservation, stable company slots, cohort orders, incoming support limits, patrol bounds and finite steering across randomized deployments.
+- Reconciled the current roadmap, architecture audit, design/checklist, README, build guide and historical Phase 2 record.
+
+## 2026-12-30
+
+### CI and tooling maintenance
+
+- Playwright installation and execution now share the same browser-cache path at the job level.
+- TypeScript `checkJs` is enabled for source JavaScript, with `strict: true` and `noImplicitAny: false`.
+- Documentation now distinguishes the 126 Node.js tests from the separate five-test Playwright browser suite and records the current dependency-audit findings (3 critical, 7 moderate, all development dependencies).
+- Typechecking runs as an independent CI job so its diagnostics remain visible even if Node tests or benchmarks fail.
+- Corrected Playwright setup: switch back to Controls before using Start, and select the inspector test unit using its current screen position rather than a stale deployment coordinate.
+- The performance threshold was left unchanged after a single timing variance; a subsequent CI run passed the benchmark suite.
+- Corrected DOM typings and runtime guards in the UI, renderer and application bootstrap; exposed the camera only for deterministic E2E coordinate conversion. Narrowed the remaining UI benchmark globals to the values exposed by the benchmark helper.
+- Full-source TypeScript diagnostics reduced from 162 to 8; remaining diagnostics are confined to simulation source type annotations and are tracked separately.
+
+
+### M4 — Company/Leader System & AI Polish
+
+- **Company/Leader System** — Soldiers organized into 100-unit companies (5 per side max). Front-most soldiers become leaders. Leaders reassigned on death (lowest-ID alive becomes new leader). Leader intellect (0-255) drives behavior tier: Low (charge), Mid (advance), High (tactical/flank).
+- **Formation Bias** — Units in formations steer toward their slot behind the leader (weight 0.4). Gated by morale ≥0.4, not in melee, distance 2-60. Skirmishers exempt.
+- **Strategic Casualty Value** — Deaths add value to own team's strategic grid, encouraging advance toward enemy casualties.
+- **Leader Death Morale Hit** — Nearby allies take -0.15 morale when leader dies.
+- **Leader Visuals** — Gold crown ring + dashed command radius (debug mode).
+
+### Phase 2.4 — Formation Awareness ✅
+
+- 10-soldier squads grouped into 100-unit companies (5 per side max)
+- Per-team leader arrays, leader reassignment on death (lowest ID alive)
+- Formation slot bias (0.4 weight) gated by morale ≥0.4, not in melee, distance 2-60
+- Skirmishers exempt from formation bias
+- Formation slots fixed after deploy (no mid-fight re-slotting)
+
+### Phase 2.5 — Archetypes ✅
+
+- **Infantry** — Balanced: all 4 actions, range 16
+- **Heavy** — Tanky (200 HP), no KICK, range 12, higher HP
+- **Skirmisher** — Fast (55 speed), no BLOCK/BARGE, range 28, KICK/STRIKE only
+
+### Phase 2.3 — Threat Map ✅
+
+- Per-team enemy threat grids (64-unit cells, 20%/sec decay, half-life ~3.5s)
+- Sector rasterization on WINDUP/ACTIVE entry
+- 16-direction threat avoidance (weight 0.4), bounds clamped
+
+### Phase 2.2 — Morale / Suppression ✅
+
+- Per-soldier morale (1.0 base, 0.2 floor)
+- Nearby deaths: -0.5/sec, recovery +0.3/sec when safe
+- Applied to outputs (steer/speed/targetCommit), not thresholds
+
+### Phase 2.1 — Strategic Goals ✅
+
+- Per-team strategic grids (200-unit cells, 2%/sec decay, half-life ~35s)
+- Capture points + casualties add value
+- Gradient steering (weight 0.3) when no target/allies
+
+### Phase 2.1 — Strategic Goals (2026-12-30)
+
+- Per-team strategic grids (200-unit cells), 2%/sec decay (half-life 34.7s)
+- Capture points add value to own team; casualties add value to own team
+- Strategic gradient steering (weight 0.3) when no target/allies
+
+### Morale / Suppression (2026-12-30)
+
+- Per-soldier morale (1.0 base, 0.2 floor), nearby deaths tracked per tick
+- Penalty: 0.5 morale/sec per nearby death; Recovery: 0.3/sec when safe
+- Applied to outputs (steer/speed/targetCommit), not thresholds
+
+### Threat Map (2026-12-30)
+
+- Per-team enemy threat grids (64-unit cells), 20%/sec decay (half-life ~3.5s)
+- Sector rasterization on WINDUP/ACTIVE entry
+- 16-direction threat avoidance (weight 0.4), bounds clamped
+
+### Phase 2.5 — Archetypes (2026-12-30)
+
+- **Infantry**: Balanced, all 4 actions, range 16
+- **Heavy**: 200 HP, no KICK, range 12, +HP
+- **Skirmisher**: 55 speed, no BLOCK/BARGE, range 28, KICK/STRIKE only
+
+### Phase 2.4 — Formation Awareness (2026-12-30)
+
+- 10-soldier squads → 100-unit companies (5 per side)
+- Per-team leader arrays, leader reassignment on death
+- Slot bias (weight 0.4) gated by morale/melee/distance
+- Skirmishers exempt, fixed slots post-deploy
+
+---
+
 ## 2026-11-25
 
 ### M0 — Deployment playground scaffold (`index.html`, `styles.css`, `src/main.js`, `src/sim/*`, `src/render/*`, `src/ui/*`)
